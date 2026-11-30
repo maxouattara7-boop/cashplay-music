@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { X, User, Lock, Mail, Phone, Tag, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { getApiBaseUrl } from '../../lib/api';
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -32,7 +33,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
     setLoading(true);
     setError(null);
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+    const apiUrl = getApiBaseUrl();
 
     try {
       if (tab === 'register') {

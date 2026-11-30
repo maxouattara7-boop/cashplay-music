@@ -14,7 +14,7 @@ services:
     region: frankfurt
     rootDir: packages/backend
     buildCommand: npm install && npx prisma generate && npm run build
-    startCommand: npm run start
+    startCommand: npx prisma migrate deploy && npm run start
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV

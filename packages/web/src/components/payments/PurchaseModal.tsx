@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { X, CheckCircle, CreditCard, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { getApiBaseUrl } from '../../lib/api';
 
 export interface PurchaseTarget {
   id: string;
@@ -35,7 +36,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
     setLoading(true);
     setError(null);
 
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000';
+    const apiUrl = getApiBaseUrl();
 
     try {
       const token = user?.token || localStorage.getItem('cashplay_token');
