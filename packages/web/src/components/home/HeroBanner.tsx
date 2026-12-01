@@ -1,7 +1,8 @@
 'use client';
 
 import React from 'react';
-import { Play, Sparkles, TrendingUp, Music, ArrowRight } from 'lucide-react';
+import Link from 'next/link';
+import { Play, Sparkles, Music, ArrowRight, Smartphone } from 'lucide-react';
 
 interface HeroBannerProps {
   onExploreClick: () => void;
@@ -49,6 +50,14 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick, onDistri
             <span>Vendre ma musique (dès 2 000 F)</span>
             <ArrowRight className="h-4 w-4" />
           </button>
+
+          <Link
+            href="/download"
+            className="flex items-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-sm font-semibold text-white border border-[#008A3B]/40 hover:bg-[#008A3B]/20 transition"
+          >
+            <Smartphone className="h-4 w-4 text-[#008A3B]" />
+            <span>Télécharger l'App Android</span>
+          </Link>
         </div>
 
         {/* Badges piliers */}

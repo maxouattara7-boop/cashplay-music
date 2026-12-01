@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Music, Sparkles, User, LogOut, ShieldAlert } from 'lucide-react';
+import { Search, Music, Sparkles, User, LogOut, ShieldAlert, Download } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 
 interface NavbarProps {
@@ -75,6 +75,15 @@ export const Navbar: React.FC<NavbarProps> = ({
           >
             <Music className="h-4 w-4 text-[#008A3B]" />
             <span className="hidden sm:inline">Mes Sons</span>
+          </Link>
+
+          <Link
+            href="/download"
+            className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white border border-white/15 hover:bg-white/20 transition"
+          >
+            <Download className="h-3.5 w-3.5 text-[#008A3B]" />
+            <span className="hidden lg:inline">Télécharger l'App</span>
+            <span className="lg:hidden">App</span>
           </Link>
 
           {user ? (
