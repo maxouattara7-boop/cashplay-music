@@ -51,3 +51,5 @@ services:
           type: web
           name: cashplay-api
           property: host
+      - key: NEXT_PUBLIC_ANDROID_APK_URL
+        value: https://github.com/maxouattara7-boop/cashplay-music/releases/latest/download/cashplay-music.apk

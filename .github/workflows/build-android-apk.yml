@@ -1,0 +1,78 @@
+name: Build & Publish Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag de la Release GitHub (ex: v1.0.0)'
+        required: true
+        default: 'v1.0.0'
+      api_url:
+        description: 'URL publique de cashplay-api (ex: https://cashplay-api.onrender.com)'
+        required: true
+        default: 'https://cashplay-api.onrender.com'
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    name: Build Release APK (Android)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prebuild Android native project (Expo)
+        working-directory: packages/mobile
+        env:
+          EXPO_PUBLIC_API_URL: ${{ github.event.inputs.api_url || 'https://cashplay-api.onrender.com' }}
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Build Android Release APK
+        working-directory: packages/mobile/android
+        env:
+          EXPO_PUBLIC_API_URL: ${{ github.event.inputs.api_url || 'https://cashplay-api.onrender.com' }}
+          GRADLE_OPTS: -Xmx3072m -Dorg.gradle.daemon=false
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Prepare APK artifact
+        run: |
+          cp packages/mobile/android/app/build/outputs/apk/release/app-release.apk cashplay-music.apk
+          ls -lh cashplay-music.apk
+
+      - name: Publish APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.tag || github.ref_name || 'v1.0.0' }}
+          name: CashPlay Music Android (${{ github.event.inputs.tag || github.ref_name || 'v1.0.0' }})
+          body: |
+            Application Android officielle **CashPlay Music**.
+            URL permanente de téléchargement direct :
+            `https://github.com/${{ github.repository }}/releases/latest/download/cashplay-music.apk`
+          files: cashplay-music.apk
+          make_latest: true
