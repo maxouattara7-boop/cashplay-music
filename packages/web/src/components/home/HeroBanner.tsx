@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import Link from 'next/link';
 import { Play, Sparkles, Music, ArrowRight, Smartphone } from 'lucide-react';
+import { getAndroidApkDownloadUrl } from '../../lib/api';
 
 interface HeroBannerProps {
   onExploreClick: () => void;
@@ -51,13 +51,15 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick, onDistri
             <ArrowRight className="h-4 w-4" />
           </button>
 
-          <Link
-            href="/download"
+          <a
+            href={getAndroidApkDownloadUrl()}
+            download="CashPlay-Music.apk"
+            rel="noreferrer"
             className="flex items-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-sm font-semibold text-white border border-[#008A3B]/40 hover:bg-[#008A3B]/20 transition"
           >
             <Smartphone className="h-4 w-4 text-[#008A3B]" />
             <span>Télécharger l'App Android</span>
-          </Link>
+          </a>
         </div>
 
         {/* Badges piliers */}

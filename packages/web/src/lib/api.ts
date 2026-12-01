@@ -1,3 +1,14 @@
+export const DEFAULT_ANDROID_APK_URL =
+  'https://github.com/maxouattara7-boop/cashplay-music/releases/latest/download/cashplay-music.apk';
+
+/**
+ * Retourne l'URL directe de téléchargement de l'APK Android.
+ */
+export function getAndroidApkDownloadUrl(): string {
+  const configured = (process.env.NEXT_PUBLIC_ANDROID_APK_URL || '').trim();
+  return configured || DEFAULT_ANDROID_APK_URL;
+}
+
 /**
  * Retourne l'URL de base normalisée de l'API backend.
  * Gère aussi le format d'hôte nu injecté par Render (`fromService: property: host`).
