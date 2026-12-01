@@ -61,6 +61,7 @@ describe('Module de Paiement SasPay (Mobile Money & Cartes)', () => {
       status: PaymentStatus.COMPLETED,
     } as any);
 
+    vi.spyOn(prisma.purchasedTrack, 'findUnique').mockResolvedValue(null);
     vi.spyOn(prisma.purchasedTrack, 'create').mockResolvedValue({
       id: 'purchased-1',
       userId: 'user-auditor-1',

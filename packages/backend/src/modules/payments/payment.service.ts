@@ -103,14 +103,25 @@ export class PaymentService {
 
       // 2. Si c'est un achat de morceau
       if (order.trackId && order.track) {
-        // Enregistrer la possession du morceau par l'auditeur
-        await prisma.purchasedTrack.create({
-          data: {
-            userId: order.userId,
-            trackId: order.trackId,
-            pricePaid: order.amountXOF,
+        // Enregistrer la possession du morceau par l'auditeur (idempotent)
+        const existingPurchase = await prisma.purchasedTrack.findUnique({
+          where: {
+            userId_trackId: {
+              userId: order.userId,
+              trackId: order.trackId,
+            },
           },
         });
+
+        if (!existingPurchase) {
+          await prisma.purchasedTrack.create({
+            data: {
+              userId: order.userId,
+              trackId: order.trackId,
+              pricePaid: order.amountXOF,
+            },
+          });
+        }
 
         // Incrémenter le compteur de ventes
         await prisma.track.update({
@@ -136,6 +147,19 @@ export class PaymentService {
         await prisma.release.update({
           where: { id: order.releaseId },
           data: { isDistributionPaid: true },
+        });
+      }
+
+      // 4. Si c'est le paiement de l'abonnement annuel Label (15 000 FCFA)
+      if (!order.trackId && !order.releaseId && order.amountXOF === appConfig.pricing.labelAnnualSubscription) {
+        const oneYearLater = new Date();
+        oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+        await prisma.labelProfile.updateMany({
+          where: { userId: order.userId },
+          data: {
+            isSubscriptionActive: true,
+            subscriptionExpiresAt: oneYearLater,
+          },
         });
       }
 

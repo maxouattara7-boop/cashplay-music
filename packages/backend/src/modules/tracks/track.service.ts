@@ -28,12 +28,85 @@ export class TrackService {
       take: query?.limit || 50,
       include: {
         artist: { select: { stageName: true, photoProUrl: true } },
-        release: { select: { title: true, coverUrl: true, genre: true } },
+        release: {
+          select: {
+            title: true,
+            coverUrl: true,
+            genre: true,
+            type: true,
+            isPreOrder: true,
+            preOrderStartDate: true,
+            officialReleaseDate: true,
+            label: { select: { labelName: true } },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
 
     return tracks;
+  }
+
+  async getMyPurchasedTracks(userId: string) {
+    return prisma.purchasedTrack.findMany({
+      where: { userId },
+      include: {
+        track: {
+          include: {
+            artist: { select: { stageName: true, photoProUrl: true } },
+            release: { select: { title: true, coverUrl: true, genre: true, type: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getArtistDashboardData(userId: string) {
+    const artist = await prisma.artistProfile.findUnique({
+      where: { userId },
+      include: {
+        releases: {
+          include: { tracks: true },
+          orderBy: { createdAt: 'desc' },
+        },
+        tracks: {
+          include: { release: true },
+          orderBy: { createdAt: 'desc' },
+        },
+      },
+    });
+
+    if (!artist) {
+      throw new Error('Profil artiste introuvable');
+    }
+
+    const totalSales = artist.tracks.reduce((sum, t) => sum + t.saleCount, 0);
+    const totalStreams = artist.tracks.reduce((sum, t) => sum + t.streamCount, 0);
+
+    return {
+      profile: {
+        id: artist.id,
+        stageName: artist.stageName,
+        withdrawableXOF: artist.withdrawableXOF,
+        isClaimed: artist.isClaimed,
+      },
+      stats: {
+        totalSales,
+        totalStreams,
+        withdrawableXOF: artist.withdrawableXOF,
+      },
+      releases: artist.releases,
+      tracks: artist.tracks,
+    };
+  }
+
+  async incrementStreamCount(id: string) {
+    return prisma.track.update({
+      where: { id },
+      data: { streamCount: { increment: 1 } },
+      select: { id: true, streamCount: true },
+    });
   }
 
   async getTrackById(id: string) {

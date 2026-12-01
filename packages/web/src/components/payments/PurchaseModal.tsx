@@ -13,6 +13,7 @@ export interface PurchaseTarget {
   coverUrl: string;
   priceXOF: number;
   isPreOrder?: boolean;
+  targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION';
 }
 
 interface PurchaseModalProps {
@@ -44,17 +45,25 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
         throw new Error('Veuillez vous connecter pour effectuer un achat');
       }
 
+      const payload: Record<string, any> = {
+        paymentMethod,
+        customerPhone: phoneNumber,
+      };
+      if (target.targetType === 'RELEASE') {
+        payload.releaseId = target.id;
+      } else if (target.targetType === 'LABEL_SUBSCRIPTION') {
+        payload.isLabelSubscription = true;
+      } else {
+        payload.trackId = target.id;
+      }
+
       const res = await fetch(`${apiUrl}/api/v1/payments/initiate`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          trackId: target.id,
-          paymentMethod,
-          customerPhone: phoneNumber,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();

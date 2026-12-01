@@ -28,6 +28,24 @@ adminRouter.get('/releases/pending', async (_req: AuthRequest, res: Response) =>
   }
 });
 
+adminRouter.get('/releases', async (_req: AuthRequest, res: Response) => {
+  try {
+    const releases = await adminService.getAllReleases();
+    res.status(200).json({ releases });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/payouts', async (_req: AuthRequest, res: Response) => {
+  try {
+    const payouts = await adminService.getAllPayouts();
+    res.status(200).json({ payouts });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 adminRouter.get('/releases/:id/export', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params.id as string;

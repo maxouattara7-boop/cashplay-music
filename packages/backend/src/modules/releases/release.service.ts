@@ -77,6 +77,30 @@ export class ReleaseService {
     return release;
   }
 
+  async getPublicReleases(query?: { preOrder?: boolean; search?: string }) {
+    const where: any = {};
+    if (query?.preOrder !== undefined) {
+      where.isPreOrder = query.preOrder;
+    }
+    if (query?.search) {
+      where.OR = [
+        { title: { contains: query.search, mode: 'insensitive' } },
+        { artist: { stageName: { contains: query.search, mode: 'insensitive' } } },
+        { label: { labelName: { contains: query.search, mode: 'insensitive' } } },
+      ];
+    }
+
+    return prisma.release.findMany({
+      where,
+      include: {
+        artist: { select: { stageName: true, photoProUrl: true } },
+        label: { select: { labelName: true } },
+        tracks: { orderBy: { trackNumber: 'asc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async getReleaseById(id: string) {
     const release = await prisma.release.findUnique({
       where: { id },

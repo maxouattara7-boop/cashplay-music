@@ -1,54 +1,119 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Navbar } from '../../components/navigation/Navbar';
 import { AudioPlayer } from '../../components/player/AudioPlayer';
+import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
-import { ArrowLeft, Play, Pause, Gift, Users, Share2, Copy, Check, Music, Download } from 'lucide-react';
+import { apiFetch } from '../../lib/api';
+import { ArrowLeft, Play, Pause, Gift, Copy, Check, Music, Download, Loader2, Lock } from 'lucide-react';
 
-const myPurchasedTracks = [
-  {
-    id: 'purchased-1',
-    title: 'Burkina Faso N°1 (Édition Prévente)',
-    artistName: 'Amzy feat. Kayawoto',
-    coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
-    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    durationSeconds: 230,
-    priceXOF: 500,
-    purchaseDate: '12 Nov 2026',
-  },
-  {
-    id: 'purchased-2',
-    title: 'Dounia (Version Intégrale)',
-    artistName: 'Floby',
-    coverUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&auto=format&fit=crop&q=80',
-    audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
-    durationSeconds: 195,
-    priceXOF: 200,
-    purchaseDate: '10 Nov 2026',
-  },
-];
+interface PurchasedItem {
+  id: string;
+  trackId: string;
+  title: string;
+  artistName: string;
+  coverUrl: string;
+  audioUrl: string;
+  durationSeconds: number;
+  priceXOF: number;
+  purchaseDate: string;
+}
 
 export default function MyLibraryPage() {
   const { user } = useAuth();
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const [copied, setCopied] = useState(false);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
-  const referralCode = user?.referralCode || 'CASHPLAY-BF-77';
-  const referralLink = `https://cashplay.africa/register?ref=${referralCode}`;
+  const [purchases, setPurchases] = useState<PurchasedItem[]>([]);
+  const [affiliationStats, setAffiliationStats] = useState<{
+    qualifiedCount: number;
+    targetThreshold: number;
+    freeDownloadsEarned: number;
+    referralCode: string;
+  } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const loadLibrary = useCallback(async () => {
+    if (!user?.token) {
+      setPurchases([]);
+      setAffiliationStats(null);
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const [libRes, affRes] = await Promise.all([
+        apiFetch<{ purchases: any[] }>('/api/v1/tracks/library/me', { token: user.token }),
+        apiFetch<{
+          referralCode: string;
+          qualifiedReferralsCount?: number;
+          qualifiedCount?: number;
+          targetThreshold?: number;
+          freeDownloadsEarned?: number;
+        }>('/api/v1/affiliations/stats', { token: user.token }).catch(() => null),
+      ]);
+
+      const mapped: PurchasedItem[] = (libRes.purchases || []).map((p) => ({
+        id: p.id,
+        trackId: p.track?.id || p.trackId,
+        title: p.track?.title || 'Titre acheté',
+        artistName: p.track?.artist?.stageName || 'Artiste CashPlay',
+        coverUrl: p.track?.release?.coverUrl || '/cashplay-logo.jpg',
+        audioUrl: p.track?.audioMasterUrl || p.track?.audioPreviewUrl || '',
+        durationSeconds: p.track?.durationSeconds || 180,
+        priceXOF: p.pricePaid || p.track?.priceXOF || 200,
+        purchaseDate: new Date(p.createdAt).toLocaleDateString('fr-FR', {
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }),
+      }));
+
+      setPurchases(mapped);
+      if (affRes) {
+        const count = affRes.qualifiedReferralsCount ?? affRes.qualifiedCount ?? 0;
+        setAffiliationStats({
+          qualifiedCount: count,
+          targetThreshold: affRes.targetThreshold ?? 5,
+          freeDownloadsEarned: affRes.freeDownloadsEarned ?? Math.floor(count / 5),
+          referralCode: affRes.referralCode || user.referralCode,
+        });
+      }
+    } catch (err: any) {
+      setError(err.message || 'Impossible de charger votre bibliothèque');
+    } finally {
+      setLoading(false);
+    }
+  }, [user?.token, user?.referralCode]);
+
+  useEffect(() => {
+    loadLibrary();
+  }, [loadLibrary]);
+
+  const referralCode = affiliationStats?.referralCode || user?.referralCode || 'CASHPLAY-BF';
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://cashplay.africa';
+  const referralLink = `${origin}/?ref=${referralCode}`;
+  const qualifiedCount = affiliationStats?.qualifiedCount ?? 0;
+  const threshold = affiliationStats?.targetThreshold ?? 5;
+  const progressPct = Math.min(100, Math.round(((qualifiedCount % threshold || (qualifiedCount > 0 && qualifiedCount % threshold === 0 ? threshold : 0)) / threshold) * 100));
 
   const copyToClipboard = () => {
-    navigator.clipboard.writeText(referralLink);
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(referralLink);
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
 
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-32">
-      <Navbar user={user} />
+      <Navbar user={user} onOpenAuth={() => setAuthModalOpen(true)} />
 
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8">
         <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white mb-6">
@@ -56,126 +121,173 @@ export default function MyLibraryPage() {
           <span>Retour à l accueil</span>
         </Link>
 
-        {/* Programme d'Affiliation & Viralité */}
-        <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#006B2E]/60 via-zinc-900 to-black p-6 border border-[#008A3B]/30 shadow-xl mb-10">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-            <div className="max-w-xl">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-yellow-400/20 px-3 py-1 text-xs font-bold text-yellow-400 border border-yellow-400/30 mb-2">
-                <Gift className="h-3.5 w-3.5" />
-                <span>Programme de Parrainage CashPlay</span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-black text-white">
-                Partagez l'application, gagnez de la musique !
-              </h2>
-              <p className="mt-1 text-xs text-gray-300 leading-relaxed">
-                Invitez vos proches avec votre lien unique. Dès que <strong>5 personnes</strong> créent un compte et achètent un son, vous gagnez automatiquement <strong>1 téléchargement gratuit</strong> de votre choix !
-              </p>
+        {!user ? (
+          <div className="rounded-2xl border border-white/10 bg-zinc-900/80 p-10 text-center">
+            <Lock className="mx-auto h-10 w-10 text-[#008A3B] mb-3" />
+            <h1 className="text-xl font-black text-white">Connectez-vous pour accéder à « Mes Sons »</h1>
+            <p className="mt-2 text-xs text-gray-400 max-w-md mx-auto">
+              Retrouvez tous vos titres achetés par Mobile Money, votre lien de parrainage et vos crédits gratuits.
+            </p>
+            <button
+              onClick={() => setAuthModalOpen(true)}
+              className="mt-5 rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
+            >
+              Se connecter / Créer un compte
+            </button>
+          </div>
+        ) : (
+          <>
+            {/* Programme d'Affiliation & Viralité */}
+            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#006B2E]/60 via-zinc-900 to-black p-6 border border-[#008A3B]/30 shadow-xl mb-10">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                <div className="max-w-xl">
+                  <div className="inline-flex items-center gap-1.5 rounded-full bg-yellow-400/20 px-3 py-1 text-xs font-bold text-yellow-400 border border-yellow-400/30 mb-2">
+                    <Gift className="h-3.5 w-3.5" />
+                    <span>Programme de Parrainage CashPlay</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-black text-white">
+                    Partagez l'application, gagnez de la musique !
+                  </h2>
+                  <p className="mt-1 text-xs text-gray-300 leading-relaxed">
+                    Invitez vos proches avec votre lien unique. Dès que <strong>5 personnes</strong> créent un compte et achètent un son, vous gagnez automatiquement <strong>1 téléchargement gratuit</strong> de votre choix !
+                  </p>
 
-              {/* Jauge de progression */}
-              <div className="mt-4 flex items-center gap-4">
-                <div className="flex-1 bg-white/10 rounded-full h-2.5 overflow-hidden">
-                  <div className="bg-[#008A3B] h-full rounded-full w-3/5" />
+                  {/* Jauge de progression */}
+                  <div className="mt-4 flex items-center gap-4">
+                    <div className="flex-1 bg-white/10 rounded-full h-2.5 overflow-hidden">
+                      <div
+                        className="bg-[#008A3B] h-full rounded-full transition-all duration-300"
+                        style={{ width: `${progressPct}%` }}
+                      />
+                    </div>
+                    <span className="text-xs font-bold text-white whitespace-nowrap">
+                      {qualifiedCount} / {threshold} acheteurs
+                    </span>
+                  </div>
+                  {affiliationStats && affiliationStats.freeDownloadsEarned > 0 && (
+                    <p className="mt-2 text-xs font-semibold text-yellow-300">
+                      🎁 {affiliationStats.freeDownloadsEarned} téléchargement(s) gratuit(s) débloqué(s) !
+                    </p>
+                  )}
                 </div>
-                <span className="text-xs font-bold text-white whitespace-nowrap">3 / 5 acheteurs</span>
-              </div>
-            </div>
 
-            {/* Boîte Lien de Partage */}
-            <div className="flex flex-col gap-2 min-w-[260px] rounded-xl bg-black/60 p-4 border border-white/10">
-              <span className="text-[11px] font-semibold text-gray-400">Votre lien d'affiliation :</span>
-              <div className="flex items-center justify-between rounded-lg bg-white/5 p-2 text-xs font-mono text-[#008A3B]">
-                <span className="truncate max-w-[180px]">{referralLink}</span>
-                <button onClick={copyToClipboard} className="text-gray-300 hover:text-white ml-2">
-                  {copied ? <Check className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
-                </button>
-              </div>
-
-              <div className="flex gap-2 mt-1">
-                <a
-                  href={`https://wa.me/?text=Découvre%20CashPlay%20Music%20et%20écoute%20nos%20artistes%20africains%20:%20${referralLink}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex-1 rounded-lg bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/30 py-1.5 text-center text-xs font-bold hover:bg-[#25D366]/30 transition"
-                >
-                  WhatsApp
-                </a>
-                <button
-                  onClick={copyToClipboard}
-                  className="flex-1 rounded-lg bg-white/10 text-white py-1.5 text-center text-xs font-bold hover:bg-white/20 transition"
-                >
-                  {copied ? 'Copié !' : 'Copier'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Bibliothèque « Mes Sons » */}
-        <section>
-          <div className="flex items-center justify-between mb-4">
-            <div className="flex items-center gap-2">
-              <Music className="h-5 w-5 text-[#008A3B]" />
-              <h2 className="text-xl font-black text-white">Mes Sons Achetés</h2>
-            </div>
-            <span className="text-xs text-gray-400">{myPurchasedTracks.length} titres acquis</span>
-          </div>
-
-          <div className="space-y-3">
-            {myPurchasedTracks.map((track) => {
-              const isThisPlaying = isPlaying && currentTrack?.id === track.id;
-
-              return (
-                <div
-                  key={track.id}
-                  className="flex items-center justify-between gap-4 rounded-xl bg-zinc-900/70 border border-white/5 p-3.5 hover:border-[#008A3B]/30 hover:bg-zinc-800/80 transition"
-                >
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={() =>
-                        playTrack({
-                          id: track.id,
-                          title: track.title,
-                          artistName: track.artistName,
-                          coverUrl: track.coverUrl,
-                          audioUrl: track.audioUrl,
-                          durationSeconds: track.durationSeconds,
-                          priceXOF: track.priceXOF,
-                          isPreview: false,
-                          isPurchased: true,
-                        })
-                      }
-                      className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#008A3B] text-white shadow hover:scale-105 hover:bg-[#006B2E] transition"
-                    >
-                      {isThisPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
+                {/* Boîte Lien de Partage */}
+                <div className="flex flex-col gap-2 min-w-[260px] rounded-xl bg-black/60 p-4 border border-white/10">
+                  <span className="text-[11px] font-semibold text-gray-400">Votre lien d'affiliation :</span>
+                  <div className="flex items-center justify-between rounded-lg bg-white/5 p-2 text-xs font-mono text-[#008A3B]">
+                    <span className="truncate max-w-[180px]">{referralLink}</span>
+                    <button onClick={copyToClipboard} className="text-gray-300 hover:text-white ml-2">
+                      {copied ? <Check className="h-4 w-4 text-green-400" /> : <Copy className="h-4 w-4" />}
                     </button>
-
-                    <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg bg-zinc-800">
-                      <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
-                    </div>
-
-                    <div>
-                      <h4 className="text-sm font-bold text-white">{track.title}</h4>
-                      <p className="text-xs text-gray-400">{track.artistName}</p>
-                    </div>
                   </div>
 
-                  <div className="flex items-center gap-4 text-xs text-gray-400">
-                    <span className="hidden sm:inline">Acheté le {track.purchaseDate}</span>
-                    <button
-                      onClick={() => alert('Mode hors-ligne : titre sécurisé dans votre cache local.')}
-                      className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-medium text-white hover:bg-[#008A3B] transition"
+                  <div className="flex gap-2 mt-1">
+                    <a
+                      href={`https://wa.me/?text=Découvre%20CashPlay%20Music%20et%20écoute%20nos%20artistes%20africains%20:%20${encodeURIComponent(referralLink)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex-1 rounded-lg bg-[#25D366]/20 text-[#25D366] border border-[#25D366]/30 py-1.5 text-center text-xs font-bold hover:bg-[#25D366]/30 transition"
                     >
-                      <Download className="h-3.5 w-3.5" />
-                      <span>Hors-ligne</span>
+                      WhatsApp
+                    </a>
+                    <button
+                      onClick={copyToClipboard}
+                      className="flex-1 rounded-lg bg-white/10 text-white py-1.5 text-center text-xs font-bold hover:bg-white/20 transition"
+                    >
+                      {copied ? 'Copié !' : 'Copier'}
                     </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        </section>
+              </div>
+            </section>
+
+            {/* Bibliothèque « Mes Sons » */}
+            <section>
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center gap-2">
+                  <Music className="h-5 w-5 text-[#008A3B]" />
+                  <h2 className="text-xl font-black text-white">Mes Sons Achetés</h2>
+                </div>
+                <span className="text-xs text-gray-400">{purchases.length} titres acquis</span>
+              </div>
+
+              {loading ? (
+                <div className="flex items-center justify-center rounded-xl border border-white/10 bg-zinc-900/50 py-12 text-xs text-gray-400">
+                  <Loader2 className="h-5 w-5 animate-spin text-[#008A3B] mr-2" />
+                  Chargement de votre bibliothèque...
+                </div>
+              ) : error ? (
+                <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
+                  {error}
+                </div>
+              ) : purchases.length === 0 ? (
+                <div className="rounded-xl border border-white/10 bg-zinc-900/50 p-10 text-center text-xs text-gray-400">
+                  Vous n'avez pas encore acheté de morceau.{' '}
+                  <Link href="/" className="text-[#008A3B] font-bold hover:underline">
+                    Découvrir le catalogue
+                  </Link>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {purchases.map((track) => {
+                    const isThisPlaying = isPlaying && currentTrack?.id === track.trackId;
+
+                    return (
+                      <div
+                        key={track.id}
+                        className="flex items-center justify-between gap-4 rounded-xl bg-zinc-900/70 border border-white/5 p-3.5 hover:border-[#008A3B]/30 hover:bg-zinc-800/80 transition"
+                      >
+                        <div className="flex items-center gap-3">
+                          <button
+                            onClick={() =>
+                              playTrack({
+                                id: track.trackId,
+                                title: track.title,
+                                artistName: track.artistName,
+                                coverUrl: track.coverUrl,
+                                audioUrl: track.audioUrl,
+                                durationSeconds: track.durationSeconds,
+                                priceXOF: track.priceXOF,
+                                isPreview: false,
+                                isPurchased: true,
+                              })
+                            }
+                            className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-[#008A3B] text-white shadow hover:scale-105 hover:bg-[#006B2E] transition"
+                          >
+                            {isThisPlaying ? <Pause className="h-5 w-5 fill-current" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
+                          </button>
+
+                          <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-lg bg-zinc-800">
+                            <Image src={track.coverUrl} alt={track.title} fill className="object-cover" />
+                          </div>
+
+                          <div>
+                            <h4 className="text-sm font-bold text-white">{track.title}</h4>
+                            <p className="text-xs text-gray-400">{track.artistName}</p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-4 text-xs text-gray-400">
+                          <span className="hidden sm:inline">Acheté le {track.purchaseDate}</span>
+                          <button
+                            onClick={() => alert('Mode hors-ligne : disponible dans l application mobile sécurisée CashPlay.')}
+                            className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-medium text-white hover:bg-[#008A3B] transition"
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Hors-ligne</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </>
+        )}
       </main>
 
+      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
       <AudioPlayer />
     </div>
   );

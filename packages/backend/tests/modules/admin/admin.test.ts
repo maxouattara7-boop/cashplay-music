@@ -25,6 +25,7 @@ describe('Module Back-Office Administrateur', () => {
 
     vi.spyOn(prisma.user, 'count').mockResolvedValue(1200);
     vi.spyOn(prisma.artistProfile, 'count').mockResolvedValue(85);
+    vi.spyOn(prisma.labelProfile, 'count').mockResolvedValue(12);
     vi.spyOn(prisma.release, 'count').mockResolvedValue(140);
 
     const response = await request(app)

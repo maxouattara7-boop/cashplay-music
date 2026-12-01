@@ -22,6 +22,7 @@ export class AdminService {
 
     const totalUsers = await prisma.user.count();
     const totalArtists = await prisma.artistProfile.count();
+    const totalLabels = await prisma.labelProfile.count();
     const totalReleases = await prisma.release.count();
 
     return {
@@ -30,6 +31,7 @@ export class AdminService {
       creatorRoyaltiesXOF,    // 80% ayants droit
       totalUsers,
       totalArtists,
+      totalLabels,
       totalReleases,
       currency: appConfig.currency,
     };
@@ -45,6 +47,33 @@ export class AdminService {
         artist: true,
         label: true,
         tracks: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Liste complète des projets (tous statuts) pour le back-office
+   */
+  async getAllReleases() {
+    return prisma.release.findMany({
+      include: {
+        artist: true,
+        label: true,
+        tracks: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  /**
+   * Liste des demandes de retraits Mobile Money
+   */
+  async getAllPayouts() {
+    return prisma.payout.findMany({
+      include: {
+        artist: { select: { stageName: true } },
+        label: { select: { labelName: true } },
       },
       orderBy: { createdAt: 'desc' },
     });

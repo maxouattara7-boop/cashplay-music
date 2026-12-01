@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Navbar } from '../components/navigation/Navbar';
 import { HeroBanner } from '../components/home/HeroBanner';
 import { PreOrderSection, PreOrderItem } from '../components/home/PreOrderSection';
@@ -12,84 +12,25 @@ import { AuthModal } from '../components/auth/AuthModal';
 import { PurchaseModal, PurchaseTarget } from '../components/payments/PurchaseModal';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
-import { Flame, Music, Sparkles } from 'lucide-react';
-
-const mockPreOrders: PreOrderItem[] = [
-  {
-    id: 'pre-1',
-    title: 'Burkina Faso N°1',
-    artistName: 'Amzy feat. Kayawoto',
-    coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
-    genre: 'Afro-Rap',
-    priceXOF: 500,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    daysRemaining: 6,
-    officialDateFormatted: '18 Nov 2026',
-  },
-  {
-    id: 'pre-2',
-    title: 'Yam Wêmdé (Nouvel Album)',
-    artistName: 'Smarty',
-    coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-    genre: 'Hip-Hop Africain',
-    priceXOF: 1000,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-    daysRemaining: 11,
-    officialDateFormatted: '23 Nov 2026',
-  },
-  {
-    id: 'pre-3',
-    title: 'Kuma (Parole Sacrée)',
-    artistName: 'Fatoumata Diawara',
-    coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80',
-    genre: 'Musique Mandingue',
-    priceXOF: 300,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
-    daysRemaining: 4,
-    officialDateFormatted: '16 Nov 2026',
-  },
-];
-
-const mockCatalog: CatalogTrackItem[] = [
-  {
-    id: 'track-1',
-    title: 'Dounia',
-    artistName: 'Floby',
-    coverUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&auto=format&fit=crop&q=80',
-    genre: 'Afropop',
-    priceXOF: 200,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
-  },
-  {
-    id: 'track-2',
-    title: 'M bi fê',
-    artistName: 'Sidiki Diabaté',
-    coverUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600&auto=format&fit=crop&q=80',
-    genre: 'Kora & Afrobeats',
-    priceXOF: 300,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
-  },
-  {
-    id: 'track-3',
-    title: 'Révolution Culturelle',
-    artistName: 'Tiken Jah Fakoly',
-    coverUrl: 'https://images.unsplash.com/photo-1445985543469-433ecdd62572?w=600&auto=format&fit=crop&q=80',
-    genre: 'Reggae',
-    priceXOF: 250,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
-  },
-  {
-    id: 'track-4',
-    title: 'Espoir d Afrique',
-    artistName: 'Alif Naaba',
-    coverUrl: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80',
-    genre: 'Folk Sahélien',
-    priceXOF: 200,
-    previewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-7.mp3',
-  },
-];
+import { apiFetch } from '../lib/api';
+import { Flame, Loader2, RefreshCw } from 'lucide-react';
 
 const genresList = ['Tous', 'Afrobeats', 'Afro-Rap', 'Mandingue', 'Reggae', 'Gospel', 'Traditionnel'];
+
+function formatPreOrderDays(officialReleaseDate?: string | null): { days: number; formatted: string } {
+  if (!officialReleaseDate) {
+    return { days: 7, formatted: 'Bientôt' };
+  }
+  const target = new Date(officialReleaseDate);
+  const diffMs = target.getTime() - Date.now();
+  const days = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60 * 24)));
+  const formatted = target.toLocaleDateString('fr-FR', {
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+  });
+  return { days, formatted };
+}
 
 export default function HomePage() {
   const { user } = useAuth();
@@ -98,17 +39,106 @@ export default function HomePage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [purchaseTarget, setPurchaseTarget] = useState<PurchaseTarget | null>(null);
   const [selectedTrackForDetail, setSelectedTrackForDetail] = useState<CatalogTrackItem | null>(null);
+
+  const [preOrders, setPreOrders] = useState<PreOrderItem[]>([]);
+  const [catalog, setCatalog] = useState<CatalogTrackItem[]>([]);
   const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState('Tous');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const filteredCatalog = selectedGenre === 'Tous'
-    ? mockCatalog
-    : mockCatalog.filter((t) => t.genre.toLowerCase().includes(selectedGenre.toLowerCase()));
+  const loadCatalog = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [tracksRes, releasesRes] = await Promise.all([
+        apiFetch<{ tracks: any[] }>('/api/v1/tracks', { token: null }),
+        apiFetch<{ releases: any[] }>('/api/v1/releases?preOrder=true', { token: null }),
+      ]);
+
+      const mappedCatalog: CatalogTrackItem[] = (tracksRes.tracks || []).map((t) => ({
+        id: t.id,
+        title: t.title,
+        artistName: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
+        coverUrl: t.release?.coverUrl || '/cashplay-logo.jpg',
+        genre: t.release?.genre || 'Afrobeats',
+        priceXOF: t.priceXOF,
+        previewUrl: t.audioPreviewUrl,
+        streamCount: t.streamCount ?? 0,
+      }));
+
+      const mappedPreOrders: PreOrderItem[] = (releasesRes.releases || [])
+        .filter((r) => r.tracks && r.tracks.length > 0)
+        .map((r) => {
+          const leadTrack = r.tracks[0];
+          const { days, formatted } = formatPreOrderDays(r.officialReleaseDate);
+          return {
+            id: leadTrack.id,
+            title: r.title,
+            artistName: r.artist?.stageName || r.label?.labelName || 'Artiste CashPlay',
+            coverUrl: r.coverUrl || '/cashplay-logo.jpg',
+            genre: r.genre || 'Afrobeats',
+            priceXOF: leadTrack.priceXOF,
+            previewUrl: leadTrack.audioPreviewUrl,
+            daysRemaining: days,
+            officialDateFormatted: formatted,
+          };
+        });
+
+      setCatalog(mappedCatalog);
+      setPreOrders(mappedPreOrders);
+    } catch (err: any) {
+      setError(err.message || 'Impossible de charger le catalogue musical');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const loadUserPurchases = useCallback(async () => {
+    if (!user?.token) {
+      setPurchasedTrackIds([]);
+      return;
+    }
+    try {
+      const data = await apiFetch<{ purchases: any[] }>('/api/v1/tracks/library/me', {
+        token: user.token,
+      });
+      setPurchasedTrackIds((data.purchases || []).map((p) => p.trackId));
+    } catch {
+      // Ignore silently if token expired
+    }
+  }, [user?.token]);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
+  useEffect(() => {
+    loadUserPurchases();
+  }, [loadUserPurchases]);
+
+  const filteredCatalog = catalog.filter((t) => {
+    const matchesGenre =
+      selectedGenre === 'Tous' || t.genre.toLowerCase().includes(selectedGenre.toLowerCase());
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      t.title.toLowerCase().includes(q) ||
+      t.artistName.toLowerCase().includes(q) ||
+      t.genre.toLowerCase().includes(q);
+    return matchesGenre && matchesSearch;
+  });
 
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-32">
       {/* Navigation */}
-      <Navbar onOpenAuth={() => setAuthModalOpen(true)} user={user} />
+      <Navbar
+        onOpenAuth={() => setAuthModalOpen(true)}
+        user={user}
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+      />
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
         {/* Hero Section */}
@@ -121,19 +151,22 @@ export default function HomePage() {
         />
 
         {/* Section Préventes J-14 à J-7 */}
-        <PreOrderSection
-          items={mockPreOrders}
-          onPreOrderClick={(item) =>
-            setPurchaseTarget({
-              id: item.id,
-              title: item.title,
-              artistName: item.artistName,
-              coverUrl: item.coverUrl,
-              priceXOF: item.priceXOF,
-              isPreOrder: true,
-            })
-          }
-        />
+        <div id="preorders-section">
+          <PreOrderSection
+            items={preOrders}
+            onPreOrderClick={(item) =>
+              setPurchaseTarget({
+                id: item.id,
+                title: item.title,
+                artistName: item.artistName,
+                coverUrl: item.coverUrl,
+                priceXOF: item.priceXOF,
+                isPreOrder: true,
+                targetType: 'TRACK',
+              })
+            }
+          />
+        </div>
 
         {/* Catalogue & Nouveautés */}
         <section id="catalog-section" className="mt-14">
@@ -166,31 +199,54 @@ export default function HomePage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
-            {filteredCatalog.map((track) => (
-              <TrackCard
-                key={track.id}
-                track={track}
-                onOpenDetail={(t) => setSelectedTrackForDetail(t)}
-                onBuyClick={(t) =>
-                  setPurchaseTarget({
-                    id: t.id,
-                    title: t.title,
-                    artistName: t.artistName,
-                    coverUrl: t.coverUrl,
-                    priceXOF: t.priceXOF,
-                  })
-                }
-              />
-            ))}
-          </div>
+          {loading ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-zinc-900/50 py-16 text-gray-400">
+              <Loader2 className="h-7 w-7 animate-spin text-[#008A3B] mb-2" />
+              <p className="text-xs">Chargement du catalogue CashPlay Music...</p>
+            </div>
+          ) : error ? (
+            <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 py-12 px-4 text-center">
+              <p className="text-sm font-semibold text-red-300">{error}</p>
+              <button
+                onClick={loadCatalog}
+                className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#008A3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#006B2E] transition"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Réessayer</span>
+              </button>
+            </div>
+          ) : filteredCatalog.length === 0 ? (
+            <div className="rounded-2xl border border-white/10 bg-zinc-900/50 py-12 text-center text-xs text-gray-400">
+              Aucun titre ne correspond à votre filtre pour le moment.
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+              {filteredCatalog.map((track) => (
+                <TrackCard
+                  key={track.id}
+                  track={track}
+                  onOpenDetail={(t) => setSelectedTrackForDetail(t)}
+                  onBuyClick={(t) =>
+                    setPurchaseTarget({
+                      id: t.id,
+                      title: t.title,
+                      artistName: t.artistName,
+                      coverUrl: t.coverUrl,
+                      priceXOF: t.priceXOF,
+                      targetType: 'TRACK',
+                    })
+                  }
+                />
+              ))}
+            </div>
+          )}
         </section>
       </main>
 
       {/* Lecteur Audio Persistant en bas d'écran */}
       <AudioPlayer
         onBuyTrack={(trackId) => {
-          const found = mockCatalog.find((t) => t.id === trackId);
+          const found = catalog.find((t) => t.id === trackId);
           if (found) {
             setPurchaseTarget({
               id: found.id,
@@ -198,6 +254,7 @@ export default function HomePage() {
               artistName: found.artistName,
               coverUrl: found.coverUrl,
               priceXOF: found.priceXOF,
+              targetType: 'TRACK',
             });
           }
         }}
@@ -226,6 +283,7 @@ export default function HomePage() {
             artistName: t.artistName,
             coverUrl: t.coverUrl,
             priceXOF: isVip ? Math.round(t.priceXOF * 2.5) : t.priceXOF,
+            targetType: 'TRACK',
           });
         }}
       />
@@ -235,10 +293,8 @@ export default function HomePage() {
         target={purchaseTarget}
         onClose={() => setPurchaseTarget(null)}
         onSuccess={(t) => {
-          console.log('Achat confirmé pour :', t.title);
-          if (selectedTrackForDetail) {
-            setPurchasedTrackIds((prev) => [...prev, selectedTrackForDetail.id]);
-          }
+          setPurchasedTrackIds((prev) => (prev.includes(t.id) ? prev : [...prev, t.id]));
+          loadUserPurchases();
         }}
       />
     </div>

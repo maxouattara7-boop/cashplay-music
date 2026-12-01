@@ -22,6 +22,35 @@ trackRouter.get('/', async (req: Request, res: Response) => {
   }
 });
 
+// Bibliothèque personnelle de l'auditeur connecté
+trackRouter.get('/library/me', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const purchases = await trackService.getMyPurchasedTracks(req.user!.userId);
+    res.status(200).json({ purchases });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Tableau de bord Artiste connecté
+trackRouter.get('/artist/me', requireAuth, requireRole(UserRole.ARTIST), async (req: AuthRequest, res: Response) => {
+  try {
+    const dashboard = await trackService.getArtistDashboardData(req.user!.userId);
+    res.status(200).json(dashboard);
+  } catch (error: any) {
+    res.status(404).json({ error: error.message });
+  }
+});
+
+trackRouter.post('/:id/stream', async (req: Request, res: Response) => {
+  try {
+    const result = await trackService.incrementStreamCount(req.params.id as string);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(404).json({ error: error.message });
+  }
+});
+
 trackRouter.get('/:id', async (req: Request, res: Response) => {
   try {
     const id = req.params.id as string;
@@ -39,6 +68,20 @@ trackRouter.post('/', requireAuth, requireRole(UserRole.ARTIST, UserRole.LABEL),
     res.status(201).json({ track });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+// Catalogue public des sorties (dont Préventes J-14)
+releaseRouter.get('/', async (req: Request, res: Response) => {
+  try {
+    const { preOrder, search } = req.query;
+    const releases = await releaseService.getPublicReleases({
+      preOrder: preOrder === 'true' ? true : preOrder === 'false' ? false : undefined,
+      search: search as string,
+    });
+    res.status(200).json({ releases });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
   }
 });
 

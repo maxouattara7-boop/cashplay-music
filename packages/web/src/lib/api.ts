@@ -14,3 +14,45 @@ export function getApiBaseUrl(): string {
   const isLocal = raw.startsWith('localhost') || raw.startsWith('127.0.0.1');
   return `${isLocal ? 'http' : 'https'}://${raw}`;
 }
+
+export function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const storage = window.localStorage;
+    if (storage && typeof storage.getItem === 'function') {
+      return storage.getItem('cashplay_token');
+    }
+  } catch {
+    // Ignore storage errors in restricted/test environments
+  }
+  return null;
+}
+
+export async function apiFetch<T = any>(
+  path: string,
+  options: RequestInit & { token?: string | null } = {}
+): Promise<T> {
+  const { token, headers, ...rest } = options;
+  const authToken = token !== undefined ? token : getStoredToken();
+
+  const mergedHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...(headers as Record<string, string> | undefined),
+  };
+
+  if (authToken) {
+    mergedHeaders.Authorization = `Bearer ${authToken}`;
+  }
+
+  const response = await fetch(`${getApiBaseUrl()}${path}`, {
+    ...rest,
+    headers: mergedHeaders,
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error || `Erreur API (${response.status})`);
+  }
+
+  return data as T;
+}
