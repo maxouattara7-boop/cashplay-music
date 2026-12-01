@@ -87,8 +87,19 @@ export class TrackService {
       throw new Error('Profil artiste introuvable');
     }
 
-    const totalSales = artist.tracks.reduce((sum, t) => sum + t.saleCount, 0);
+    const totalPayments = artist.tracks.reduce((sum, t) => sum + t.saleCount, 0);
+    const totalGrossXOF = artist.tracks.reduce((sum, t) => sum + t.saleCount * t.priceXOF, 0);
     const totalStreams = artist.tracks.reduce((sum, t) => sum + t.streamCount, 0);
+
+    const enrichedTracks = artist.tracks.map((t) => {
+      const grossRevenueXOF = t.saleCount * t.priceXOF;
+      return {
+        ...t,
+        paymentsCount: t.saleCount,
+        grossRevenueXOF,
+        artistNetRevenueXOF: Math.floor(grossRevenueXOF * 0.8),
+      };
+    });
 
     return {
       profile: {
@@ -98,12 +109,15 @@ export class TrackService {
         isClaimed: artist.isClaimed,
       },
       stats: {
-        totalSales,
+        totalTracks: artist.tracks.length,
+        totalSales: totalPayments,
+        totalPayments,
+        totalGrossXOF,
         totalStreams,
         withdrawableXOF: artist.withdrawableXOF,
       },
       releases: artist.releases,
-      tracks: artist.tracks,
+      tracks: enrichedTracks,
     };
   }
 

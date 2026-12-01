@@ -37,10 +37,13 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
   const roleText = user.role || 'Mélomane & Auditeur';
   const isLabel = roleText.toLowerCase().includes('label');
   const isArtist = roleText.toLowerCase().includes('artiste');
-  const spaceItem = isLabel
+  const isAdmin = roleText.toLowerCase().includes('admin');
+  const spaceItem = isAdmin
+    ? { id: 'admin-space', icon: '🛡️', label: 'Portail Admin (Web)' }
+    : isLabel
     ? { id: 'label-space', icon: '🏢', label: 'Espace Label & Roster' }
     : isArtist
-    ? { id: 'creator-space', icon: '🎙️', label: 'Studio Artiste' }
+    ? { id: 'creator-space', icon: '🎙️', label: 'Mon Espace Artiste' }
     : { id: 'melomane-space', icon: '🎧', label: 'Mon Espace Mélomane' };
 
   const initials = (user.name || 'CP')
@@ -88,7 +91,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
         onNavigate('library');
       },
     },
-    ...(isLabel || isArtist
+    ...(isLabel || isArtist || isAdmin
       ? []
       : [
           {

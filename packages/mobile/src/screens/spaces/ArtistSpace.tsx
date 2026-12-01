@@ -9,6 +9,7 @@ import {
   Modal,
   TextInput,
   Alert,
+  Image,
 } from 'react-native';
 import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
@@ -20,29 +21,49 @@ interface ArtistSpaceProps {
   onLogout?: () => void;
 }
 
-const MODERATION_BADGE: Record<string, { label: string; color: string }> = {
+interface AlbumTrackDraft {
+  title: string;
+  priceXOF: string;
+  audioUrl: string;
+}
+
+const DEFAULT_COVER =
+  'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600';
+const DEFAULT_AUDIO =
+  'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3';
+
+const ARTIST_STATUS_BADGE: Record<string, { label: string; color: string }> = {
   PENDING_REVIEW: { label: 'En attente de validation', color: '#F59E0B' },
-  APPROVED: { label: 'Publié', color: '#10B981' },
+  APPROVED: { label: 'En ligne', color: '#10B981' },
   REJECTED: { label: 'Refusé', color: '#EF4444' },
-  SUSPENDED: { label: 'Suspendu', color: '#F97316' },
+  SUSPENDED: { label: 'Hors ligne', color: '#F97316' },
 };
 
 export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<any>(null);
-  const [stats, setStats] = useState({ totalSales: 0, totalStreams: 0, withdrawableXOF: 0 });
-  const [releases, setReleases] = useState<any[]>([]);
+  const [stats, setStats] = useState({
+    totalTracks: 0,
+    totalSales: 0,
+    totalPayments: 0,
+    totalGrossXOF: 0,
+    withdrawableXOF: 0,
+  });
+  const [tracks, setTracks] = useState<any[]>([]);
   const [payouts, setPayouts] = useState<any[]>([]);
   const [showPayoutModal, setShowPayoutModal] = useState(false);
 
-  // Modal de soumission d'une œuvre
+  // Modal Ajout d'un Son ou d'un Album avec Pochette
   const [showPublishModal, setShowPublishModal] = useState(false);
+  const [releaseType, setReleaseType] = useState<'SINGLE' | 'ALBUM'>('SINGLE');
   const [releaseTitle, setReleaseTitle] = useState('');
-  const [releaseType, setReleaseType] = useState<'SINGLE' | 'EP' | 'ALBUM'>('SINGLE');
   const [genre, setGenre] = useState('Afrobeats');
-  const [priceXOF, setPriceXOF] = useState('500');
-  const [audioUrl, setAudioUrl] = useState('');
-  const [coverUrl, setCoverUrl] = useState('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600');
+  const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
+  const [singlePriceXOF, setSinglePriceXOF] = useState('500');
+  const [singleAudioUrl, setSingleAudioUrl] = useState(DEFAULT_AUDIO);
+  const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
+    { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO },
+  ]);
   const [publishing, setPublishing] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -53,11 +74,19 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         mobileApi.getMyPayouts(user.token).catch(() => ({ payouts: [] })),
       ]);
       setProfile(dash.profile);
-      setStats(dash.stats || { totalSales: 0, totalStreams: 0, withdrawableXOF: 0 });
-      setReleases(dash.releases || []);
+      setStats(
+        dash.stats || {
+          totalTracks: 0,
+          totalSales: 0,
+          totalPayments: 0,
+          totalGrossXOF: 0,
+          withdrawableXOF: 0,
+        }
+      );
+      setTracks(dash.tracks || []);
       setPayouts(payoutRes.payouts || []);
     } catch (e: any) {
-      Alert.alert('Erreur Studio Artiste', e?.message || 'Impossible de charger vos statistiques.');
+      Alert.alert('Erreur Espace Artiste', e?.message || 'Impossible de charger vos sons.');
     } finally {
       setLoading(false);
     }
@@ -68,11 +97,42 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
   }, [loadData]);
 
   const handlePublish = async () => {
-    if (!releaseTitle.trim() || !audioUrl.trim()) {
-      Alert.alert('Champs requis', 'Indiquez un titre et le lien du fichier audio master.');
+    if (!releaseTitle.trim()) {
+      Alert.alert(
+        'Titre requis',
+        releaseType === 'ALBUM'
+          ? "Saisissez le titre de l'album."
+          : 'Saisissez le titre du son.'
+      );
       return;
     }
-    const price = Math.max(100, Number(priceXOF) || 500);
+    if (!coverUrl.trim()) {
+      Alert.alert('Pochette requise', 'Indiquez le lien image de la pochette.');
+      return;
+    }
+
+    const items =
+      releaseType === 'SINGLE'
+        ? [
+            {
+              title: releaseTitle.trim(),
+              priceXOF: Math.max(100, Number(singlePriceXOF) || 500),
+              audioUrl: singleAudioUrl.trim() || DEFAULT_AUDIO,
+            },
+          ]
+        : albumTracks
+            .filter((t) => t.title.trim().length > 0)
+            .map((t) => ({
+              title: t.title.trim(),
+              priceXOF: Math.max(100, Number(t.priceXOF) || 500),
+              audioUrl: t.audioUrl.trim() || DEFAULT_AUDIO,
+            }));
+
+    if (items.length === 0) {
+      Alert.alert('Morceau requis', "Ajoutez au moins un son dans l'album.");
+      return;
+    }
+
     setPublishing(true);
     try {
       const { release } = await mobileApi.createRelease(user.token, {
@@ -80,39 +140,37 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         type: releaseType,
         genre: genre.trim() || 'Afrobeats',
         coverUrl: coverUrl.trim(),
-        isGlobalDistribution: true,
+        isGlobalDistribution: false,
       });
 
-      await mobileApi.createTrack(user.token, {
-        releaseId: release.id,
-        title: releaseTitle.trim(),
-        durationSeconds: 195,
-        priceXOF: price,
-        audioMasterUrl: audioUrl.trim(),
-        audioPreviewUrl: audioUrl.trim(),
-      });
-
-      await mobileApi.payReleaseDistribution(
-        user.token,
-        release.id,
-        'ORANGE_BURKINA',
-        user.identifier
-      );
+      for (let i = 0; i < items.length; i++) {
+        await mobileApi.createTrack(user.token, {
+          releaseId: release.id,
+          title: items[i].title,
+          durationSeconds: 200,
+          trackNumber: i + 1,
+          priceXOF: items[i].priceXOF,
+          audioMasterUrl: items[i].audioUrl,
+          audioPreviewUrl: items[i].audioUrl,
+        });
+      }
 
       setShowPublishModal(false);
       setReleaseTitle('');
-      setAudioUrl('');
-      Alert.alert(
-        'Œuvre soumise !',
-        'Votre sortie a été envoyée à la modération CashPlay avant mise en ligne.'
-      );
+      setAlbumTracks([{ title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO }]);
+      Alert.alert('Ajouté avec succès', 'Votre création est maintenant visible dans votre espace.');
       loadData();
     } catch (e: any) {
-      Alert.alert('Échec de publication', e?.message || 'Erreur lors de la création.');
+      Alert.alert('Échec de publication', e?.message || 'Erreur lors de la mise en ligne.');
     } finally {
       setPublishing(false);
     }
   };
+
+  const totalPayments = stats.totalPayments ?? stats.totalSales ?? 0;
+  const totalGrossXOF =
+    stats.totalGrossXOF ??
+    tracks.reduce((sum, t) => sum + (t.saleCount || 0) * (t.priceXOF || 0), 0);
 
   return (
     <ScrollView
@@ -120,21 +178,24 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
       contentContainerStyle={styles.content}
       showsVerticalScrollIndicator={false}
     >
-      {/* En-tête Studio Artiste */}
+      {/* En-tête strictement Artiste */}
       <View style={styles.heroCard}>
         <View style={styles.badge}>
-          <Text style={styles.badgeText}>STUDIO ARTISTE CRÉATEUR • 80% NET</Text>
+          <Text style={styles.badgeText}>ESPACE PERSONNEL ARTISTE</Text>
         </View>
         <Text style={styles.stageName}>{profile?.stageName || user.name}</Text>
         <Text style={styles.subTitle}>
-          Ventes directes aux fans • Rémunération instantanée Mobile Money
+          Vos sons en ligne, paiements reçus et demandes de retrait
         </Text>
 
         <View style={styles.walletCard}>
           <View>
-            <Text style={styles.walletLabel}>Solde retirable (80% net)</Text>
+            <Text style={styles.walletLabel}>Solde disponible pour retrait</Text>
             <Text style={styles.walletAmount}>
               {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} FCFA
+            </Text>
+            <Text style={styles.grossSub}>
+              Montant total généré : {totalGrossXOF.toLocaleString('fr-FR')} FCFA
             </Text>
           </View>
           <TouchableOpacity
@@ -147,16 +208,16 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
 
         <View style={styles.kpiRow}>
           <View style={styles.kpiBox}>
-            <Text style={styles.kpiVal}>{stats.totalSales}</Text>
-            <Text style={styles.kpiLbl}>Ventes</Text>
+            <Text style={styles.kpiVal}>{tracks.length}</Text>
+            <Text style={styles.kpiLbl}>Sons en ligne</Text>
           </View>
           <View style={styles.kpiBox}>
-            <Text style={styles.kpiVal}>{stats.totalStreams}</Text>
-            <Text style={styles.kpiLbl}>Écoutes</Text>
+            <Text style={styles.kpiVal}>{totalPayments}</Text>
+            <Text style={styles.kpiLbl}>Paiements reçus</Text>
           </View>
           <View style={styles.kpiBox}>
-            <Text style={styles.kpiVal}>{releases.length}</Text>
-            <Text style={styles.kpiLbl}>Sorties</Text>
+            <Text style={styles.kpiVal}>{totalGrossXOF.toLocaleString('fr-FR')} F</Text>
+            <Text style={styles.kpiLbl}>Total ventes</Text>
           </View>
         </View>
       </View>
@@ -166,35 +227,52 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         onPress={() => setShowPublishModal(true)}
         activeOpacity={0.85}
       >
-        <Text style={styles.publishCtaText}>+ Publier une œuvre (Single / EP / Album)</Text>
+        <Text style={styles.publishCtaText}>+ Ajouter un Album ou un Son avec pochette</Text>
       </TouchableOpacity>
 
       {loading && <ActivityIndicator size="small" color={CashPlayColors.primary} />}
 
-      {/* Liste des sorties */}
+      {/* Uniquement les sons mis en ligne par cet artiste */}
       <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Mes sorties & statut de modération</Text>
-        {releases.length === 0 ? (
-          <Text style={styles.emptyText}>Aucune œuvre publiée pour le moment.</Text>
+        <Text style={styles.sectionTitle}>Mes Sons & Albums ({tracks.length})</Text>
+        {tracks.length === 0 ? (
+          <Text style={styles.emptyText}>
+            Vous n’avez pas encore ajouté de son. Appuyez sur « + Ajouter un Album ou un Son ».
+          </Text>
         ) : (
-          releases.map((rel) => {
-            const mod = MODERATION_BADGE[rel.status] || {
-              label: rel.status || 'En cours',
-              color: '#9CA3AF',
-            };
+          tracks.map((track) => {
+            const payments = track.paymentsCount ?? track.saleCount ?? 0;
+            const totalAmount = track.grossRevenueXOF ?? payments * (track.priceXOF || 0);
+            const netAmount = track.artistNetRevenueXOF ?? Math.floor(totalAmount * 0.8);
+            const badge =
+              ARTIST_STATUS_BADGE[track.release?.status || 'APPROVED'] ||
+              ARTIST_STATUS_BADGE.APPROVED;
+
             return (
-              <View key={rel.id} style={styles.releaseRow}>
-                <View style={styles.releaseInfo}>
-                  <Text style={styles.releaseTitle}>{rel.title}</Text>
+              <View key={track.id} style={styles.trackRow}>
+                <Image
+                  source={{ uri: track.release?.coverUrl || DEFAULT_COVER }}
+                  style={styles.coverThumb}
+                />
+                <View style={styles.trackInfo}>
+                  <Text style={styles.releaseTitle}>{track.title}</Text>
                   <Text style={styles.releaseMeta}>
-                    {rel.type} • {rel.genre} • DSP : {rel.dspStatus || 'NOT_APPLICABLE'}
+                    {track.release?.title ? `${track.release.title} • ` : ''}
+                    {track.release?.type || 'SINGLE'} • {track.priceXOF} F
                   </Text>
-                  {!!rel.moderationNote && (
-                    <Text style={styles.moderationNote}>Note admin : {rel.moderationNote}</Text>
-                  )}
+                  <View style={styles.statsInline}>
+                    <Text style={styles.paymentCountText}>
+                      {payments} paiement{payments > 1 ? 's' : ''}
+                    </Text>
+                    <Text style={styles.amountText}>
+                      Total : {totalAmount.toLocaleString('fr-FR')} F (Net {netAmount.toLocaleString('fr-FR')} F)
+                    </Text>
+                  </View>
                 </View>
-                <View style={[styles.statusPill, { borderColor: mod.color }]}>
-                  <Text style={[styles.statusPillText, { color: mod.color }]}>{mod.label}</Text>
+                <View style={[styles.statusPill, { borderColor: badge.color }]}>
+                  <Text style={[styles.statusPillText, { color: badge.color }]}>
+                    {badge.label}
+                  </Text>
                 </View>
               </View>
             );
@@ -202,11 +280,11 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         )}
       </View>
 
-      {/* Historique Retraits */}
+      {/* Historique des retraits */}
       <View style={styles.sectionCard}>
-        <Text style={styles.sectionTitle}>Historique des retraits</Text>
+        <Text style={styles.sectionTitle}>Mes demandes de retrait</Text>
         {payouts.length === 0 ? (
-          <Text style={styles.emptyText}>Aucun retrait demandé.</Text>
+          <Text style={styles.emptyText}>Aucun retrait demandé pour le moment.</Text>
         ) : (
           payouts.slice(0, 5).map((p) => (
             <View key={p.id} style={styles.payoutRow}>
@@ -234,12 +312,12 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         onClose={() => setShowPayoutModal(false)}
         onSubmit={async (payload) => {
           await mobileApi.requestPayout(user.token, payload);
-          Alert.alert('Demande envoyée', 'Votre retrait Mobile Money est en cours de traitement.');
+          Alert.alert('Demande envoyée', 'Votre demande de retrait Mobile Money a été enregistrée.');
           loadData();
         }}
       />
 
-      {/* Modal Publication Rapide */}
+      {/* Modal Ajouter un Album ou un Son */}
       <Modal
         visible={showPublishModal}
         transparent
@@ -247,79 +325,161 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         onRequestClose={() => setShowPublishModal(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Nouvelle Sortie Musicale</Text>
-            <View style={styles.typeRow}>
-              {(['SINGLE', 'EP', 'ALBUM'] as const).map((t) => (
-                <TouchableOpacity
-                  key={t}
-                  style={[styles.typeChip, releaseType === t && styles.typeChipActive]}
-                  onPress={() => setReleaseType(t)}
-                >
-                  <Text style={styles.typeChipText}>{t}</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-            <TextInput
-              style={styles.input}
-              placeholder="Titre du projet"
-              placeholderTextColor="#6B7280"
-              value={releaseTitle}
-              onChangeText={setReleaseTitle}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Genre (Afrobeats, Rap, Coupé-Décalé...)"
-              placeholderTextColor="#6B7280"
-              value={genre}
-              onChangeText={setGenre}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Prix unitaire FCFA (ex: 500)"
-              placeholderTextColor="#6B7280"
-              keyboardType="numeric"
-              value={priceXOF}
-              onChangeText={setPriceXOF}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Lien Audio Master (MP3/WAV HTTPS)"
-              placeholderTextColor="#6B7280"
-              autoCapitalize="none"
-              value={audioUrl}
-              onChangeText={setAudioUrl}
-            />
-            <TextInput
-              style={styles.input}
-              placeholder="Lien Pochette (HTTPS)"
-              placeholderTextColor="#6B7280"
-              autoCapitalize="none"
-              value={coverUrl}
-              onChangeText={setCoverUrl}
-            />
+          <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
+            <View style={styles.modalCard}>
+              <Text style={styles.modalTitle}>Ajouter un Album ou un Son</Text>
 
-            <View style={styles.modalActions}>
-              <TouchableOpacity
-                style={styles.cancelBtn}
-                onPress={() => setShowPublishModal(false)}
-                disabled={publishing}
-              >
-                <Text style={styles.cancelText}>Annuler</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={styles.submitBtn}
-                onPress={handlePublish}
-                disabled={publishing}
-              >
-                {publishing ? (
-                  <ActivityIndicator color="#FFF" />
-                ) : (
-                  <Text style={styles.submitText}>Soumettre</Text>
-                )}
-              </TouchableOpacity>
+              <View style={styles.typeRow}>
+                <TouchableOpacity
+                  style={[styles.typeChip, releaseType === 'SINGLE' && styles.typeChipActive]}
+                  onPress={() => setReleaseType('SINGLE')}
+                >
+                  <Text style={styles.typeChipText}>Un Son (Single)</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.typeChip, releaseType === 'ALBUM' && styles.typeChipActive]}
+                  onPress={() => setReleaseType('ALBUM')}
+                >
+                  <Text style={styles.typeChipText}>Un Album</Text>
+                </TouchableOpacity>
+              </View>
+
+              <TextInput
+                style={styles.input}
+                placeholder={releaseType === 'ALBUM' ? "Titre de l'album" : 'Titre du son'}
+                placeholderTextColor="#6B7280"
+                value={releaseTitle}
+                onChangeText={setReleaseTitle}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Genre (Afrobeats, Rap, Coupé-Décalé...)"
+                placeholderTextColor="#6B7280"
+                value={genre}
+                onChangeText={setGenre}
+              />
+
+              {/* Aperçu Pochette */}
+              <View style={styles.coverRow}>
+                <Image
+                  source={{ uri: coverUrl || DEFAULT_COVER }}
+                  style={styles.coverPreview}
+                />
+                <TextInput
+                  style={[styles.input, { flex: 1, marginBottom: 0 }]}
+                  placeholder="Lien image de la pochette (HTTPS)"
+                  placeholderTextColor="#6B7280"
+                  autoCapitalize="none"
+                  value={coverUrl}
+                  onChangeText={setCoverUrl}
+                />
+              </View>
+
+              {releaseType === 'SINGLE' ? (
+                <>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Prix du son en FCFA (ex: 500)"
+                    placeholderTextColor="#6B7280"
+                    keyboardType="numeric"
+                    value={singlePriceXOF}
+                    onChangeText={setSinglePriceXOF}
+                  />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Lien fichier audio MP3 (HTTPS)"
+                    placeholderTextColor="#6B7280"
+                    autoCapitalize="none"
+                    value={singleAudioUrl}
+                    onChangeText={setSingleAudioUrl}
+                  />
+                </>
+              ) : (
+                <View style={styles.albumBox}>
+                  <View style={styles.albumHeader}>
+                    <Text style={styles.albumLabel}>
+                      Morceaux de l’album ({albumTracks.length})
+                    </Text>
+                    <TouchableOpacity
+                      style={styles.addTrackChip}
+                      onPress={() =>
+                        setAlbumTracks((prev) => [
+                          ...prev,
+                          { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO },
+                        ])
+                      }
+                    >
+                      <Text style={styles.addTrackChipText}>+ Ajouter un morceau</Text>
+                    </TouchableOpacity>
+                  </View>
+
+                  {albumTracks.map((tr, idx) => (
+                    <View key={idx} style={styles.albumTrackDraft}>
+                      <Text style={styles.draftNum}>Piste #{idx + 1}</Text>
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Titre du morceau"
+                        placeholderTextColor="#6B7280"
+                        value={tr.title}
+                        onChangeText={(val) =>
+                          setAlbumTracks((prev) =>
+                            prev.map((item, i) => (i === idx ? { ...item, title: val } : item))
+                          )
+                        }
+                      />
+                      <View style={styles.row2}>
+                        <TextInput
+                          style={[styles.input, { width: 96 }]}
+                          placeholder="Prix F"
+                          placeholderTextColor="#6B7280"
+                          keyboardType="numeric"
+                          value={tr.priceXOF}
+                          onChangeText={(val) =>
+                            setAlbumTracks((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, priceXOF: val } : item))
+                            )
+                          }
+                        />
+                        <TextInput
+                          style={[styles.input, { flex: 1 }]}
+                          placeholder="Lien audio MP3"
+                          placeholderTextColor="#6B7280"
+                          autoCapitalize="none"
+                          value={tr.audioUrl}
+                          onChangeText={(val) =>
+                            setAlbumTracks((prev) =>
+                              prev.map((item, i) => (i === idx ? { ...item, audioUrl: val } : item))
+                            )
+                          }
+                        />
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
+
+              <View style={styles.modalActions}>
+                <TouchableOpacity
+                  style={styles.cancelBtn}
+                  onPress={() => setShowPublishModal(false)}
+                  disabled={publishing}
+                >
+                  <Text style={styles.cancelText}>Annuler</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={styles.submitBtn}
+                  onPress={handlePublish}
+                  disabled={publishing}
+                >
+                  {publishing ? (
+                    <ActivityIndicator color="#FFF" />
+                  ) : (
+                    <Text style={styles.submitText}>Mettre en ligne</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
             </View>
-          </View>
+          </ScrollView>
         </View>
       </Modal>
     </ScrollView>
@@ -362,6 +522,7 @@ const styles = StyleSheet.create({
   },
   walletLabel: { color: '#A1A1AA', fontSize: 11 },
   walletAmount: { color: '#FFF', fontSize: 22, fontWeight: '900', marginTop: 2 },
+  grossSub: { color: '#6EE7B7', fontSize: 11, marginTop: 2, fontWeight: '600' },
   withdrawBtn: {
     backgroundColor: CashPlayColors.primary,
     paddingHorizontal: 18,
@@ -378,8 +539,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#27272A',
   },
-  kpiVal: { color: '#FFF', fontSize: 17, fontWeight: '900' },
-  kpiLbl: { color: '#9CA3AF', fontSize: 11 },
+  kpiVal: { color: '#FFF', fontSize: 15, fontWeight: '900' },
+  kpiLbl: { color: '#9CA3AF', fontSize: 10, marginTop: 2 },
   publishCta: {
     backgroundColor: '#F59E0B',
     borderRadius: 14,
@@ -397,21 +558,28 @@ const styles = StyleSheet.create({
   },
   sectionTitle: { color: '#FFF', fontSize: 15, fontWeight: '800' },
   emptyText: { color: '#71717A', fontSize: 13 },
-  releaseRow: {
+  trackRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: '#0B0C0E',
-    padding: 12,
+    padding: 10,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: '#27272A',
-    gap: 8,
+    gap: 10,
   },
-  releaseInfo: { flex: 1 },
+  coverThumb: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#18181B',
+  },
+  trackInfo: { flex: 1 },
   releaseTitle: { color: '#FFF', fontSize: 14, fontWeight: '800' },
   releaseMeta: { color: '#A1A1AA', fontSize: 11, marginTop: 2 },
-  moderationNote: { color: '#FBBF24', fontSize: 11, marginTop: 4 },
+  statsInline: { marginTop: 4, gap: 2 },
+  paymentCountText: { color: '#FBBF24', fontSize: 11, fontWeight: '700' },
+  amountText: { color: '#34D399', fontSize: 11, fontWeight: '800' },
   statusPill: {
     borderWidth: 1,
     paddingHorizontal: 8,
@@ -439,7 +607,11 @@ const styles = StyleSheet.create({
   logoutText: { color: '#F87171', fontSize: 14, fontWeight: '700' },
   modalOverlay: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.8)',
+    backgroundColor: 'rgba(0,0,0,0.85)',
+    justifyContent: 'center',
+  },
+  modalScroll: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 18,
   },
@@ -454,7 +626,7 @@ const styles = StyleSheet.create({
   typeRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
   typeChip: {
     flex: 1,
-    paddingVertical: 9,
+    paddingVertical: 10,
     borderRadius: 10,
     backgroundColor: '#18181B',
     alignItems: 'center',
@@ -463,6 +635,20 @@ const styles = StyleSheet.create({
   },
   typeChipActive: { borderColor: '#F59E0B', backgroundColor: 'rgba(245, 158, 11, 0.16)' },
   typeChipText: { color: '#FFF', fontSize: 12, fontWeight: '800' },
+  coverRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  coverPreview: {
+    width: 48,
+    height: 48,
+    borderRadius: 10,
+    backgroundColor: '#18181B',
+    borderWidth: 1,
+    borderColor: '#27272A',
+  },
   input: {
     backgroundColor: '#18181B',
     borderWidth: 1,
@@ -474,6 +660,32 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginBottom: 10,
   },
+  albumBox: {
+    gap: 8,
+    marginBottom: 8,
+  },
+  albumHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  albumLabel: { color: '#D4D4D8', fontSize: 12, fontWeight: '700' },
+  addTrackChip: {
+    backgroundColor: 'rgba(245, 158, 11, 0.18)',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  addTrackChipText: { color: '#FCD34D', fontSize: 11, fontWeight: '800' },
+  albumTrackDraft: {
+    backgroundColor: '#0C0D10',
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#27272A',
+  },
+  draftNum: { color: '#9CA3AF', fontSize: 11, fontWeight: '700', marginBottom: 6 },
+  row2: { flexDirection: 'row', gap: 8 },
   modalActions: { flexDirection: 'row', gap: 10, marginTop: 4 },
   cancelBtn: {
     flex: 1,

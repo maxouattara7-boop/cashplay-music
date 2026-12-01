@@ -62,21 +62,25 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Liens & Navigation */}
         <nav className="flex items-center gap-3 sm:gap-4">
-          <Link
-            href="/#preorders-section"
-            className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
-            <span>Préventes J-14</span>
-          </Link>
+          {(!user || user.role === 'AUDITOR') && (
+            <Link
+              href="/#preorders-section"
+              className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
+            >
+              <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
+              <span>Préventes J-14</span>
+            </Link>
+          )}
 
-          <Link
-            href="/my-library"
-            className="flex items-center gap-1.5 text-xs font-medium text-gray-300 hover:text-white transition px-2 py-1"
-          >
-            <Music className="h-4 w-4 text-[#008A3B]" />
-            <span className="hidden sm:inline">Mes Sons</span>
-          </Link>
+          {(!user || user.role === 'AUDITOR') && (
+            <Link
+              href="/my-library"
+              className="flex items-center gap-1.5 text-xs font-medium text-gray-300 hover:text-white transition px-2 py-1"
+            >
+              <Music className="h-4 w-4 text-[#008A3B]" />
+              <span className="hidden sm:inline">Mes Sons</span>
+            </Link>
+          )}
 
           <a
             href={getAndroidApkDownloadUrl()}

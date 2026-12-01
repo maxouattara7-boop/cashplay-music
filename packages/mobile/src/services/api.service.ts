@@ -336,6 +336,7 @@ export const mobileApi = {
       releaseId: string;
       title: string;
       durationSeconds: number;
+      trackNumber?: number;
       priceXOF: number;
       audioMasterUrl: string;
       audioPreviewUrl: string;
