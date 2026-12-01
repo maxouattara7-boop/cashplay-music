@@ -137,6 +137,33 @@ export default function MyLibraryPage() {
           </div>
         ) : (
           <>
+            {/* Identité visuelle distincte Mélomane / Auditeur */}
+            <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-950/40 via-zinc-900 to-zinc-950 p-6">
+              <div>
+                <span className="inline-flex items-center rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-violet-300 uppercase mb-2">
+                  Espace Mélomane • Auditeur
+                </span>
+                <h1 className="text-2xl sm:text-3xl font-black text-white">
+                  Ma Bibliothèque & Mes Achats
+                </h1>
+                <p className="mt-1 text-xs text-gray-300">
+                  Retrouvez vos sons achetés en haute qualité et profitez du lecteur hors-ligne sur Android.
+                </p>
+              </div>
+              <div className="flex items-center gap-3">
+                <div className="rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-center">
+                  <div className="text-lg font-black text-white">{purchases.length}</div>
+                  <div className="text-[10px] text-gray-400 uppercase font-bold">Titres achetés</div>
+                </div>
+                <div className="rounded-xl border border-[#008A3B]/40 bg-[#008A3B]/15 px-4 py-2.5 text-center">
+                  <div className="text-lg font-black text-[#00D05B]">
+                    {affiliationStats?.freeDownloadsEarned ?? 0}
+                  </div>
+                  <div className="text-[10px] text-gray-300 uppercase font-bold">Offerts</div>
+                </div>
+              </div>
+            </div>
+
             {/* Programme d'Affiliation & Viralité */}
             <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#006B2E]/60 via-zinc-900 to-black p-6 border border-[#008A3B]/30 shadow-xl mb-10">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">

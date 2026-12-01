@@ -3,7 +3,7 @@ import request from 'supertest';
 import { createApp } from '../../../src/app';
 import { prisma } from '../../../src/database/prisma.service';
 import { authService } from '../../../src/modules/auth/auth.service';
-import { UserRole, PayoutStatus } from '@prisma/client';
+import { UserRole, PayoutStatus, ReleaseStatus } from '@prisma/client';
 
 describe('Module Back-Office Administrateur', () => {
   const app = createApp();
@@ -64,5 +64,35 @@ describe('Module Back-Office Administrateur', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.status).toBe(PayoutStatus.REJECTED);
+  });
+
+  it('doit permettre à l admin d approuver une sortie et d enregistrer une trace d audit', async () => {
+    vi.spyOn(prisma.release, 'findUnique').mockResolvedValue({
+      id: 'rel-mod-1',
+      title: 'Nouveau Hit',
+      status: ReleaseStatus.PENDING_REVIEW,
+      moderationNote: null,
+      upc: null,
+    } as any);
+
+    vi.spyOn(prisma.release, 'update').mockResolvedValue({
+      id: 'rel-mod-1',
+      title: 'Nouveau Hit',
+      status: ReleaseStatus.APPROVED,
+      moderationNote: 'Audio conforme',
+    } as any);
+
+    vi.spyOn(prisma.adminAuditLog, 'create').mockResolvedValue({} as any);
+
+    const response = await request(app)
+      .patch('/api/v1/admin/releases/rel-mod-1/moderate')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        status: ReleaseStatus.APPROVED,
+        moderationNote: 'Audio conforme',
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.release.status).toBe(ReleaseStatus.APPROVED);
   });
 });

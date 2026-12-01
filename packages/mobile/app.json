@@ -2,6 +2,7 @@
   "expo": {
     "name": "CashPlay Music",
     "slug": "cashplay-music",
+    "scheme": "cashplay",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -34,7 +35,10 @@
     },
     "plugins": [],
     "extra": {
-      "apiUrl": "https://cashplay-api.onrender.com"
+      "apiUrl": "https://cashplay-api.onrender.com",
+      "googleWebClientId": "",
+      "googleAndroidClientId": "",
+      "googleIosClientId": ""
     }
   }
 }

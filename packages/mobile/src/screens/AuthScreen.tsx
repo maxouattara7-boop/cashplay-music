@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -10,53 +10,119 @@ import {
   StatusBar,
   ActivityIndicator,
   Image,
+  ScrollView,
 } from 'react-native';
+import * as WebBrowser from 'expo-web-browser';
+import * as Google from 'expo-auth-session/providers/google';
 import { CashPlayColors } from '../theme/colors';
-import { mobileApi } from '../services/api.service';
+import { mobileApi, getGoogleOAuthConfig } from '../services/api.service';
+
+WebBrowser.maybeCompleteAuthSession();
 
 export interface UserAuthData {
   id?: string;
   name: string;
   identifier: string;
-  role: 'auditor' | 'artist';
+  role: 'auditor' | 'artist' | 'label' | 'admin';
   token?: string;
   referralCode?: string;
 }
 
 interface AuthScreenProps {
   onLoginSuccess: (user: UserAuthData) => void;
+  onClose?: () => void;
 }
 
-export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
-  const [authMode, setAuthMode] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
+export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose }) => {
+  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [role, setRole] = useState<'auditor' | 'artist' | 'label'>('auditor');
 
-  // Champs de saisie
   const [fullName, setFullName] = useState('');
+  const [stageName, setStageName] = useState('');
+  const [labelName, setLabelName] = useState('');
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [selectedRole, setSelectedRole] = useState<'auditor' | 'artist'>('auditor');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Connexion Google (OAuth non encore configuré : pré-remplissage démo auditeur ou erreur explicite)
-  const handleGoogleLogin = () => {
-    setErrorMessage('Connexion Google bientôt disponible. Utilisez votre email ou téléphone ci-dessous.');
+  const googleConfig = getGoogleOAuthConfig();
+  const isGoogleConfigured = Boolean(
+    googleConfig.webClientId || googleConfig.androidClientId || googleConfig.iosClientId
+  );
+
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    webClientId: googleConfig.webClientId || 'unconfigured-web-client-id',
+    androidClientId: googleConfig.androidClientId,
+    iosClientId: googleConfig.iosClientId,
+  });
+
+  useEffect(() => {
+    if (response?.type === 'success') {
+      const accessToken = response.authentication?.accessToken;
+      const idToken = response.params?.id_token;
+      if (!accessToken && !idToken) {
+        setErrorMessage('Jeton Google manquant lors de la réponse OAuth.');
+        return;
+      }
+
+      setIsLoading(true);
+      setErrorMessage('');
+      mobileApi
+        .loginWithGoogle({
+          accessToken,
+          idToken,
+          role,
+          stageName: role === 'artist' ? stageName.trim() || undefined : undefined,
+          labelName: role === 'label' ? labelName.trim() || undefined : undefined,
+          referralCode: referralCode.trim() || undefined,
+        })
+        .then((session) => {
+          onLoginSuccess({
+            id: session.id,
+            name: session.name,
+            identifier: session.identifier,
+            role: session.role,
+            token: session.token,
+            referralCode: session.referralCode,
+          });
+        })
+        .catch((err: any) => {
+          setErrorMessage(err?.message || 'Erreur lors de la connexion Google.');
+        })
+        .finally(() => setIsLoading(false));
+    } else if (response?.type === 'error') {
+      setErrorMessage('Connexion Google annulée ou refusée.');
+    }
+  }, [response]);
+
+  const handleGoogleLogin = async () => {
+    setErrorMessage('');
+    if (!isGoogleConfigured) {
+      setErrorMessage(
+        'Connexion Gmail non configurée : renseignez EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID / googleAndroidClientId.'
+      );
+      return;
+    }
+    if (!request) {
+      setErrorMessage('Initialisation Google OAuth en cours...');
+      return;
+    }
+    await promptAsync();
   };
 
-  // Soumission du formulaire connecté à l'API CashPlay
   const handleSubmit = async () => {
     setErrorMessage('');
     if (!identifier.trim()) {
-      setErrorMessage('Email ou numéro requis.');
+      setErrorMessage('Numéro de téléphone ou Email requis.');
       return;
     }
     if (!password.trim() || password.length < 4) {
       setErrorMessage("Mot de passe d'au moins 4 caractères requis.");
       return;
     }
-
-    if (authMode === 'REGISTER' && !fullName.trim()) {
+    if (tab === 'register' && !fullName.trim()) {
       setErrorMessage('Nom complet requis.');
       return;
     }
@@ -64,20 +130,23 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
     setIsLoading(true);
     try {
       const session =
-        authMode === 'LOGIN'
+        tab === 'login'
           ? await mobileApi.login(identifier.trim(), password)
           : await mobileApi.register({
               fullName: fullName.trim(),
               identifier: identifier.trim(),
               password,
-              role: selectedRole,
+              role,
+              stageName: role === 'artist' ? stageName.trim() || fullName.trim() : undefined,
+              labelName: role === 'label' ? labelName.trim() || fullName.trim() : undefined,
+              referralCode: referralCode.trim() || undefined,
             });
 
       onLoginSuccess({
         id: session.id,
         name: session.name,
         identifier: session.identifier,
-        role: session.role === 'artist' ? 'artist' : 'auditor',
+        role: session.role,
         token: session.token,
         referralCode: session.referralCode,
       });
@@ -91,454 +160,458 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.keyboardContainer}
+      style={styles.screenBg}
     >
-      <View style={styles.backgroundGlowTop} />
-      <View style={styles.backgroundGlowBottom} />
-
-      {/* CONTENEUR FIXE PLEINE PAGE (SANS DÉFILEMENT) */}
-      <View style={styles.mainFixedContainer}>
-        {/* 1. SECTION LOGO EN HAUT (Compact & Raffiné) */}
-        <View style={styles.brandSection}>
-          <View style={styles.logoWrapper}>
-            <Image
-              source={require('../../assets/cashplay-logo.jpg')}
-              style={styles.officialLogoImage}
-            />
-          </View>
-          <Text style={styles.brandTagline}>
-            La musique prend de la valeur.
-          </Text>
-        </View>
-
-        {/* 2. CARTE FORMULAIRE CENTRÉE */}
-        <View style={styles.cardContainer}>
-          {/* ONGLETS BASCULE : CONNEXION / INSCRIPTION */}
-          <View style={styles.authTabs}>
-            <TouchableOpacity
-              style={[styles.authTab, authMode === 'LOGIN' && styles.authTabActive]}
-              onPress={() => {
-                setAuthMode('LOGIN');
-                setErrorMessage('');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.authTabText, authMode === 'LOGIN' && styles.authTabTextActive]}>
-                Connexion
-              </Text>
+      <ScrollView
+        contentContainerStyle={styles.scrollCenter}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.modalCard}>
+          {onClose && (
+            <TouchableOpacity onPress={onClose} style={styles.closeButton}>
+              <Text style={styles.closeButtonText}>✕</Text>
             </TouchableOpacity>
+          )}
 
-            <TouchableOpacity
-              style={[styles.authTab, authMode === 'REGISTER' && styles.authTabActive]}
-              onPress={() => {
-                setAuthMode('REGISTER');
-                setErrorMessage('');
-              }}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.authTabText, authMode === 'REGISTER' && styles.authTabTextActive]}>
-                Inscription
-              </Text>
-            </TouchableOpacity>
+          {/* Logo & Slogan (Identique au Web AuthModal) */}
+          <View style={styles.headerBlock}>
+            <View style={styles.logoBox}>
+              <Image
+                source={require('../../assets/cashplay-logo.jpg')}
+                style={styles.logoImg}
+              />
+            </View>
+            <Text style={styles.brandTitle}>
+              CashPlay <Text style={styles.brandAccent}>MUSIC</Text>
+            </Text>
+            <Text style={styles.brandSlogan}>La musique prend de la valeur.</Text>
           </View>
 
-          {/* BOUTON GOOGLE / GMAIL OFFICIEL & OPTIMISÉ */}
+          {/* Bouton Google Officiel (en haut, identique au Web) */}
           <TouchableOpacity
-            style={styles.googleButton}
+            style={[styles.googleButton, isLoading && { opacity: 0.65 }]}
             onPress={handleGoogleLogin}
             disabled={isLoading}
             activeOpacity={0.85}
           >
-            {/* Logo Google Stylisé avec pastille aux couleurs officielles */}
-            <View style={styles.googleIconCircle}>
-              <Text style={styles.googleIconLetter}>G</Text>
+            <View style={styles.googleBadge}>
+              <Text style={styles.googleLetter}>G</Text>
             </View>
-            <Text style={styles.googleButtonText}>Continuer avec Google</Text>
+            <Text style={styles.googleText}>Continuer avec Google</Text>
           </TouchableOpacity>
 
+          {/* Séparateur */}
           <View style={styles.dividerRow}>
             <View style={styles.dividerLine} />
-            <Text style={styles.dividerText}>ou avec vos identifiants</Text>
+            <Text style={styles.dividerLabel}>OU AVEC VOS IDENTIFIANTS</Text>
             <View style={styles.dividerLine} />
           </View>
 
-          {/* MESSAGE D'ERREUR */}
-          {errorMessage ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>⚠️ {errorMessage}</Text>
-            </View>
-          ) : null}
+          {/* Onglets Se Connecter / Créer un Compte */}
+          <View style={styles.tabsRow}>
+            <TouchableOpacity
+              style={[styles.tabBtn, tab === 'login' && styles.tabBtnActive]}
+              onPress={() => {
+                setTab('login');
+                setErrorMessage('');
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.tabText, tab === 'login' && styles.tabTextActive]}>
+                Se Connecter
+              </Text>
+            </TouchableOpacity>
 
-          {/* SI INSCRIPTION : CHOIX DU RÔLE */}
-          {authMode === 'REGISTER' && (
-            <View style={styles.inputGroup}>
-              <Text style={styles.fieldLabel}>Profil :</Text>
-              <View style={styles.roleButtonsRow}>
-                <TouchableOpacity
-                  style={[
-                    styles.roleChoiceBtn,
-                    selectedRole === 'auditor' && styles.roleChoiceBtnActive,
-                  ]}
-                  onPress={() => setSelectedRole('auditor')}
-                >
-                  <Text style={styles.roleChoiceText}>🎧 Mélomane</Text>
-                </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.tabBtn, tab === 'register' && styles.tabBtnActive]}
+              onPress={() => {
+                setTab('register');
+                setErrorMessage('');
+              }}
+              activeOpacity={0.85}
+            >
+              <Text style={[styles.tabText, tab === 'register' && styles.tabTextActive]}>
+                Créer un Compte
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-                <TouchableOpacity
-                  style={[
-                    styles.roleChoiceBtn,
-                    selectedRole === 'artist' && styles.roleChoiceBtnActive,
-                  ]}
-                  onPress={() => setSelectedRole('artist')}
-                >
-                  <Text style={styles.roleChoiceText}>🎤 Artiste (80%)</Text>
-                </TouchableOpacity>
+          {/* Sélecteur 3 Rôles (Inscription uniquement) */}
+          {tab === 'register' && (
+            <View style={styles.roleSection}>
+              <Text style={styles.roleSectionLabel}>JE M'INSCRIS EN TANT QUE :</Text>
+              <View style={styles.roleGrid}>
+                {[
+                  { key: 'auditor', label: 'Auditeur' },
+                  { key: 'artist', label: 'Artiste' },
+                  { key: 'label', label: 'Label' },
+                ].map((r) => (
+                  <TouchableOpacity
+                    key={r.key}
+                    style={[styles.rolePill, role === r.key && styles.rolePillActive]}
+                    onPress={() => setRole(r.key as any)}
+                    activeOpacity={0.8}
+                  >
+                    <Text style={[styles.rolePillText, role === r.key && styles.rolePillTextActive]}>
+                      {r.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
               </View>
             </View>
           )}
 
-          {/* SI INSCRIPTION : NOM COMPLET */}
-          {authMode === 'REGISTER' && (
-            <View style={styles.inputGroup}>
-              <Text style={styles.fieldLabel}>Nom complet ou de scène :</Text>
-              <TextInput
-                style={styles.inputField}
-                placeholder="Ex: Maxime Ouattara"
-                placeholderTextColor="#71717A"
-                value={fullName}
-                onChangeText={setFullName}
-                autoCapitalize="words"
-              />
+          {/* Message d'erreur */}
+          {errorMessage ? (
+            <View style={styles.errorBox}>
+              <Text style={styles.errorText}>{errorMessage}</Text>
             </View>
-          )}
+          ) : null}
 
-          {/* IDENTIFIANT (NUMÉRO OU EMAIL) */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.fieldLabel}>Numéro de téléphone ou Email :</Text>
-            <TextInput
-              style={styles.inputField}
-              placeholder="Ex: +226 70 00 00 00 ou nom@gmail.com"
-              placeholderTextColor="#71717A"
-              value={identifier}
-              onChangeText={setIdentifier}
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-          </View>
-
-          {/* MOT DE PASSE */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.fieldLabel}>Mot de passe :</Text>
-            <View style={styles.passwordWrapper}>
-              <TextInput
-                style={styles.passwordInput}
-                placeholder="••••••••"
-                placeholderTextColor="#71717A"
-                secureTextEntry={!showPassword}
-                value={password}
-                onChangeText={setPassword}
-              />
-              <TouchableOpacity
-                style={styles.showPassBtn}
-                onPress={() => setShowPassword(!showPassword)}
-              >
-                <Text style={styles.showPassIcon}>{showPassword ? '🙈' : '👁️'}</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-
-          {/* LIEN MOT DE PASSE OUBLIÉ */}
-          {authMode === 'LOGIN' && (
-            <TouchableOpacity
-              style={styles.forgotBtn}
-              onPress={() => alert('Veuillez contacter le support WhatsApp CashPlay.')}
-            >
-              <Text style={styles.forgotText}>Mot de passe oublié ?</Text>
-            </TouchableOpacity>
-          )}
-
-          {/* BOUTON DE CONNEXION PRINCIPAL */}
-          <TouchableOpacity
-            style={[styles.submitButton, isLoading && { opacity: 0.7 }]}
-            onPress={handleSubmit}
-            disabled={isLoading}
-            activeOpacity={0.85}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="#FFF" size="small" />
-            ) : (
-              <Text style={styles.submitButtonText}>
-                {authMode === 'LOGIN' ? 'Se connecter à CashPlay' : 'Créer mon compte'}
-              </Text>
+          {/* Formulaire */}
+          <View style={styles.formStack}>
+            {tab === 'register' && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Nom Complet</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ex: Ibrahim Ouédraogo"
+                  placeholderTextColor="#9CA3AF"
+                  value={fullName}
+                  onChangeText={setFullName}
+                  autoCapitalize="words"
+                />
+              </View>
             )}
-          </TouchableOpacity>
-        </View>
 
-        {/* 3. MENTION LÉGALE BAS DE PAGE */}
-        <Text style={styles.legalNotice}>
-          En continuant, vous soutenez directement les artistes africains.
-        </Text>
-      </View>
+            {tab === 'register' && role === 'artist' && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Nom de Scène</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ex: Smarty, Amzy..."
+                  placeholderTextColor="#9CA3AF"
+                  value={stageName}
+                  onChangeText={setStageName}
+                />
+              </View>
+            )}
+
+            {tab === 'register' && role === 'label' && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Nom du Label</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Ex: Destiny Prod, Hope Music..."
+                  placeholderTextColor="#9CA3AF"
+                  value={labelName}
+                  onChangeText={setLabelName}
+                />
+              </View>
+            )}
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Numéro de téléphone ou Email</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="+226 70 XX XX XX ou email@domaine.com"
+                placeholderTextColor="#9CA3AF"
+                value={identifier}
+                onChangeText={setIdentifier}
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
+
+            <View style={styles.fieldGroup}>
+              <Text style={styles.fieldLabel}>Mot de passe</Text>
+              <View style={styles.passwordRow}>
+                <TextInput
+                  style={styles.passwordInput}
+                  placeholder="••••••••"
+                  placeholderTextColor="#9CA3AF"
+                  secureTextEntry={!showPassword}
+                  value={password}
+                  onChangeText={setPassword}
+                />
+                <TouchableOpacity
+                  onPress={() => setShowPassword(!showPassword)}
+                  style={styles.eyeButton}
+                >
+                  <Text style={styles.eyeText}>{showPassword ? '🙈' : '👁️'}</Text>
+                </TouchableOpacity>
+              </View>
+            </View>
+
+            {tab === 'register' && (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Code de parrainage (Optionnel)</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Code de votre parrain"
+                  placeholderTextColor="#9CA3AF"
+                  value={referralCode}
+                  onChangeText={setReferralCode}
+                  autoCapitalize="characters"
+                />
+              </View>
+            )}
+
+            <TouchableOpacity
+              style={[styles.submitButton, isLoading && { opacity: 0.6 }]}
+              onPress={handleSubmit}
+              disabled={isLoading}
+              activeOpacity={0.85}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="#FFFFFF" size="small" />
+              ) : (
+                <Text style={styles.submitButtonText}>
+                  {tab === 'login' ? 'Connexion  →' : 'Valider mon inscription  →'}
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  keyboardContainer: {
+  screenBg: {
     flex: 1,
-    backgroundColor: '#041008', // Vert très profond immersif
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 28) : 0,
+    backgroundColor: '#0c0d0e',
+    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight || 24) : 0,
   },
-  backgroundGlowTop: {
-    position: 'absolute',
-    top: -60,
+  scrollCenter: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    padding: 16,
+  },
+  modalCard: {
+    backgroundColor: '#09090b',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    padding: 22,
+    width: '100%',
+    maxWidth: 440,
     alignSelf: 'center',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(0,138,59,0.25)',
   },
-  backgroundGlowBottom: {
+  closeButton: {
     position: 'absolute',
-    bottom: -60,
-    right: -40,
-    width: 260,
-    height: 260,
-    borderRadius: 130,
-    backgroundColor: 'rgba(0,138,59,0.15)',
+    right: 14,
+    top: 14,
+    padding: 6,
+    zIndex: 10,
   },
-  mainFixedContainer: {
-    flex: 1,
-    paddingHorizontal: 18,
-    paddingVertical: 12,
-    justifyContent: 'space-between',
+  closeButtonText: {
+    color: '#9CA3AF',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+  headerBlock: {
     alignItems: 'center',
+    marginBottom: 18,
   },
-  brandSection: {
-    alignItems: 'center',
-    marginTop: 4,
-    marginBottom: 6,
-  },
-  logoWrapper: {
-    width: 66,
-    height: 66,
+  logoBox: {
+    width: 56,
+    height: 56,
     borderRadius: 16,
-    overflow: 'hidden',
     backgroundColor: '#FFFFFF',
-    borderWidth: 2,
-    borderColor: '#008A3B',
-    marginBottom: 6,
-    shadowColor: '#008A3B',
-    shadowOpacity: 0.5,
-    shadowRadius: 10,
-    elevation: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(0,138,59,0.4)',
+    overflow: 'hidden',
+    padding: 4,
+    marginBottom: 8,
   },
-  officialLogoImage: {
+  logoImg: {
     width: '100%',
     height: '100%',
     resizeMode: 'contain',
   },
-  brandTagline: {
-    fontSize: 11.5,
-    color: '#9CA3AF',
-    textAlign: 'center',
-    fontWeight: '500',
-  },
-  cardContainer: {
-    width: '100%',
-    maxWidth: 380,
-    backgroundColor: '#0c150f',
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    borderWidth: 1.5,
-    borderColor: 'rgba(0,138,59,0.4)',
-    shadowColor: '#008A3B',
-    shadowOpacity: 0.35,
-    shadowRadius: 12,
-    elevation: 8,
-  },
-  authTabs: {
-    flexDirection: 'row',
-    backgroundColor: '#050c07',
-    borderRadius: 10,
-    padding: 3,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.06)',
-  },
-  authTab: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 7,
-  },
-  authTabActive: {
-    backgroundColor: CashPlayColors.primary,
-  },
-  authTabText: {
-    color: '#9CA3AF',
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
-  authTabTextActive: {
-    color: '#FFF',
+  brandTitle: {
+    fontSize: 16,
     fontWeight: '900',
+    color: '#FFFFFF',
+  },
+  brandAccent: {
+    color: CashPlayColors.primary,
+  },
+  brandSlogan: {
+    fontSize: 12,
+    color: '#D1D5DB',
+    fontWeight: '500',
+    marginTop: 2,
   },
   googleButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 10,
     backgroundColor: '#FFFFFF',
-    height: 44,
-    borderRadius: 10,
-    marginBottom: 12,
-    paddingHorizontal: 12,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
-    elevation: 2,
-  },
-  googleIconCircle: {
-    width: 24,
-    height: 24,
     borderRadius: 12,
-    backgroundColor: '#EA4335', // Rouge Google vibrant
+    paddingVertical: 11,
+    paddingHorizontal: 16,
+    marginBottom: 14,
+  },
+  googleBadge: {
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#F3F4F6',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 10,
   },
-  googleIconLetter: {
-    color: '#FFFFFF',
-    fontSize: 14,
+  googleLetter: {
+    fontSize: 12,
     fontWeight: '900',
+    color: '#4285F4',
   },
-  googleButtonText: {
-    color: '#1F2937',
+  googleText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
+    color: '#1F2937',
   },
   dividerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 10,
+    marginVertical: 10,
   },
   dividerLine: {
     flex: 1,
     height: 1,
-    backgroundColor: 'rgba(255,255,255,0.08)',
+    backgroundColor: 'rgba(255,255,255,0.1)',
   },
-  dividerText: {
-    color: '#71717A',
-    fontSize: 10.5,
-    paddingHorizontal: 8,
+  dividerLabel: {
+    fontSize: 10,
     fontWeight: '600',
+    color: '#6B7280',
+    marginHorizontal: 10,
   },
-  errorBox: {
-    backgroundColor: 'rgba(239,68,68,0.15)',
-    borderWidth: 1,
-    borderColor: '#EF4444',
-    padding: 8,
-    borderRadius: 6,
-    marginBottom: 10,
+  tabsRow: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 14,
   },
-  errorText: {
-    color: '#FCA5A5',
+  tabBtn: {
+    flex: 1,
+    paddingVertical: 9,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  tabBtnActive: {
+    backgroundColor: CashPlayColors.primary,
+  },
+  tabText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#9CA3AF',
+  },
+  tabTextActive: {
+    color: '#FFFFFF',
+  },
+  roleSection: {
+    marginBottom: 14,
+  },
+  roleSectionLabel: {
     fontSize: 11,
     fontWeight: '700',
+    color: '#9CA3AF',
+    marginBottom: 8,
+    letterSpacing: 0.4,
   },
-  inputGroup: {
-    marginBottom: 10,
-  },
-  fieldLabel: {
-    color: '#D1D5DB',
-    fontSize: 11,
-    fontWeight: '700',
-    marginBottom: 4,
-  },
-  roleButtonsRow: {
+  roleGrid: {
     flexDirection: 'row',
     gap: 8,
   },
-  roleChoiceBtn: {
+  rolePill: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#121f16',
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-  },
-  roleChoiceBtnActive: {
-    backgroundColor: 'rgba(0,138,59,0.25)',
-    borderColor: CashPlayColors.primary,
-  },
-  roleChoiceText: {
-    color: '#FFF',
-    fontSize: 11.5,
-    fontWeight: '700',
-  },
-  inputField: {
-    backgroundColor: '#121f16',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 8,
-    paddingHorizontal: 12,
     paddingVertical: 9,
-    color: '#FFF',
-    fontSize: 12.5,
+    borderRadius: 9,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    alignItems: 'center',
   },
-  passwordWrapper: {
+  rolePillActive: {
+    borderColor: CashPlayColors.primary,
+    backgroundColor: 'rgba(0,138,59,0.2)',
+  },
+  rolePillText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#9CA3AF',
+  },
+  rolePillTextActive: {
+    color: CashPlayColors.primary,
+  },
+  errorBox: {
+    backgroundColor: 'rgba(239,68,68,0.1)',
+    borderWidth: 1,
+    borderColor: 'rgba(239,68,68,0.3)',
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 12,
+  },
+  errorText: {
+    color: '#F87171',
+    fontSize: 12,
+  },
+  formStack: {
+    gap: 12,
+  },
+  fieldGroup: {
+    gap: 4,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#D1D5DB',
+  },
+  input: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    fontSize: 13,
+    color: '#FFFFFF',
+  },
+  passwordRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#121f16',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.08)',
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 12,
   },
   passwordInput: {
     flex: 1,
-    color: '#FFF',
-    fontSize: 12.5,
-    paddingVertical: 9,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    fontSize: 13,
+    color: '#FFFFFF',
   },
-  showPassBtn: {
-    padding: 4,
+  eyeButton: {
+    paddingHorizontal: 12,
+    paddingVertical: 10,
   },
-  showPassIcon: {
+  eyeText: {
     fontSize: 14,
   },
-  forgotBtn: {
-    alignSelf: 'flex-end',
-    marginBottom: 12,
-  },
-  forgotText: {
-    color: CashPlayColors.primary,
-    fontSize: 11,
-    fontWeight: '700',
-  },
   submitButton: {
+    marginTop: 6,
     backgroundColor: CashPlayColors.primary,
-    paddingVertical: 12,
-    borderRadius: 10,
+    borderRadius: 12,
+    paddingVertical: 13,
     alignItems: 'center',
-    shadowColor: '#008A3B',
-    shadowOpacity: 0.5,
-    shadowRadius: 8,
-    elevation: 4,
+    justifyContent: 'center',
   },
   submitButtonText: {
-    color: '#FFF',
-    fontSize: 13.5,
-    fontWeight: '900',
-    letterSpacing: 0.3,
-  },
-  legalNotice: {
-    color: '#71717A',
-    fontSize: 10,
-    textAlign: 'center',
-    marginBottom: 6,
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

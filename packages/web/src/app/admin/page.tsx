@@ -16,16 +16,28 @@ import {
   Users,
   Globe,
   Loader2,
+  CheckCircle2,
+  XCircle,
+  PauseCircle,
+  Search,
+  History,
+  CreditCard,
 } from 'lucide-react';
+
+type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'audit';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'releases' | 'payouts'>('releases');
+  const [activeTab, setActiveTab] = useState<AdminTab>('releases');
   const [selectedExportRelease, setSelectedExportRelease] = useState<any | null>(null);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [releaseFilter, setReleaseFilter] = useState<'ALL' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [userSearch, setUserSearch] = useState('');
+  const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'AUDITOR' | 'ARTIST' | 'LABEL' | 'ADMIN'>('ALL');
+
   const [stats, setStats] = useState({
     totalSalesXOF: 0,
     platformCommissionXOF: 0,
@@ -36,16 +48,22 @@ export default function AdminDashboardPage() {
   });
   const [releases, setReleases] = useState<any[]>([]);
   const [payoutsList, setPayoutsList] = useState<any[]>([]);
+  const [ordersList, setOrdersList] = useState<any[]>([]);
+  const [usersList, setUsersList] = useState<any[]>([]);
+  const [auditLogs, setAuditLogs] = useState<any[]>([]);
 
   const loadAdminData = useCallback(async () => {
     if (!user?.token || user.role !== 'ADMIN') return;
     setLoading(true);
     setError(null);
     try {
-      const [statsRes, releasesRes, payoutsRes] = await Promise.all([
+      const [statsRes, releasesRes, payoutsRes, ordersRes, usersRes, auditRes] = await Promise.all([
         apiFetch<any>('/api/v1/admin/stats', { token: user.token }),
         apiFetch<{ releases: any[] }>('/api/v1/admin/releases', { token: user.token }),
         apiFetch<{ payouts: any[] }>('/api/v1/admin/payouts', { token: user.token }),
+        apiFetch<{ orders: any[] }>('/api/v1/admin/orders', { token: user.token }).catch(() => ({ orders: [] })),
+        apiFetch<{ users: any[] }>('/api/v1/admin/users', { token: user.token }).catch(() => ({ users: [] })),
+        apiFetch<{ logs: any[] }>('/api/v1/admin/audit-logs', { token: user.token }).catch(() => ({ logs: [] })),
       ]);
       setStats({
         totalSalesXOF: statsRes.totalSalesXOF || 0,
@@ -57,6 +75,9 @@ export default function AdminDashboardPage() {
       });
       setReleases(releasesRes.releases || []);
       setPayoutsList(payoutsRes.payouts || []);
+      setOrdersList(ordersRes.orders || []);
+      setUsersList(usersRes.users || []);
+      setAuditLogs(auditRes.logs || []);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des données admin');
     } finally {
@@ -68,6 +89,38 @@ export default function AdminDashboardPage() {
     loadAdminData();
   }, [loadAdminData]);
 
+  const handleModerateRelease = async (
+    releaseId: string,
+    status: 'APPROVED' | 'REJECTED' | 'SUSPENDED',
+    moderationNote?: string
+  ) => {
+    if (!user?.token) return;
+    try {
+      await apiFetch(`/api/v1/admin/releases/${releaseId}/moderate`, {
+        method: 'PATCH',
+        token: user.token,
+        body: JSON.stringify({ status, moderationNote }),
+      });
+      await loadAdminData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDspChange = async (releaseId: string, dspStatus: string) => {
+    if (!user?.token) return;
+    try {
+      await apiFetch(`/api/v1/admin/releases/${releaseId}/dsp`, {
+        method: 'PATCH',
+        token: user.token,
+        body: JSON.stringify({ dspStatus }),
+      });
+      await loadAdminData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
   const handleProcessPayout = async (id: string, action: 'APPROVE' | 'REJECT') => {
     if (!user?.token) return;
     try {
@@ -78,6 +131,23 @@ export default function AdminDashboardPage() {
           action,
           reason: action === 'REJECT' ? 'Rejeté par la modération CashPlay' : undefined,
         }),
+      });
+      await loadAdminData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleToggleUserFlag = async (
+    targetUserId: string,
+    payload: { isVerified?: boolean; isSubscriptionActive?: boolean }
+  ) => {
+    if (!user?.token) return;
+    try {
+      await apiFetch(`/api/v1/admin/users/${targetUserId}`, {
+        method: 'PATCH',
+        token: user.token,
+        body: JSON.stringify(payload),
       });
       await loadAdminData();
     } catch (err: any) {
@@ -109,6 +179,25 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const pendingReleasesCount = releases.filter((r) => r.status === 'PENDING_REVIEW').length;
+  const pendingPayoutsCount = payoutsList.filter((p) => p.status === 'PENDING').length;
+
+  const filteredReleases = releases.filter((r) => {
+    if (releaseFilter === 'ALL') return true;
+    return r.status === releaseFilter;
+  });
+
+  const filteredUsers = usersList.filter((u) => {
+    const matchesRole = userRoleFilter === 'ALL' || u.role === userRoleFilter;
+    const q = userSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      u.fullName?.toLowerCase().includes(q) ||
+      u.email?.toLowerCase().includes(q) ||
+      u.phone?.toLowerCase().includes(q);
+    return matchesRole && matchesSearch;
+  });
+
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-24">
       <Navbar user={user} onOpenAuth={() => setAuthModalOpen(true)} />
@@ -127,15 +216,39 @@ export default function AdminDashboardPage() {
               <h1 className="text-2xl font-black text-white">Back-Office Administrateur</h1>
             </div>
             <p className="text-xs text-gray-400 mt-1">
-              Supervision de la plateforme, modération du catalogue, retraits Mobile Money et exports vers les +150 DSPs.
+              Tour de contrôle CashPlay : modération catalogue, distribution +150 DSPs, retraits Mobile Money, comptes et traçabilité.
             </p>
           </div>
+
+          {user?.role === 'ADMIN' && (
+            <div className="flex items-center gap-2 text-xs">
+              {pendingReleasesCount > 0 && (
+                <button
+                  onClick={() => {
+                    setActiveTab('releases');
+                    setReleaseFilter('PENDING_REVIEW');
+                  }}
+                  className="rounded-full bg-yellow-500/20 border border-yellow-500/30 px-3 py-1.5 font-bold text-yellow-300"
+                >
+                  {pendingReleasesCount} sortie(s) à modérer
+                </button>
+              )}
+              {pendingPayoutsCount > 0 && (
+                <button
+                  onClick={() => setActiveTab('payouts')}
+                  className="rounded-full bg-[#008A3B]/20 border border-[#008A3B]/40 px-3 py-1.5 font-bold text-[#008A3B]"
+                >
+                  {pendingPayoutsCount} retrait(s) en attente
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {(!user || user.role !== 'ADMIN') && (
           <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
             <p className="text-xs text-yellow-200">
-              Connectez-vous avec un compte <strong>Administrateur</strong> pour charger et gérer les données en direct depuis PostgreSQL.
+              Connectez-vous avec un compte <strong>Administrateur</strong> pour coordonner et modérer la plateforme en direct.
             </p>
             <button
               onClick={() => setAuthModalOpen(true)}
@@ -197,24 +310,25 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
-        {/* Onglets de Gestion */}
-        <div className="flex rounded-xl bg-white/5 p-1 mb-6 max-w-md">
-          <button
-            onClick={() => setActiveTab('releases')}
-            className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
-              activeTab === 'releases' ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            Modération & Distribution
-          </button>
-          <button
-            onClick={() => setActiveTab('payouts')}
-            className={`flex-1 rounded-lg py-2 text-xs font-bold transition ${
-              activeTab === 'payouts' ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
-            }`}
-          >
-            Retraits Mobile Money
-          </button>
+        {/* Onglets Tour de Contrôle */}
+        <div className="flex flex-wrap gap-1.5 rounded-xl bg-white/5 p-1.5 mb-6">
+          {[
+            { id: 'releases', label: 'Modération & Distribution' },
+            { id: 'payouts', label: 'Retraits Mobile Money' },
+            { id: 'orders', label: 'Transactions SasPay' },
+            { id: 'users', label: 'Utilisateurs & Labels' },
+            { id: 'audit', label: "Journal d'Audit" },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setActiveTab(t.id as AdminTab)}
+              className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+                activeTab === t.id ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
 
         {loading && (
@@ -224,15 +338,33 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
-        {/* Section 1 : Modération & Distribution Globale */}
+        {/* Onglet 1 : Modération & Distribution Globale */}
         {activeTab === 'releases' && (
           <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <div>
-                <h3 className="text-base font-black text-white">Projets Téléversés & Distribution Globale</h3>
+                <h3 className="text-base font-black text-white">Modération du Catalogue & Export DSP (+150 plateformes)</h3>
                 <p className="text-xs text-gray-400 mt-0.5">
-                  Validation des métadonnées, audio master et export vers les +150 plateformes de streaming légal (délai 14 jours).
+                  Écoutez chaque titre soumis avant approbation. Seules les sorties approuvées apparaissent sur le site public.
                 </p>
+              </div>
+              <div className="flex gap-1.5">
+                {[
+                  { key: 'ALL', label: 'Toutes' },
+                  { key: 'PENDING_REVIEW', label: 'En attente' },
+                  { key: 'APPROVED', label: 'Approuvées' },
+                  { key: 'REJECTED', label: 'Rejetées' },
+                ].map((f) => (
+                  <button
+                    key={f.key}
+                    onClick={() => setReleaseFilter(f.key as any)}
+                    className={`rounded-lg px-3 py-1.5 text-[11px] font-bold transition ${
+                      releaseFilter === f.key ? 'bg-[#008A3B] text-white' : 'bg-white/5 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -240,66 +372,113 @@ export default function AdminDashboardPage() {
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
                   <tr>
-                    <th className="p-3.5">Œuvre & Artiste</th>
-                    <th className="p-3.5">Format</th>
-                    <th className="p-3.5">Frais Réglés</th>
-                    <th className="p-3.5">Options</th>
-                    <th className="p-3.5">Statut</th>
-                    <th className="p-3.5 text-right">Actions Distribution</th>
+                    <th className="p-3.5">Œuvre & Pré-écoute</th>
+                    <th className="p-3.5">Format & Frais</th>
+                    <th className="p-3.5">Statut Modération</th>
+                    <th className="p-3.5">Livraison +150 DSPs</th>
+                    <th className="p-3.5 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-white/5">
-                  {releases.length === 0 ? (
+                  {filteredReleases.length === 0 ? (
                     <tr>
-                      <td colSpan={6} className="p-6 text-center text-gray-400">
-                        Aucune sortie à afficher.
+                      <td colSpan={5} className="p-6 text-center text-gray-400">
+                        Aucune sortie à afficher dans cette vue.
                       </td>
                     </tr>
                   ) : (
-                    releases.map((rel) => (
-                      <tr key={rel.id} className="hover:bg-white/5 transition">
-                        <td className="p-3.5">
-                          <div className="font-bold text-white text-sm">{rel.title}</div>
-                          <div className="text-xs text-[#008A3B]">
-                            {rel.artist?.stageName || rel.label?.labelName || 'Artiste CashPlay'} • {rel.genre}
-                          </div>
-                        </td>
-                        <td className="p-3.5 font-semibold text-gray-300">{rel.type}</td>
-                        <td className="p-3.5 font-mono text-white">{rel.distributionFeeXOF} F CFA</td>
-                        <td className="p-3.5">
-                          <div className="flex flex-wrap gap-1">
-                            {rel.isGlobalDistribution && (
-                              <span className="rounded bg-blue-500/20 px-2 py-0.5 text-[10px] font-bold text-blue-400 border border-blue-500/30">
-                                +150 DSPs (+30%)
-                              </span>
+                    filteredReleases.map((rel) => {
+                      const previewUrl = rel.tracks?.[0]?.audioPreviewUrl;
+                      return (
+                        <tr key={rel.id} className="hover:bg-white/5 transition">
+                          <td className="p-3.5">
+                            <div className="font-bold text-white text-sm">{rel.title}</div>
+                            <div className="text-xs text-[#008A3B] mb-2">
+                              {rel.artist?.stageName || rel.label?.labelName || 'Artiste CashPlay'} • {rel.genre}
+                            </div>
+                            {previewUrl && (
+                              <audio controls preload="none" className="h-7 w-52">
+                                <source src={previewUrl} type="audio/mpeg" />
+                              </audio>
                             )}
-                            {rel.isPreOrder && (
-                              <span className="rounded bg-yellow-500/20 px-2 py-0.5 text-[10px] font-bold text-yellow-400 border border-yellow-500/30">
-                                Prévente
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="p-3.5">
-                          <span className="rounded-full bg-green-500/20 px-2.5 py-0.5 text-[10px] font-bold text-green-400 border border-green-500/30">
-                            {rel.isDistributionPaid ? 'LIVE_CASHPAY' : 'PENDING_PAYMENT'}
-                          </span>
-                        </td>
-                        <td className="p-3.5 text-right">
-                          {rel.isGlobalDistribution ? (
-                            <button
-                              onClick={() => handleOpenExport(rel)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-[#008A3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E] transition shadow"
+                          </td>
+                          <td className="p-3.5">
+                            <div className="font-semibold text-gray-200">{rel.type}</div>
+                            <div className="font-mono text-[11px] text-gray-400">
+                              {rel.distributionFeeXOF} F ({rel.isDistributionPaid ? 'Payé' : 'Impayé'})
+                            </div>
+                          </td>
+                          <td className="p-3.5">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold border ${
+                                rel.status === 'APPROVED'
+                                  ? 'bg-green-500/20 text-green-400 border-green-500/30'
+                                  : rel.status === 'PENDING_REVIEW'
+                                  ? 'bg-yellow-500/20 text-yellow-300 border-yellow-500/30'
+                                  : 'bg-red-500/20 text-red-400 border-red-500/30'
+                              }`}
                             >
-                              <Globe className="h-3.5 w-3.5" />
-                              <span>Exporter pour 150+ DSPs</span>
-                            </button>
-                          ) : (
-                            <span className="text-[11px] text-gray-500">Exclusivité CashPlay</span>
-                          )}
-                        </td>
-                      </tr>
-                    ))
+                              {rel.status}
+                            </span>
+                          </td>
+                          <td className="p-3.5">
+                            {rel.isGlobalDistribution ? (
+                              <div className="space-y-1.5">
+                                <select
+                                  value={rel.dspStatus || 'PENDING_DELIVERY'}
+                                  onChange={(e) => handleDspChange(rel.id, e.target.value)}
+                                  className="rounded-lg bg-zinc-900 border border-white/15 px-2 py-1 text-[11px] text-white"
+                                >
+                                  <option value="PENDING_DELIVERY">En attente DSP</option>
+                                  <option value="IN_PROGRESS">Ingestion (14j)</option>
+                                  <option value="LIVE_DSPS">En ligne (+150 DSPs)</option>
+                                </select>
+                                <button
+                                  onClick={() => handleOpenExport(rel)}
+                                  className="flex items-center gap-1 text-[11px] font-bold text-[#008A3B] hover:underline"
+                                >
+                                  <Globe className="h-3 w-3" />
+                                  <span>Exporter DDEX</span>
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-[11px] text-gray-500">Exclusif CashPlay</span>
+                            )}
+                          </td>
+                          <td className="p-3.5 text-right">
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              {rel.status !== 'APPROVED' && (
+                                <button
+                                  onClick={() => handleModerateRelease(rel.id, 'APPROVED', 'Validé par modération')}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-[#008A3B] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#006B2E]"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  <span>Approuver</span>
+                                </button>
+                              )}
+                              {rel.status === 'APPROVED' && (
+                                <button
+                                  onClick={() => handleModerateRelease(rel.id, 'SUSPENDED', 'Suspendu temporairement')}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-yellow-500/20 text-yellow-300 px-2.5 py-1.5 text-[11px] font-bold hover:bg-yellow-500/30"
+                                >
+                                  <PauseCircle className="h-3.5 w-3.5" />
+                                  <span>Suspendre</span>
+                                </button>
+                              )}
+                              {rel.status !== 'REJECTED' && (
+                                <button
+                                  onClick={() => handleModerateRelease(rel.id, 'REJECTED', 'Non conforme')}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-red-500/20 text-red-400 px-2.5 py-1.5 text-[11px] font-bold hover:bg-red-500/30"
+                                >
+                                  <XCircle className="h-3.5 w-3.5" />
+                                  <span>Rejeter</span>
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -307,16 +486,14 @@ export default function AdminDashboardPage() {
           </section>
         )}
 
-        {/* Section 2 : Retraits Mobile Money */}
+        {/* Onglet 2 : Retraits Mobile Money */}
         {activeTab === 'payouts' && (
           <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-base font-black text-white">Demandes de Retraits Mobile Money</h3>
-                <p className="text-xs text-gray-400 mt-0.5">
-                  Validation des versements vers Orange Money, Moov Money et Wave (Seuil minimal vérifié : 500 F CFA).
-                </p>
-              </div>
+            <div className="mb-4">
+              <h3 className="text-base font-black text-white">Demandes de Retraits Mobile Money</h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Validation des versements vers Orange Money, Moov Money et Wave (Seuil minimal : 500 F CFA).
+              </p>
             </div>
 
             <div className="overflow-x-auto">
@@ -398,9 +575,176 @@ export default function AdminDashboardPage() {
             </div>
           </section>
         )}
+
+        {/* Onglet 3 : Journal des Transactions SasPay */}
+        {activeTab === 'orders' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <CreditCard className="h-5 w-5 text-[#008A3B]" />
+              <h3 className="text-base font-black text-white">Transactions & Commandes SasPay</h3>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th className="p-3.5">Utilisateur</th>
+                    <th className="p-3.5">Objet</th>
+                    <th className="p-3.5">Montant</th>
+                    <th className="p-3.5">Méthode</th>
+                    <th className="p-3.5">Statut</th>
+                    <th className="p-3.5">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {ordersList.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-6 text-center text-gray-400">
+                        Aucune transaction enregistrée.
+                      </td>
+                    </tr>
+                  ) : (
+                    ordersList.map((ord) => (
+                      <tr key={ord.id}>
+                        <td className="p-3.5">
+                          <div className="font-bold text-white">{ord.user?.fullName || 'Client'}</div>
+                          <div className="text-[11px] text-gray-400">{ord.user?.email || ord.user?.phone}</div>
+                        </td>
+                        <td className="p-3.5 text-gray-200">
+                          {ord.track?.title || ord.release?.title || 'Abonnement Label'}
+                        </td>
+                        <td className="p-3.5 font-bold text-[#008A3B]">{ord.amountXOF} F CFA</td>
+                        <td className="p-3.5 font-mono text-gray-300">{ord.paymentMethod || 'SASPAY'}</td>
+                        <td className="p-3.5 font-bold">{ord.status}</td>
+                        <td className="p-3.5 text-gray-400">
+                          {new Date(ord.createdAt).toLocaleDateString('fr-FR')}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Onglet 4 : Utilisateurs, Artistes & Labels */}
+        {activeTab === 'users' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+              <h3 className="text-base font-black text-white">Utilisateurs, Artistes & Labels</h3>
+              <div className="flex flex-wrap gap-2">
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
+                  <input
+                    type="text"
+                    value={userSearch}
+                    onChange={(e) => setUserSearch(e.target.value)}
+                    placeholder="Rechercher nom, email..."
+                    className="rounded-lg bg-white/10 pl-8 pr-3 py-1.5 text-xs text-white focus:outline-none"
+                  />
+                </div>
+                <select
+                  value={userRoleFilter}
+                  onChange={(e) => setUserRoleFilter(e.target.value as any)}
+                  className="rounded-lg bg-zinc-900 border border-white/15 px-3 py-1.5 text-xs text-white"
+                >
+                  <option value="ALL">Tous les rôles</option>
+                  <option value="AUDITOR">Auditeurs</option>
+                  <option value="ARTIST">Artistes</option>
+                  <option value="LABEL">Labels</option>
+                  <option value="ADMIN">Admins</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
+                  <tr>
+                    <th className="p-3.5">Compte</th>
+                    <th className="p-3.5">Rôle</th>
+                    <th className="p-3.5">Statut Vérification / Abonnement</th>
+                    <th className="p-3.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5">
+                  {filteredUsers.map((u) => (
+                    <tr key={u.id}>
+                      <td className="p-3.5">
+                        <div className="font-bold text-white">{u.fullName}</div>
+                        <div className="text-[11px] text-gray-400">{u.email || u.phone}</div>
+                      </td>
+                      <td className="p-3.5 font-bold text-[#008A3B]">{u.role}</td>
+                      <td className="p-3.5">
+                        <span className="text-gray-300">
+                          {u.isVerified ? '✓ Vérifié' : 'Non vérifié'}
+                        </span>
+                        {u.labelProfile && (
+                          <div className="text-[11px] text-yellow-300 mt-0.5">
+                            Label : {u.labelProfile.isSubscriptionActive ? 'Abonnement Actif' : 'Abonnement Gelé'}
+                          </div>
+                        )}
+                      </td>
+                      <td className="p-3.5 text-right space-x-2">
+                        <button
+                          onClick={() => handleToggleUserFlag(u.id, { isVerified: !u.isVerified })}
+                          className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#008A3B]"
+                        >
+                          {u.isVerified ? 'Retirer vérif.' : 'Vérifier'}
+                        </button>
+                        {u.labelProfile && (
+                          <button
+                            onClick={() =>
+                              handleToggleUserFlag(u.id, {
+                                isSubscriptionActive: !u.labelProfile.isSubscriptionActive,
+                              })
+                            }
+                            className="rounded-lg bg-yellow-500/20 px-2.5 py-1 text-[11px] font-semibold text-yellow-300 hover:bg-yellow-500/30"
+                          >
+                            {u.labelProfile.isSubscriptionActive ? 'Geler Label' : 'Activer Label'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* Onglet 5 : Journal d'Audit */}
+        {activeTab === 'audit' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl">
+            <div className="flex items-center gap-2 mb-4">
+              <History className="h-5 w-5 text-[#008A3B]" />
+              <h3 className="text-base font-black text-white">Journal d'Audit & Traçabilité Admin</h3>
+            </div>
+            <div className="space-y-2.5">
+              {auditLogs.length === 0 ? (
+                <p className="text-xs text-gray-400">Aucune action enregistrée pour le moment.</p>
+              ) : (
+                auditLogs.map((log) => (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between rounded-xl border border-white/5 bg-white/5 px-4 py-2.5 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-[#008A3B]">{log.action}</span>{' '}
+                      <span className="text-gray-300">• {log.targetType}</span>
+                      {log.details && <span className="text-gray-400"> ({log.details})</span>}
+                    </div>
+                    <span className="text-[11px] text-gray-500">
+                      {new Date(log.createdAt).toLocaleString('fr-FR')}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
+          </section>
+        )}
       </main>
 
-      {/* Modale d'Export DDEX vers les +150 DSPs */}
       <DistributionExportModal
         release={selectedExportRelease}
         onClose={() => setSelectedExportRelease(null)}

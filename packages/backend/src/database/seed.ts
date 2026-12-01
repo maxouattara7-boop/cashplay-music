@@ -1,5 +1,13 @@
 import bcrypt from 'bcryptjs';
-import { PrismaClient, ReleaseType, UserRole, PayoutStatus, PaymentStatus } from '@prisma/client';
+import {
+  PrismaClient,
+  ReleaseType,
+  UserRole,
+  PayoutStatus,
+  PaymentStatus,
+  ReleaseStatus,
+  DspDeliveryStatus,
+} from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -186,6 +194,9 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 2600,
+        status: ReleaseStatus.APPROVED,
+        dspStatus: DspDeliveryStatus.LIVE_DSPS,
+        upc: '6198100000011',
         isPreOrder: true,
         preOrderStartDate: new Date(),
         officialReleaseDate: in6Days,
@@ -220,6 +231,9 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 9100,
+        status: ReleaseStatus.APPROVED,
+        dspStatus: DspDeliveryStatus.IN_PROGRESS,
+        upc: '6198100000028',
         isPreOrder: true,
         preOrderStartDate: new Date(),
         officialReleaseDate: in11Days,
@@ -253,6 +267,7 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: false,
         isDistributionPaid: true,
         distributionFeeXOF: 2000,
+        status: ReleaseStatus.APPROVED,
         isPreOrder: true,
         preOrderStartDate: new Date(),
         officialReleaseDate: in4Days,
@@ -285,6 +300,9 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 2600,
+        status: ReleaseStatus.APPROVED,
+        dspStatus: DspDeliveryStatus.LIVE_DSPS,
+        upc: '6198100000035',
         isPreOrder: false,
       },
     });
@@ -315,6 +333,7 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: false,
         isDistributionPaid: true,
         distributionFeeXOF: 5000,
+        status: ReleaseStatus.APPROVED,
         isPreOrder: false,
       },
     });
@@ -345,6 +364,9 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 2600,
+        status: ReleaseStatus.APPROVED,
+        dspStatus: DspDeliveryStatus.LIVE_DSPS,
+        upc: '6198100000035',
         isPreOrder: false,
       },
     });
@@ -375,6 +397,7 @@ export async function seedDatabase(): Promise<void> {
         isGlobalDistribution: false,
         isDistributionPaid: true,
         distributionFeeXOF: 2000,
+        status: ReleaseStatus.APPROVED,
         isPreOrder: false,
       },
     });
@@ -434,6 +457,46 @@ export async function seedDatabase(): Promise<void> {
       skipDuplicates: true,
     });
 
+    // 1 projet en attente de modération pour le Back-Office Admin
+    const relPending = await prisma.release.create({
+      data: {
+        title: 'Ouaga Lumière (Démo)',
+        type: ReleaseType.SINGLE,
+        genre: 'Afropop',
+        coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
+        artistId: flobyProfile.id,
+        isGlobalDistribution: true,
+        isDistributionPaid: true,
+        distributionFeeXOF: 2600,
+        status: ReleaseStatus.PENDING_REVIEW,
+        dspStatus: DspDeliveryStatus.PENDING_DELIVERY,
+        isPreOrder: false,
+      },
+    });
+
+    await prisma.track.create({
+      data: {
+        releaseId: relPending.id,
+        artistId: flobyProfile.id,
+        title: 'Ouaga Lumière (Démo)',
+        durationSeconds: 198,
+        trackNumber: 1,
+        priceXOF: 300,
+        audioMasterUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
+        audioPreviewUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3',
+      },
+    });
+
+    await prisma.adminAuditLog.create({
+      data: {
+        adminId: adminUser.id,
+        action: 'SEED_INITIALIZED',
+        targetType: 'SYSTEM',
+        targetId: 'cashplay-catalog',
+        details: 'Catalogue initial approuvé et 1 sortie en file de modération.',
+      },
+    });
+
     // Demandes de retrait initiales pour l'admin et les créateurs
     await prisma.payout.createMany({
       data: [
@@ -473,6 +536,18 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
     console.log('🌱 [CashPlay Music] Base vide détectée — exécution du seed initial...');
     await seedDatabase();
     console.log('✅ [CashPlay Music] Données initiales insérées.');
+    return;
+  }
+
+  // Assure qu'après ajout de la colonne Release.status sur une DB déjà seedée, les sorties payées restent visibles
+  const approvedCount = await prisma.release.count({
+    where: { status: ReleaseStatus.APPROVED },
+  });
+  if (approvedCount === 0) {
+    await prisma.release.updateMany({
+      where: { isDistributionPaid: true, status: ReleaseStatus.PENDING_REVIEW },
+      data: { status: ReleaseStatus.APPROVED },
+    });
   }
 }
 

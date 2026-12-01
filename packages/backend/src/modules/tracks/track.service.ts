@@ -1,4 +1,5 @@
 import { prisma } from '../../database/prisma.service';
+import { ReleaseStatus } from '@prisma/client';
 
 export interface CreateTrackDTO {
   releaseId: string;
@@ -12,10 +13,15 @@ export interface CreateTrackDTO {
 
 export class TrackService {
   async getPublicTracks(query?: { genre?: string; search?: string; limit?: number }) {
-    const where: any = {};
+    const releaseFilter: any = {
+      status: ReleaseStatus.APPROVED,
+    };
     if (query?.genre) {
-      where.release = { genre: { equals: query.genre, mode: 'insensitive' } };
+      releaseFilter.genre = { equals: query.genre, mode: 'insensitive' };
     }
+    const where: any = {
+      release: releaseFilter,
+    };
     if (query?.search) {
       where.OR = [
         { title: { contains: query.search, mode: 'insensitive' } },

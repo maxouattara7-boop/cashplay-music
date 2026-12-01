@@ -20,6 +20,15 @@ export interface LoginDTO {
   password?: string;
 }
 
+export interface GoogleLoginDTO {
+  idToken?: string;
+  accessToken?: string;
+  role?: UserRole;
+  stageName?: string;
+  labelName?: string;
+  referralCode?: string;
+}
+
 export class AuthService {
   /**
    * Création d'un nouvel utilisateur (Auditeur, Artiste ou Label)
@@ -142,6 +151,175 @@ export class AuthService {
         email: user.email,
         phone: user.phone,
         fullName: user.fullName,
+        role: user.role,
+        artistProfile: user.artistProfile,
+        labelProfile: user.labelProfile,
+        referralCode: user.referralCode,
+      },
+      token,
+    };
+  }
+
+  /**
+   * Connexion ou inscription via Google OAuth (Web & Mobile)
+   */
+  async loginWithGoogle(data: GoogleLoginDTO) {
+    if (!data.idToken && !data.accessToken) {
+      throw new Error('Jeton Google (idToken ou accessToken) requis');
+    }
+
+    let sub = '';
+    let email = '';
+    let fullName = '';
+    let picture: string | undefined;
+
+    if (data.idToken) {
+      const res = await fetch(
+        `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(data.idToken)}`
+      );
+      if (!res.ok) {
+        throw new Error('Jeton Google invalide ou expiré');
+      }
+      const payload: any = await res.json();
+      const verified = payload.email_verified === true || payload.email_verified === 'true';
+      if (!verified || !payload.email || !payload.sub) {
+        throw new Error('Compte Google non vérifié');
+      }
+      if (
+        appConfig.google.clientIds.length > 0 &&
+        !appConfig.google.clientIds.includes(payload.aud)
+      ) {
+        throw new Error('Client ID Google non autorisé');
+      }
+      sub = payload.sub;
+      email = payload.email;
+      fullName = payload.name || email.split('@')[0];
+      picture = payload.picture;
+    } else if (data.accessToken) {
+      if (appConfig.google.clientIds.length > 0) {
+        const tokenInfoRes = await fetch(
+          `https://www.googleapis.com/oauth2/v3/tokeninfo?access_token=${encodeURIComponent(data.accessToken)}`
+        );
+        if (!tokenInfoRes.ok) {
+          throw new Error('Jeton accès Google invalide ou expiré');
+        }
+        const tokenInfo: any = await tokenInfoRes.json();
+        const clientId = tokenInfo.aud || tokenInfo.azp;
+        if (!clientId || !appConfig.google.clientIds.includes(clientId)) {
+          throw new Error('Client ID Google non autorisé');
+        }
+      }
+
+      const res = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+        headers: { Authorization: `Bearer ${data.accessToken}` },
+      });
+      if (!res.ok) {
+        throw new Error('Impossible de vérifier le profil Google');
+      }
+      const payload: any = await res.json();
+      if (payload.email_verified === false || !payload.email || !payload.sub) {
+        throw new Error('Compte Google non vérifié');
+      }
+      sub = payload.sub;
+      email = payload.email;
+      fullName = payload.name || email.split('@')[0];
+      picture = payload.picture;
+    }
+
+    let user = await prisma.user.findFirst({
+      where: {
+        OR: [{ googleId: sub }, { email }],
+      },
+      include: {
+        artistProfile: true,
+        labelProfile: true,
+      },
+    });
+
+    if (user) {
+      if (!user.googleId || (!user.avatarUrl && picture) || !user.isVerified) {
+        user = await prisma.user.update({
+          where: { id: user.id },
+          data: {
+            googleId: user.googleId || sub,
+            avatarUrl: user.avatarUrl || picture,
+            isVerified: true,
+          },
+          include: {
+            artistProfile: true,
+            labelProfile: true,
+          },
+        });
+      }
+    } else {
+      const requestedRole =
+        data.role === UserRole.ARTIST || data.role === UserRole.LABEL
+          ? data.role
+          : UserRole.AUDITOR;
+
+      const created = await prisma.user.create({
+        data: {
+          email,
+          googleId: sub,
+          fullName,
+          avatarUrl: picture,
+          role: requestedRole,
+          isVerified: true,
+        },
+      });
+
+      if (requestedRole === UserRole.ARTIST) {
+        await prisma.artistProfile.create({
+          data: {
+            userId: created.id,
+            stageName: data.stageName || fullName,
+          },
+        });
+      } else if (requestedRole === UserRole.LABEL) {
+        await prisma.labelProfile.create({
+          data: {
+            userId: created.id,
+            labelName: data.labelName || fullName,
+          },
+        });
+      }
+
+      if (data.referralCode) {
+        const referrer = await prisma.user.findUnique({
+          where: { referralCode: data.referralCode },
+        });
+        if (referrer && referrer.id !== created.id) {
+          await prisma.affiliation.create({
+            data: {
+              referrerId: referrer.id,
+              referredUserId: created.id,
+            },
+          });
+        }
+      }
+
+      user = await prisma.user.findUnique({
+        where: { id: created.id },
+        include: {
+          artistProfile: true,
+          labelProfile: true,
+        },
+      });
+    }
+
+    if (!user) {
+      throw new Error('Échec de connexion Google');
+    }
+
+    const token = this.generateToken(user.id, user.role);
+
+    return {
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone,
+        fullName: user.fullName,
+        avatarUrl: user.avatarUrl,
         role: user.role,
         artistProfile: user.artistProfile,
         labelProfile: user.labelProfile,

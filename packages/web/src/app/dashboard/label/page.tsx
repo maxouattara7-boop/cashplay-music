@@ -42,6 +42,15 @@ export default function LabelDashboardPage() {
   const [payoutMethod, setPayoutMethod] = useState('WAVE');
   const [payoutSuccess, setPayoutSuccess] = useState(false);
 
+  const [releaseModalOpen, setReleaseModalOpen] = useState(false);
+  const [releaseTitle, setReleaseTitle] = useState('');
+  const [releaseType, setReleaseType] = useState<'SINGLE' | 'EP' | 'ALBUM'>('SINGLE');
+  const [releaseGenre, setReleaseGenre] = useState('Afrobeats');
+  const [trackPrice, setTrackPrice] = useState('500');
+  const [audioUrl, setAudioUrl] = useState('');
+  const [coverUrl, setCoverUrl] = useState('https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600');
+  const [submittingRelease, setSubmittingRelease] = useState(false);
+
   const loadLabelData = useCallback(async () => {
     if (!user?.token || user.role !== 'LABEL') return;
     setLoading(true);
@@ -117,6 +126,48 @@ export default function LabelDashboardPage() {
       await loadLabelData();
     } catch (err: any) {
       setError(err.message);
+    }
+  };
+
+  const handlePublishLabelRelease = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.token || !releaseTitle.trim() || !audioUrl.trim()) return;
+    setSubmittingRelease(true);
+    setError(null);
+    try {
+      const { release } = await apiFetch<{ release: any }>('/api/v1/releases', {
+        method: 'POST',
+        token: user.token,
+        body: JSON.stringify({
+          title: releaseTitle.trim(),
+          type: releaseType,
+          genre: releaseGenre.trim() || 'Afrobeats',
+          coverUrl: coverUrl.trim(),
+          isGlobalDistribution: true,
+        }),
+      });
+
+      await apiFetch('/api/v1/tracks', {
+        method: 'POST',
+        token: user.token,
+        body: JSON.stringify({
+          releaseId: release.id,
+          title: releaseTitle.trim(),
+          durationSeconds: 195,
+          priceXOF: Math.max(100, Number(trackPrice) || 500),
+          audioMasterUrl: audioUrl.trim(),
+          audioPreviewUrl: audioUrl.trim(),
+        }),
+      });
+
+      setReleaseTitle('');
+      setAudioUrl('');
+      setReleaseModalOpen(false);
+      await loadLabelData();
+    } catch (err: any) {
+      setError(err.message || 'Impossible de publier ce projet');
+    } finally {
+      setSubmittingRelease(false);
     }
   };
 
@@ -205,6 +256,13 @@ export default function LabelDashboardPage() {
                 >
                   <Plus className="h-4 w-4" />
                   <span>Ajouter un artiste</span>
+                </button>
+                <button
+                  onClick={() => setReleaseModalOpen(true)}
+                  className="flex items-center gap-2 rounded-xl bg-white/10 border border-white/15 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
+                >
+                  <Music className="h-4 w-4 text-emerald-400" />
+                  <span>Publier un projet</span>
                 </button>
               </div>
             </div>
@@ -499,6 +557,82 @@ export default function LabelDashboardPage() {
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {/* Modal Publication Projet Label */}
+      {releaseModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <div className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
+            <h3 className="text-lg font-black text-white">Publier un Projet du Label</h3>
+            <form onSubmit={handlePublishLabelRelease} className="mt-4 space-y-3">
+              <input
+                type="text"
+                required
+                value={releaseTitle}
+                onChange={(e) => setReleaseTitle(e.target.value)}
+                placeholder="Titre du Single / EP / Album"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <select
+                  value={releaseType}
+                  onChange={(e) => setReleaseType(e.target.value as 'SINGLE' | 'EP' | 'ALBUM')}
+                  className="rounded-xl bg-zinc-900 border border-white/10 py-2.5 px-3 text-xs text-white"
+                >
+                  <option value="SINGLE">SINGLE</option>
+                  <option value="EP">EP</option>
+                  <option value="ALBUM">ALBUM</option>
+                </select>
+                <input
+                  type="text"
+                  value={releaseGenre}
+                  onChange={(e) => setReleaseGenre(e.target.value)}
+                  placeholder="Genre"
+                  className="rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                />
+              </div>
+              <input
+                type="number"
+                min={100}
+                value={trackPrice}
+                onChange={(e) => setTrackPrice(e.target.value)}
+                placeholder="Prix du titre (FCFA)"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+              />
+              <input
+                type="url"
+                required
+                value={audioUrl}
+                onChange={(e) => setAudioUrl(e.target.value)}
+                placeholder="URL Audio Master (MP3/WAV HTTPS)"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+              />
+              <input
+                type="url"
+                value={coverUrl}
+                onChange={(e) => setCoverUrl(e.target.value)}
+                placeholder="URL Pochette"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+              />
+              <div className="flex gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setReleaseModalOpen(false)}
+                  className="flex-1 rounded-xl bg-white/10 py-2.5 text-xs font-semibold text-gray-300"
+                >
+                  Annuler
+                </button>
+                <button
+                  type="submit"
+                  disabled={submittingRelease}
+                  className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white"
+                >
+                  {submittingRelease ? 'Envoi...' : 'Soumettre à la modération'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

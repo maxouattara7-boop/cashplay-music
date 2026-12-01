@@ -3,7 +3,7 @@ import { adminService } from './admin.service';
 import { distributionExportService } from './distribution-export.service';
 import { releaseService } from '../releases/release.service';
 import { requireAuth, requireRole, AuthRequest } from '../auth/auth.middleware';
-import { UserRole } from '@prisma/client';
+import { UserRole, ReleaseStatus } from '@prisma/client';
 
 export const adminRouter = Router();
 
@@ -28,21 +28,39 @@ adminRouter.get('/releases/pending', async (_req: AuthRequest, res: Response) =>
   }
 });
 
-adminRouter.get('/releases', async (_req: AuthRequest, res: Response) => {
+adminRouter.get('/releases', async (req: AuthRequest, res: Response) => {
   try {
-    const releases = await adminService.getAllReleases();
+    const status = req.query.status as ReleaseStatus | undefined;
+    const releases = await adminService.getAllReleases(status);
     res.status(200).json({ releases });
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }
 });
 
-adminRouter.get('/payouts', async (_req: AuthRequest, res: Response) => {
+adminRouter.patch('/releases/:id/moderate', async (req: AuthRequest, res: Response) => {
   try {
-    const payouts = await adminService.getAllPayouts();
-    res.status(200).json({ payouts });
+    const updated = await adminService.moderateRelease(
+      req.user!.userId,
+      req.params.id as string,
+      req.body
+    );
+    res.status(200).json({ release: updated });
   } catch (error: any) {
-    res.status(500).json({ error: error.message });
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.patch('/releases/:id/dsp', async (req: AuthRequest, res: Response) => {
+  try {
+    const updated = await adminService.updateReleaseDspStatus(
+      req.user!.userId,
+      req.params.id as string,
+      req.body
+    );
+    res.status(200).json({ release: updated });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
   }
 });
 
@@ -57,13 +75,66 @@ adminRouter.get('/releases/:id/export', async (req: AuthRequest, res: Response) 
   }
 });
 
+adminRouter.get('/payouts', async (_req: AuthRequest, res: Response) => {
+  try {
+    const payouts = await adminService.getAllPayouts();
+    res.status(200).json({ payouts });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 adminRouter.post('/payouts/:id/process', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params.id as string;
     const { action, reason } = req.body;
-    const result = await adminService.processPayout(id, action, reason);
+    const result = await adminService.processPayout(id, action, reason, req.user!.userId);
     res.status(200).json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/orders', async (_req: AuthRequest, res: Response) => {
+  try {
+    const orders = await adminService.getAllOrders();
+    res.status(200).json({ orders });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/users', async (req: AuthRequest, res: Response) => {
+  try {
+    const { role, search } = req.query;
+    const users = await adminService.getAllUsers({
+      role: role as UserRole | undefined,
+      search: search as string | undefined,
+    });
+    res.status(200).json({ users });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.patch('/users/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const updated = await adminService.updateUserAccount(
+      req.user!.userId,
+      req.params.id as string,
+      req.body
+    );
+    res.status(200).json({ user: updated });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/audit-logs', async (_req: AuthRequest, res: Response) => {
+  try {
+    const logs = await adminService.getAuditLogs();
+    res.status(200).json({ logs });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
   }
 });

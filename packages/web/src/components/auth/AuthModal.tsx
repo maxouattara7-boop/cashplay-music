@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { X, User, Lock, Mail, Phone, Tag, ArrowRight } from 'lucide-react';
+import { X, User, Lock, Phone, Tag, ArrowRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getApiBaseUrl } from '../../lib/api';
 
@@ -10,6 +10,12 @@ interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
   defaultTab?: 'login' | 'register';
+}
+
+declare global {
+  interface Window {
+    google?: any;
+  }
 }
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTab = 'login' }) => {
@@ -24,9 +30,81 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
   const [stageName, setStageName] = useState('');
   const [labelName, setLabelName] = useState('');
   const [loading, setLoading] = useState(false);
+  const [googleReady, setGoogleReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const googleClientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '').trim();
+
+  useEffect(() => {
+    if (!isOpen || !googleClientId || typeof window === 'undefined') return;
+    if (window.google?.accounts?.oauth2) {
+      setGoogleReady(true);
+      return;
+    }
+
+    const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    if (existingScript) {
+      existingScript.addEventListener('load', () => setGoogleReady(true));
+      return;
+    }
+
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => setGoogleReady(true);
+    document.head.appendChild(script);
+  }, [isOpen, googleClientId]);
+
   if (!isOpen) return null;
+
+  const handleGoogleLogin = () => {
+    setError(null);
+    if (!googleClientId) {
+      setError('Connexion Gmail non configurée : ajoutez NEXT_PUBLIC_GOOGLE_CLIENT_ID sur le serveur Web.');
+      return;
+    }
+    if (!googleReady || !window.google?.accounts?.oauth2) {
+      setError('Chargement du service Google en cours, réessayez dans un instant.');
+      return;
+    }
+
+    const tokenClient = window.google.accounts.oauth2.initTokenClient({
+      client_id: googleClientId,
+      scope: 'openid email profile',
+      callback: async (tokenResponse: any) => {
+        if (tokenResponse?.error || !tokenResponse?.access_token) {
+          setError('Connexion Google annulée ou refusée.');
+          return;
+        }
+        setLoading(true);
+        try {
+          const apiUrl = getApiBaseUrl();
+          const res = await fetch(`${apiUrl}/api/v1/auth/google`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              accessToken: tokenResponse.access_token,
+              role,
+              stageName: role === 'ARTIST' ? stageName || undefined : undefined,
+              labelName: role === 'LABEL' ? labelName || undefined : undefined,
+              referralCode: referralCode || undefined,
+            }),
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || 'Échec de connexion avec Google');
+          login(data.token, data.user);
+          onClose();
+        } catch (err: any) {
+          setError(err.message);
+        } finally {
+          setLoading(false);
+        }
+      },
+    });
+
+    tokenClient.requestAccessToken({ prompt: 'select_account' });
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,7 +158,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
-      <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
+      <div className="relative w-full max-w-md max-h-[92vh] overflow-y-auto rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
         <button
           onClick={onClose}
           className="absolute right-4 top-4 rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white transition"
@@ -105,17 +183,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
         {/* Bouton Google Officiel */}
         <button
           type="button"
-          onClick={() => {
-            // Connexion rapide Google
-            login('demo_google_token', {
-              id: 'google-user-1',
-              fullName: 'Maxime Ouattara',
-              email: 'maxime.ouattara@gmail.com',
-              role: role,
-            });
-            onClose();
-          }}
-          className="mb-4 flex w-full items-center justify-center gap-3 rounded-xl bg-white py-2.5 px-4 text-xs font-bold text-gray-800 shadow hover:bg-gray-50 transition hover:scale-[1.01]"
+          onClick={handleGoogleLogin}
+          disabled={loading}
+          className="mb-4 flex w-full items-center justify-center gap-3 rounded-xl bg-white py-2.5 px-4 text-xs font-bold text-gray-800 shadow hover:bg-gray-50 transition hover:scale-[1.01] disabled:opacity-60"
         >
           <svg className="h-4 w-4" viewBox="0 0 24 24">
             <path
@@ -180,7 +250,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
         {tab === 'register' && (
           <div className="mb-4">
             <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-              Je m inscris en tant que :
+              Je m'inscris en tant que :
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[

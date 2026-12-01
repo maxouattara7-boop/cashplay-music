@@ -42,6 +42,14 @@ export const appConfig = {
     expiresIn: '7d',
   },
 
+  // Google OAuth (Client IDs Web, Android, iOS séparés par des virgules)
+  google: {
+    clientIds: (process.env.GOOGLE_CLIENT_IDS || process.env.GOOGLE_CLIENT_ID || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean),
+  },
+
   // Stockage S3 / R2
   storage: {
     bucket: process.env.STORAGE_BUCKET || 'cashplay-music-bucket',

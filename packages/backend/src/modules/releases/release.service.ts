@@ -1,6 +1,6 @@
 import { prisma } from '../../database/prisma.service';
 import { appConfig } from '../../config/env';
-import { ReleaseType, UserRole } from '@prisma/client';
+import { ReleaseType, UserRole, ReleaseStatus, DspDeliveryStatus } from '@prisma/client';
 
 export interface CreateReleaseDTO {
   title: string;
@@ -69,6 +69,10 @@ export class ReleaseService {
         officialReleaseDate: data.officialReleaseDate ? new Date(data.officialReleaseDate) : null,
         distributionFeeXOF: fee,
         isDistributionPaid: false,
+        status: ReleaseStatus.PENDING_REVIEW,
+        dspStatus: data.isGlobalDistribution
+          ? DspDeliveryStatus.PENDING_DELIVERY
+          : DspDeliveryStatus.NOT_APPLICABLE,
         artistId,
         labelId,
       },
@@ -78,7 +82,9 @@ export class ReleaseService {
   }
 
   async getPublicReleases(query?: { preOrder?: boolean; search?: string }) {
-    const where: any = {};
+    const where: any = {
+      status: ReleaseStatus.APPROVED,
+    };
     if (query?.preOrder !== undefined) {
       where.isPreOrder = query.preOrder;
     }

@@ -17,6 +17,10 @@ describe('Tableau de Bord Administrateur CashPlay Music', () => {
 
     expect(screen.getByText(/Back-Office Administrateur/i)).toBeDefined();
     expect(screen.getByText(/Marge CashPlay \(20%\)/i)).toBeDefined();
-    expect(screen.getByText(/Modération & Distribution/i)).toBeDefined();
+    expect(screen.getByRole('button', { name: /Modération & Distribution/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Retraits Mobile Money/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Transactions SasPay/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Utilisateurs & Labels/i })).toBeDefined();
+    expect(screen.getByRole('button', { name: /Journal d'Audit/i })).toBeDefined();
   });
 });

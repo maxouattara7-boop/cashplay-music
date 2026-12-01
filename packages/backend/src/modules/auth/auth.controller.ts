@@ -22,6 +22,15 @@ authRouter.post('/login', async (req, res: Response) => {
   }
 });
 
+authRouter.post('/google', async (req, res: Response) => {
+  try {
+    const result = await authService.loginWithGoogle(req.body);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(401).json({ error: error.message });
+  }
+});
+
 authRouter.get('/me', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const profile = await authService.getProfile(req.user!.userId);

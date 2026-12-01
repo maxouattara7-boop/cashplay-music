@@ -11,6 +11,30 @@ export interface MobileUserSession {
 const DEFAULT_ONLINE_API_URL = 'https://cashplay-api.onrender.com';
 const SESSION_STORAGE_KEY = 'cashplay_mobile_session';
 
+export function getGoogleOAuthConfig(): {
+  webClientId?: string;
+  androidClientId?: string;
+  iosClientId?: string;
+} {
+  const env = typeof process !== 'undefined' && process.env ? process.env : ({} as any);
+  let extra: any = {};
+  try {
+    if (typeof navigator !== 'undefined' && navigator.product === 'ReactNative') {
+      // eslint-disable-next-line @typescript-eslint/no-var-requires
+      const appConfig = require('../../app.json');
+      extra = appConfig?.expo?.extra || {};
+    }
+  } catch {
+    // Ignore outside RN
+  }
+
+  return {
+    webClientId: (env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID || extra.googleWebClientId || '').trim() || undefined,
+    androidClientId: (env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || extra.googleAndroidClientId || '').trim() || undefined,
+    iosClientId: (env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || extra.googleIosClientId || '').trim() || undefined,
+  };
+}
+
 export function getMobileApiBaseUrl(): string {
   const envUrl =
     typeof process !== 'undefined' && process.env
@@ -149,10 +173,14 @@ export const mobileApi = {
     fullName: string;
     identifier: string;
     password: string;
-    role: 'auditor' | 'artist';
+    role: 'auditor' | 'artist' | 'label';
+    stageName?: string;
+    labelName?: string;
+    referralCode?: string;
   }): Promise<MobileUserSession> {
     const isEmail = payload.identifier.includes('@');
-    const backendRole = payload.role === 'artist' ? 'ARTIST' : 'AUDITOR';
+    const backendRole =
+      payload.role === 'artist' ? 'ARTIST' : payload.role === 'label' ? 'LABEL' : 'AUDITOR';
     const data = await mobileFetch<{ user: any; token: string }>('/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify({
@@ -161,13 +189,49 @@ export const mobileApi = {
         phone: !isEmail ? payload.identifier : undefined,
         password: payload.password,
         role: backendRole,
-        stageName: payload.role === 'artist' ? payload.fullName : undefined,
+        stageName: payload.role === 'artist' ? payload.stageName || payload.fullName : undefined,
+        labelName: payload.role === 'label' ? payload.labelName || payload.fullName : undefined,
+        referralCode: payload.referralCode || undefined,
       }),
     });
     const session: MobileUserSession = {
       id: data.user.id,
       name: data.user.fullName,
       identifier: data.user.email || data.user.phone || payload.identifier,
+      role: mapBackendRoleToMobile(data.user.role),
+      backendRole: data.user.role,
+      referralCode: data.user.referralCode || 'CASHPLAY',
+      token: data.token,
+    };
+    await saveMobileSession(session);
+    return session;
+  },
+
+  async loginWithGoogle(payload: {
+    idToken?: string;
+    accessToken?: string;
+    role?: 'auditor' | 'artist' | 'label';
+    stageName?: string;
+    labelName?: string;
+    referralCode?: string;
+  }): Promise<MobileUserSession> {
+    const backendRole =
+      payload.role === 'artist' ? 'ARTIST' : payload.role === 'label' ? 'LABEL' : 'AUDITOR';
+    const data = await mobileFetch<{ user: any; token: string }>('/api/v1/auth/google', {
+      method: 'POST',
+      body: JSON.stringify({
+        idToken: payload.idToken,
+        accessToken: payload.accessToken,
+        role: backendRole,
+        stageName: payload.role === 'artist' ? payload.stageName : undefined,
+        labelName: payload.role === 'label' ? payload.labelName : undefined,
+        referralCode: payload.referralCode || undefined,
+      }),
+    });
+    const session: MobileUserSession = {
+      id: data.user.id,
+      name: data.user.fullName,
+      identifier: data.user.email || data.user.phone || 'Google',
       role: mapBackendRoleToMobile(data.user.role),
       backendRole: data.user.role,
       referralCode: data.user.referralCode || 'CASHPLAY',
@@ -200,6 +264,29 @@ export const mobileApi = {
     }>('/api/v1/affiliations/stats', { token });
   },
 
+  async getLabelDashboard(token: string) {
+    return mobileFetch<any>('/api/v1/labels/me', { token });
+  },
+
+  async addLabelRosterArtist(
+    token: string,
+    payload: { stageName: string; email?: string; artistSplitPct: number }
+  ) {
+    return mobileFetch<{ relation: any }>('/api/v1/labels/roster', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async updateLabelRosterSplit(token: string, relationId: string, artistSplitPct: number) {
+    return mobileFetch<{ relation: any }>(`/api/v1/labels/roster/${relationId}`, {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ artistSplitPct }),
+    });
+  },
+
   async getArtistDashboard(token: string) {
     return mobileFetch<any>('/api/v1/tracks/artist/me', { token });
   },
@@ -221,6 +308,101 @@ export const mobileApi = {
         paymentMethod: mapMobileOperatorToSasPay(payload.paymentMethod),
       }),
     });
+  },
+
+  async createRelease(
+    token: string,
+    payload: {
+      title: string;
+      type: 'SINGLE' | 'EP' | 'ALBUM';
+      genre: string;
+      coverUrl: string;
+      description?: string;
+      isGlobalDistribution?: boolean;
+      isPreOrder?: boolean;
+      officialReleaseDate?: string;
+    }
+  ) {
+    return mobileFetch<{ release: any }>('/api/v1/releases', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async createTrack(
+    token: string,
+    payload: {
+      releaseId: string;
+      title: string;
+      durationSeconds: number;
+      priceXOF: number;
+      audioMasterUrl: string;
+      audioPreviewUrl: string;
+    }
+  ) {
+    return mobileFetch<{ track: any }>('/api/v1/tracks', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async activateLabelSubscription(token: string, paymentMethod: string, customerPhone?: string) {
+    const init = await mobileFetch<{ orderId: string; amountXOF: number; paymentUrl: string }>(
+      '/api/v1/payments/initiate',
+      {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          isLabelSubscription: true,
+          paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
+          customerPhone,
+        }),
+      }
+    );
+
+    await mobileFetch('/api/v1/payments/webhook', {
+      method: 'POST',
+      body: JSON.stringify({
+        orderId: init.orderId,
+        status: 'SUCCESS',
+        signature: 'valid_mobile_sandbox_signature',
+      }),
+    });
+
+    return init;
+  },
+
+  async payReleaseDistribution(
+    token: string,
+    releaseId: string,
+    paymentMethod: string,
+    customerPhone?: string
+  ) {
+    const init = await mobileFetch<{ orderId: string; amountXOF: number; paymentUrl: string }>(
+      '/api/v1/payments/initiate',
+      {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          releaseId,
+          paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
+          customerPhone,
+        }),
+      }
+    );
+
+    await mobileFetch('/api/v1/payments/webhook', {
+      method: 'POST',
+      body: JSON.stringify({
+        orderId: init.orderId,
+        status: 'SUCCESS',
+        signature: 'valid_mobile_sandbox_signature',
+      }),
+    });
+
+    return init;
   },
 
   async initiateAndConfirmTrackPurchase(

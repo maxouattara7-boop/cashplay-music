@@ -29,7 +29,7 @@ export default function App() {
             id: session.id,
             name: session.name,
             identifier: session.identifier,
-            role: session.role === 'artist' ? 'artist' : 'auditor',
+            role: session.role,
             token: session.token,
             referralCode: session.referralCode,
           });
@@ -101,7 +101,14 @@ export default function App() {
             }}
             user={{
               name: currentUser.name,
-              role: currentUser.role === 'artist' ? 'Artiste Créateur' : 'Mélomane & Auditeur',
+              role:
+                currentUser.role === 'label'
+                  ? 'Label & Management'
+                  : currentUser.role === 'artist'
+                  ? 'Artiste Créateur'
+                  : currentUser.role === 'admin'
+                  ? 'Administrateur'
+                  : 'Mélomane & Auditeur',
               phone: currentUser.identifier,
             }}
           />
@@ -120,6 +127,10 @@ export default function App() {
             {activeTab === 'profile' && (
               <ProfileScreen
                 onNavigateToLibrary={() => setActiveTab('library')}
+                onLogout={async () => {
+                  await saveMobileSession(null);
+                  setCurrentUser(null);
+                }}
                 initialRole={currentUser.role}
                 user={currentUser}
               />

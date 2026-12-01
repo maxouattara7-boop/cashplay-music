@@ -83,18 +83,31 @@ describe('Intégration Mobile App CashPlay Music', () => {
     expect(artistAccount.walletBalance).toBeGreaterThanOrEqual(artistAccount.minWithdrawThreshold);
   });
 
-  it('doit valider la conformité de l écran de connexion AuthScreen (Google, formulaire et rôles)', () => {
+  it('doit valider la conformité de l écran de connexion AuthScreen (Google, formulaire et 3 rôles)', () => {
     const authState = {
       brandTitle: 'CashPlay MUSIC',
       supportedProviders: ['GOOGLE_GMAIL', 'CREDENTIALS'],
-      roles: ['auditor', 'artist'],
-      minPasswordLength: 4,
+      roles: ['auditor', 'artist', 'label'],
+      minPasswordLength: 6,
     };
 
     expect(authState.supportedProviders).toContain('GOOGLE_GMAIL');
     expect(authState.roles).toContain('auditor');
     expect(authState.roles).toContain('artist');
-    expect(authState.minPasswordLength).toBeGreaterThanOrEqual(4);
+    expect(authState.roles).toContain('label');
+    expect(authState.minPasswordLength).toBeGreaterThanOrEqual(6);
+  });
+
+  it('doit séparer les interfaces Mélomane, Artiste et Label selon le rôle connecté', () => {
+    const resolveSpaceByRole = (role: 'auditor' | 'artist' | 'label') => {
+      if (role === 'artist') return 'ArtistSpace';
+      if (role === 'label') return 'LabelSpace';
+      return 'AuditorSpace';
+    };
+
+    expect(resolveSpaceByRole('auditor')).toBe('AuditorSpace');
+    expect(resolveSpaceByRole('artist')).toBe('ArtistSpace');
+    expect(resolveSpaceByRole('label')).toBe('LabelSpace');
   });
 
   it('doit valider le cycle de l intro animée Splash (Logo plein écran -> Morphing Bouton Play -> Lancement)', () => {

@@ -34,7 +34,23 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
 }) => {
   if (!isOpen) return null;
 
-  // Liste épurée sans sous-titres verts, avec les libellés demandés
+  const roleText = user.role || 'Mélomane & Auditeur';
+  const isLabel = roleText.toLowerCase().includes('label');
+  const isArtist = roleText.toLowerCase().includes('artiste');
+  const spaceItem = isLabel
+    ? { id: 'label-space', icon: '🏢', label: 'Espace Label & Roster' }
+    : isArtist
+    ? { id: 'creator-space', icon: '🎙️', label: 'Studio Artiste' }
+    : { id: 'melomane-space', icon: '🎧', label: 'Mon Espace Mélomane' };
+
+  const initials = (user.name || 'CP')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'CP';
+
+  // Menu épuré selon le rôle connecté
   const menuItems = [
     {
       id: 'offline-player',
@@ -57,7 +73,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
     {
       id: 'pre-orders',
       icon: '✨',
-      label: 'Préventes Exclusives', // Sans (J-14)
+      label: 'Préventes Exclusives',
       action: () => {
         onClose();
         onNavigate('home');
@@ -72,19 +88,23 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
         onNavigate('library');
       },
     },
+    ...(isLabel || isArtist
+      ? []
+      : [
+          {
+            id: 'referrals',
+            icon: '🎁',
+            label: 'Parrainage & Téléchargement Offert',
+            action: () => {
+              onClose();
+              onNavigate('profile');
+            },
+          },
+        ]),
     {
-      id: 'referrals',
-      icon: '🎁',
-      label: 'Parrainage & Téléchargement Offert',
-      action: () => {
-        onClose();
-        onNavigate('profile');
-      },
-    },
-    {
-      id: 'creator-space',
-      icon: '💼',
-      label: 'Espace Artiste', // Espace Artiste simplement, sans SasPay ni badge
+      id: spaceItem.id,
+      icon: spaceItem.icon,
+      label: spaceItem.label,
       action: () => {
         onClose();
         onNavigate('profile');
@@ -123,7 +143,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
             {/* En-tête Profil Utilisateur */}
             <View style={styles.profileSection}>
               <View style={styles.avatarCircle}>
-                <Text style={styles.avatarInitials}>MO</Text>
+                <Text style={styles.avatarInitials}>{initials}</Text>
               </View>
               <Text style={styles.userName}>{user.name}</Text>
               <TouchableOpacity onPress={() => { onClose(); onNavigate('profile'); }}>

@@ -33,6 +33,8 @@ services:
         value: https://sandbox.saspay.me/api/v1
       - key: SASPAY_WEBHOOK_SECRET
         generateValue: true
+      - key: GOOGLE_CLIENT_IDS
+        sync: false
 
   # Service 2 : Application Web Next.js CashPlay Music
   - type: web
@@ -53,3 +55,5 @@ services:
           property: host
       - key: NEXT_PUBLIC_ANDROID_APK_URL
         value: https://github.com/maxouattara7-boop/cashplay-music/releases/latest/download/cashplay-music.apk
+      - key: NEXT_PUBLIC_GOOGLE_CLIENT_ID
+        sync: false
