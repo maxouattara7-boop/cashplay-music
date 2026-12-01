@@ -23,6 +23,7 @@ interface HomeScreenProps {
   onNavigateToLibrary: () => void;
   onNavigateToProfile: () => void;
   onSelectTrack?: (track: any) => void;
+  showSearch?: boolean;
 }
 
 interface CatalogTrackCard {
@@ -43,9 +44,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigateToLibrary,
   onNavigateToProfile,
   onSelectTrack,
+  showSearch = false,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'PREORDERS' | 'POPULAR'>('ALL');
   const [catalogTracks, setCatalogTracks] = useState<CatalogTrackCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -137,57 +138,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   return (
     <View style={styles.container}>
-      {/* 1. HEADER SUPÉRIEUR ÉLÉGANT (Logo Officiel CashPlay cliquable ouvrant le menu) */}
-      <View style={styles.topHeader}>
-        {/* Logo Officiel CashPlay qui remplace CashPlay MUSIC et les 3 tirets (clic pour ouvrir le menu) */}
-        <TouchableOpacity
-          style={styles.headerLogoButton}
-          onPress={onOpenDrawer}
-          activeOpacity={0.8}
-          accessibilityLabel="Ouvrir le menu CashPlay"
-        >
-          <View style={styles.logoImageWrapper}>
-            <Image
-              source={require('../../assets/cashplay-logo.jpg')}
-              style={styles.headerLogoImage}
-            />
-          </View>
-        </TouchableOpacity>
-
-        {/* Actions circulaires à droite (comme sur Empire Afrique) */}
-        <View style={styles.headerRightActions}>
-          {/* Lecteur Rapide */}
-          <TouchableOpacity
-            style={styles.actionCircleButton}
-            onPress={onNavigateToLibrary}
-            activeOpacity={0.7}
-            accessibilityLabel="Mon Lecteur Hors-Ligne"
-          >
-            <Text style={styles.actionCircleText}>▶</Text>
-          </TouchableOpacity>
-
-          {/* Mes Achats / Cloud */}
-          <TouchableOpacity
-            style={styles.actionCircleButton}
-            onPress={onNavigateToLibrary}
-            activeOpacity={0.7}
-            accessibilityLabel="Mes Achats"
-          >
-            <Text style={styles.actionCircleText}>☁️</Text>
-          </TouchableOpacity>
-
-          {/* Recherche */}
-          <TouchableOpacity
-            style={[styles.actionCircleButton, showSearch && styles.actionCircleActive]}
-            onPress={() => setShowSearch(!showSearch)}
-            activeOpacity={0.7}
-            accessibilityLabel="Rechercher"
-          >
-            <Text style={styles.actionCircleText}>🔍</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
       {/* Barre de Recherche dépliable */}
       {showSearch && (
         <View style={styles.searchBarContainer}>

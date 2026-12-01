@@ -38,36 +38,20 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
   const isLabel = roleText.toLowerCase().includes('label');
   const isArtist = roleText.toLowerCase().includes('artiste');
   const isAdmin = roleText.toLowerCase().includes('admin');
-  const spaceItem = isAdmin
-    ? { id: 'admin-space', icon: '🛡️', label: 'Portail Admin (Web)' }
-    : isLabel
-    ? { id: 'label-space', icon: '🏢', label: 'Espace Label & Roster' }
-    : isArtist
-    ? { id: 'creator-space', icon: '🎙️', label: 'Mon Espace Artiste' }
-    : { id: 'melomane-space', icon: '🎧', label: 'Mon Espace Mélomane' };
+  const hasDedicatedSpace = isLabel || isArtist;
 
-  const initials = (user.name || 'CP')
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() || '')
-    .join('') || 'CP';
+  const singleInitial =
+    (user.name || 'C')
+      .trim()
+      .charAt(0)
+      .toUpperCase() || 'C';
 
-  // Menu épuré selon le rôle connecté
+  // Menu épuré selon le rôle connecté (Mes Sons et Déconnexion sont regroupés sous le bouton Initiale)
   const menuItems = [
-    {
-      id: 'offline-player',
-      icon: '▶',
-      label: 'Mon Lecteur (Hors-Ligne)',
-      action: () => {
-        onClose();
-        onNavigate('library');
-      },
-    },
     {
       id: 'music-sales',
       icon: '🛒',
-      label: 'Musiques en vente',
+      label: 'Catalogue Musical',
       action: () => {
         onClose();
         onNavigate('home');
@@ -82,37 +66,32 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
         onNavigate('home');
       },
     },
-    {
-      id: 'my-purchases',
-      icon: '☁️',
-      label: 'Mes Achats',
-      action: () => {
-        onClose();
-        onNavigate('library');
-      },
-    },
-    ...(isLabel || isArtist || isAdmin
-      ? []
-      : [
+    ...(hasDedicatedSpace
+      ? [
           {
-            id: 'referrals',
-            icon: '🎁',
-            label: 'Parrainage & Téléchargement Offert',
+            id: 'my-space',
+            icon: isLabel ? '🏢' : '🎙️',
+            label: 'Mon espace',
             action: () => {
               onClose();
               onNavigate('profile');
             },
           },
-        ]),
-    {
-      id: spaceItem.id,
-      icon: spaceItem.icon,
-      label: spaceItem.label,
-      action: () => {
-        onClose();
-        onNavigate('profile');
-      },
-    },
+        ]
+      : []),
+    ...(isAdmin
+      ? [
+          {
+            id: 'admin-space',
+            icon: '🛡️',
+            label: 'Portail Admin (Web)',
+            action: () => {
+              onClose();
+              onNavigate('profile');
+            },
+          },
+        ]
+      : []),
     {
       id: 'support',
       icon: '💬',
@@ -140,18 +119,14 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
       onRequestClose={onClose}
     >
       <View style={styles.overlay}>
-        {/* 1. Tiroir coulissant latéral à GAUCHE (recouvre le logo CashPlay et le bord gauche) */}
+        {/* 1. Tiroir coulissant latéral à GAUCHE */}
         <SafeAreaView style={styles.drawerSafeArea}>
           <View style={styles.drawerContainer}>
-            {/* En-tête Profil Utilisateur */}
+            {/* En-tête minimaliste : uniquement l'initiale dans un cercle */}
             <View style={styles.profileSection}>
               <View style={styles.avatarCircle}>
-                <Text style={styles.avatarInitials}>{initials}</Text>
+                <Text style={styles.avatarInitials}>{singleInitial}</Text>
               </View>
-              <Text style={styles.userName}>{user.name}</Text>
-              <TouchableOpacity onPress={() => { onClose(); onNavigate('profile'); }}>
-                <Text style={styles.userRole}>Mon Compte • {user.role}</Text>
-              </TouchableOpacity>
             </View>
 
             <View style={styles.separator} />
@@ -176,17 +151,8 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
               ))}
             </ScrollView>
 
-            {/* Pied de Tiroir aéré */}
+            {/* Pied de Tiroir épuré (Déconnexion déplacée dans le bouton Initiale) */}
             <View style={styles.footer}>
-              <TouchableOpacity
-                style={styles.logoutButton}
-                onPress={() => {
-                  onClose();
-                  if (onLogout) onLogout();
-                }}
-              >
-                <Text style={styles.logoutText}>Se déconnecter</Text>
-              </TouchableOpacity>
               <Text style={styles.versionText}>v1.0.0</Text>
             </View>
           </View>

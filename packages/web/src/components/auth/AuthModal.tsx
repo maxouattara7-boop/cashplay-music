@@ -95,6 +95,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
           if (!res.ok) throw new Error(data.error || 'Échec de connexion avec Google');
           login(data.token, data.user);
           onClose();
+          if (
+            data.user?.role === 'AUDITOR' &&
+            typeof window !== 'undefined' &&
+            window.location.pathname !== '/'
+          ) {
+            window.location.href = '/';
+          }
         } catch (err: any) {
           setError(err.message);
         } finally {
@@ -136,6 +143,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
         login(data.token, data.user);
         onClose();
+        if (
+          data.user?.role === 'AUDITOR' &&
+          typeof window !== 'undefined' &&
+          window.location.pathname !== '/'
+        ) {
+          window.location.href = '/';
+        }
       } else {
         const res = await fetch(`${apiUrl}/api/v1/auth/login`, {
           method: 'POST',
@@ -148,6 +162,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
         login(data.token, data.user);
         onClose();
+        if (
+          data.user?.role === 'AUDITOR' &&
+          typeof window !== 'undefined' &&
+          window.location.pathname !== '/'
+        ) {
+          window.location.href = '/';
+        }
       }
     } catch (err: any) {
       setError(err.message);

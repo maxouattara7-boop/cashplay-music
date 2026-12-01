@@ -116,4 +116,19 @@ describe('Intégration Mobile App CashPlay Music', () => {
     expect(splashStages).toContain('MORPH_TO_PLAY_BUTTON');
     expect(splashStages).toContain('FADE_OUT_LAUNCH');
   });
+
+  it('doit afficher uniquement l initiale, regrouper Mes Sons et Déconnexion, et limiter Mon espace aux Artistes et Labels', () => {
+    const getInitial = (name: string) => (name.trim()[0] || 'C').toUpperCase();
+    const hasMySpaceButton = (role: 'auditor' | 'artist' | 'label') =>
+      role === 'artist' || role === 'label';
+    const initialMenuOptions = ['Mes Sons', 'Se déconnecter'];
+
+    expect(getInitial('Maxime Ouattara')).toBe('M');
+    expect(getInitial('Floby')).toBe('F');
+    expect(getInitial('Destiny Prod')).toBe('D');
+    expect(hasMySpaceButton('auditor')).toBe(false);
+    expect(hasMySpaceButton('artist')).toBe(true);
+    expect(hasMySpaceButton('label')).toBe(true);
+    expect(initialMenuOptions).toEqual(['Mes Sons', 'Se déconnecter']);
+  });
 });

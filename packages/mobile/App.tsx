@@ -8,6 +8,7 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { TrackDetailScreen, TrackDetailData } from './src/screens/TrackDetailScreen';
 import { MiniPlayer } from './src/components/MiniPlayer';
 import { SideDrawer } from './src/components/SideDrawer';
+import { MobileTopHeader } from './src/components/MobileTopHeader';
 import { AuthScreen, UserAuthData } from './src/screens/AuthScreen';
 import { AnimatedSplashScreen } from './src/screens/SplashScreen';
 import { loadMobileSession, saveMobileSession, mobileApi } from './src/services/api.service';
@@ -17,6 +18,7 @@ export default function App() {
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAuthData | null>(null);
   const [activeTab, setActiveTab] = useState<'home' | 'library' | 'profile'>('home');
+  const [showHomeSearch, setShowHomeSearch] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<TrackDetailData | null>(null);
   const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
@@ -63,10 +65,24 @@ export default function App() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar style="light" />
-        <AuthScreen onLoginSuccess={(user) => setCurrentUser(user)} />
+        <AuthScreen
+          onLoginSuccess={(user) => {
+            setActiveTab('home');
+            setShowHomeSearch(false);
+            setCurrentUser(user);
+          }}
+        />
       </SafeAreaView>
     );
   }
+
+  const handleLogout = async () => {
+    setIsDrawerOpen(false);
+    setShowHomeSearch(false);
+    setActiveTab('home');
+    await saveMobileSession(null);
+    setCurrentUser(null);
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -94,11 +110,7 @@ export default function App() {
               setActiveTab(tab);
               setIsDrawerOpen(false);
             }}
-            onLogout={async () => {
-              setIsDrawerOpen(false);
-              await saveMobileSession(null);
-              setCurrentUser(null);
-            }}
+            onLogout={handleLogout}
             user={{
               name: currentUser.name,
               role:
@@ -113,6 +125,17 @@ export default function App() {
             }}
           />
 
+          {/* En-tête unifié avec bouton Initiale (Mes Sons + Déconnexion) et Mon espace (Artiste / Label) */}
+          <MobileTopHeader
+            user={currentUser}
+            activeTab={activeTab}
+            showSearch={showHomeSearch}
+            onToggleSearch={() => setShowHomeSearch((prev) => !prev)}
+            onOpenDrawer={() => setIsDrawerOpen(true)}
+            onNavigate={(tab) => setActiveTab(tab)}
+            onLogout={handleLogout}
+          />
+
           {/* Écran actif */}
           <View style={styles.screenContainer}>
             {activeTab === 'home' && (
@@ -121,16 +144,14 @@ export default function App() {
                 onNavigateToLibrary={() => setActiveTab('library')}
                 onNavigateToProfile={() => setActiveTab('profile')}
                 onSelectTrack={(track) => setSelectedTrack(track)}
+                showSearch={showHomeSearch}
               />
             )}
             {activeTab === 'library' && <LibraryScreen authToken={currentUser.token} />}
             {activeTab === 'profile' && (
               <ProfileScreen
                 onNavigateToLibrary={() => setActiveTab('library')}
-                onLogout={async () => {
-                  await saveMobileSession(null);
-                  setCurrentUser(null);
-                }}
+                onLogout={handleLogout}
                 initialRole={currentUser.role}
                 user={currentUser}
               />
