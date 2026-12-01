@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -8,9 +8,12 @@ import {
   Image,
   Dimensions,
   TextInput,
+  ActivityIndicator,
+  RefreshControl,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { mobileAudio } from '../services/audioManager.service';
+import { mobileApi } from '../services/api.service';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 40) / 2;
@@ -22,6 +25,19 @@ interface HomeScreenProps {
   onSelectTrack?: (track: any) => void;
 }
 
+interface CatalogTrackCard {
+  id: string;
+  title: string;
+  artist: string;
+  priceXOF: string;
+  priceNumber: number;
+  salesCount: number;
+  coverUrl: string;
+  audioUri: string;
+  isPreOrder: boolean;
+  days?: number;
+}
+
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenDrawer,
   onNavigateToLibrary,
@@ -31,88 +47,68 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [showSearch, setShowSearch] = useState(false);
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'PREORDERS' | 'POPULAR'>('ALL');
+  const [catalogTracks, setCatalogTracks] = useState<CatalogTrackCard[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
-  // Bannières "Bientôt / En Prévente" en carrousel horizontal (inspiré du haut d'Empire Afrique)
+  const loadCatalog = useCallback(async (refresh = false) => {
+    if (refresh) setIsRefreshing(true);
+    else setIsLoading(true);
+    setErrorMsg('');
+
+    try {
+      const { tracks } = await mobileApi.getTracks();
+      const mapped: CatalogTrackCard[] = (tracks || []).map((t: any) => {
+        const officialDate = t.release?.officialReleaseDate
+          ? new Date(t.release.officialReleaseDate)
+          : null;
+        const days = officialDate
+          ? Math.max(1, Math.ceil((officialDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+          : 7;
+
+        return {
+          id: t.id,
+          title: t.title,
+          artist: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
+          priceXOF: `${t.priceXOF} XOF`,
+          priceNumber: Number(t.priceXOF) || 200,
+          salesCount: t.saleCount ?? 0,
+          coverUrl:
+            t.release?.coverUrl ||
+            'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
+          audioUri: t.audioPreviewUrl,
+          isPreOrder: Boolean(t.isPreOrder || t.release?.isPreOrder),
+          days,
+        };
+      });
+      setCatalogTracks(mapped);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Impossible de contacter le serveur CashPlay.');
+    } finally {
+      setIsLoading(false);
+      setIsRefreshing(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCatalog();
+  }, [loadCatalog]);
+
   const featuredBanners = [
     {
       id: 'banner-1',
-      badge: 'BIENTÔT EN DÉCEMBRE',
-      title: 'MFA (Musique Franco-Africaine)',
-      subtitle: 'Sortie Exclusive en Prévente J-14',
+      badge: 'PRÉVENTES J-14',
+      title: 'Soutenez vos artistes avant la sortie',
+      subtitle: 'Paiement Mobile Money Orange, Moov & Wave',
       bgGradient: ['#006B2E', '#0a0c0e'],
     },
     {
       id: 'banner-2',
-      badge: 'VENTE DIRECTE',
-      title: 'Bass Toub Gomé - Thomy',
-      subtitle: 'Soutenez l\'artiste par Mobile Money',
+      badge: '80% AYANTS DROIT',
+      title: 'La musique prend de la valeur.',
+      subtitle: 'Écoute sécurisée & coffre hors-ligne chiffré',
       bgGradient: ['#1e3a8a', '#0a0c0e'],
-    },
-  ];
-
-  // Catalogue 2 colonnes (comme Empire Afrique mais avec la typographie et le style CashPlay)
-  const catalogTracks = [
-    {
-      id: 'cat-1',
-      title: '15.01 (EP Exclusif)',
-      artist: 'Moms Loup',
-      priceXOF: '2 000 XOF',
-      salesCount: 429,
-      coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
-      audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-      isPreOrder: false,
-    },
-    {
-      id: 'cat-2',
-      title: 'Bass Toub Gomé',
-      artist: 'Thomy',
-      priceXOF: '2 000 XOF',
-      salesCount: 154,
-      coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-      audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3',
-      isPreOrder: true,
-      days: 6,
-    },
-    {
-      id: 'cat-3',
-      title: 'Epectase (Album)',
-      artist: 'Marko',
-      priceXOF: '2 000 XOF',
-      salesCount: 38,
-      coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80',
-      audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3',
-      isPreOrder: false,
-    },
-    {
-      id: 'cat-4',
-      title: 'Likambia',
-      artist: 'Elty',
-      priceXOF: '2 000 XOF',
-      salesCount: 82,
-      coverUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&auto=format&fit=crop&q=80',
-      audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-4.mp3',
-      isPreOrder: false,
-    },
-    {
-      id: 'cat-5',
-      title: 'Farafina Beat',
-      artist: 'Amzy feat. Kayawoto',
-      priceXOF: '500 XOF',
-      salesCount: 512,
-      coverUrl: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80',
-      audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-5.mp3',
-      isPreOrder: true,
-      days: 4,
-    },
-    {
-      id: 'cat-6',
-      title: 'Dounia (Remix)',
-      artist: 'Floby',
-      priceXOF: '200 XOF',
-      salesCount: 789,
-      coverUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600&auto=format&fit=crop&q=80',
-      audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-6.mp3',
-      isPreOrder: false,
     },
   ];
 
@@ -165,7 +161,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             style={styles.actionCircleButton}
             onPress={onNavigateToLibrary}
             activeOpacity={0.7}
-            title="Mon Lecteur Hors-Ligne"
+            accessibilityLabel="Mon Lecteur Hors-Ligne"
           >
             <Text style={styles.actionCircleText}>▶</Text>
           </TouchableOpacity>
@@ -175,7 +171,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             style={styles.actionCircleButton}
             onPress={onNavigateToLibrary}
             activeOpacity={0.7}
-            title="Mes Achats"
+            accessibilityLabel="Mes Achats"
           >
             <Text style={styles.actionCircleText}>☁️</Text>
           </TouchableOpacity>
@@ -185,7 +181,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             style={[styles.actionCircleButton, showSearch && styles.actionCircleActive]}
             onPress={() => setShowSearch(!showSearch)}
             activeOpacity={0.7}
-            title="Rechercher"
+            accessibilityLabel="Rechercher"
           >
             <Text style={styles.actionCircleText}>🔍</Text>
           </TouchableOpacity>
@@ -215,6 +211,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         style={styles.scrollBody}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={() => loadCatalog(true)}
+            tintColor={CashPlayColors.primary}
+          />
+        }
       >
         {/* 2. CARROUSEL HORIZONTAL DES BANNIÈRES (Événements & Sorties Exclusives) */}
         <ScrollView
@@ -261,7 +264,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ))}
         </View>
 
-        {/* 4. GRILLE DE MUSIQUE 2 COLONNES (Inspirée de la capture Empire Afrique - Pochette pure sans bouton Play) */}
+        {/* 4. GRILLE DE MUSIQUE 2 COLONNES */}
+        {isLoading ? (
+          <View style={{ paddingVertical: 48, alignItems: 'center' }}>
+            <ActivityIndicator size="large" color={CashPlayColors.primary} />
+            <Text style={{ color: '#9CA3AF', fontSize: 12, marginTop: 10 }}>
+              Chargement du catalogue en ligne...
+            </Text>
+          </View>
+        ) : errorMsg ? (
+          <View style={{ paddingVertical: 32, paddingHorizontal: 16, alignItems: 'center' }}>
+            <Text style={{ color: '#F87171', fontSize: 13, textAlign: 'center', marginBottom: 12 }}>
+              {errorMsg}
+            </Text>
+            <TouchableOpacity
+              onPress={() => loadCatalog()}
+              style={{
+                backgroundColor: CashPlayColors.primary,
+                paddingHorizontal: 18,
+                paddingVertical: 10,
+                borderRadius: 10,
+              }}
+            >
+              <Text style={{ color: '#FFF', fontWeight: '700', fontSize: 12 }}>Réessayer</Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
         <View style={styles.catalogGrid}>
           {filteredTracks.map((item) => (
             <TouchableOpacity
@@ -272,7 +300,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 if (onSelectTrack) {
                   onSelectTrack({
                     ...item,
-                    priceXOF: 2000,
+                    priceXOF: item.priceNumber,
+                    daysRemaining: item.days,
                     description: `${item.artist} vous propose cette œuvre exclusive intitulée "${item.title}". Achetez directement par Mobile Money pour soutenir l'artiste.`,
                   });
                 } else {
@@ -311,6 +340,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </TouchableOpacity>
           ))}
         </View>
+        )}
       </ScrollView>
     </View>
   );

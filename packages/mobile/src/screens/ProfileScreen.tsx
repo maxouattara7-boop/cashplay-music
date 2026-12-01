@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   View,
   Text,
@@ -13,36 +13,84 @@ import {
   StatusBar,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
+import { mobileApi } from '../services/api.service';
 
 interface ProfileScreenProps {
   onNavigateToLibrary?: () => void;
   initialRole?: 'auditor' | 'artist';
+  user?: {
+    name: string;
+    identifier: string;
+    role: 'auditor' | 'artist';
+    token?: string;
+    referralCode?: string;
+  };
 }
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onNavigateToLibrary,
   initialRole = 'auditor',
+  user,
 }) => {
   const [activeRole, setActiveRole] = useState<'auditor' | 'artist'>(initialRole);
 
-  // Données de l'artiste
+  // Données de l'artiste depuis l'API
   const [artistWallet, setArtistWallet] = useState({
-    availableBalance: 72400,
-    pendingBalance: 12000,
+    availableBalance: 0,
+    pendingBalance: 0,
     minPayout: 500,
   });
+  const [artistTracks, setArtistTracks] = useState<any[]>([]);
+  const [affiliationCount, setAffiliationCount] = useState(0);
+  const [affiliationThreshold, setAffiliationThreshold] = useState(5);
 
   // Modale de retrait SasPay
   const [isWithdrawModalOpen, setIsWithdrawModalOpen] = useState(false);
-  const [withdrawAmount, setWithdrawAmount] = useState('10000');
+  const [withdrawAmount, setWithdrawAmount] = useState('1000');
   const [selectedOperator, setSelectedOperator] = useState('ORANGE');
   const [withdrawPhone, setWithdrawPhone] = useState('+226 70 12 34 56');
   const [isProcessingWithdraw, setIsProcessingWithdraw] = useState(false);
   const [withdrawSuccess, setWithdrawSuccess] = useState(false);
 
+  const loadProfileData = useCallback(async () => {
+    if (!user?.token) return;
+    try {
+      const aff = await mobileApi.getAffiliationStats(user.token);
+      setAffiliationCount(aff.qualifiedReferralsCount ?? aff.qualifiedCount ?? 0);
+      setAffiliationThreshold(aff.targetThreshold ?? 5);
+    } catch {
+      // Ignore si hors-ligne
+    }
+
+    if (user.role === 'artist') {
+      try {
+        const [artistRes, payoutsRes] = await Promise.all([
+          mobileApi.getArtistDashboard(user.token),
+          mobileApi.getMyPayouts(user.token),
+        ]);
+        const pendingSum = (payoutsRes.payouts || [])
+          .filter((p: any) => p.status === 'PENDING')
+          .reduce((acc: number, p: any) => acc + (p.amountXOF || 0), 0);
+
+        setArtistWallet({
+          availableBalance: artistRes.stats?.withdrawableXOF ?? 0,
+          pendingBalance: pendingSum,
+          minPayout: 500,
+        });
+        setArtistTracks(artistRes.tracks || []);
+      } catch {
+        // Ignore si hors-ligne
+      }
+    }
+  }, [user?.token, user?.role]);
+
+  useEffect(() => {
+    loadProfileData();
+  }, [loadProfileData]);
+
   // Parrainage Mélomane
-  const referralCode = 'CASHPLAY-BF-88';
-  const referralLink = `https://cashplay.africa/register?ref=${referralCode}`;
+  const referralCode = user?.referralCode || 'CASHPLAY-BF';
+  const referralLink = `https://cashplay.africa/?ref=${referralCode}`;
 
   const handleShareReferral = async () => {
     try {
@@ -54,7 +102,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     }
   };
 
-  const handleConfirmWithdraw = () => {
+  const handleConfirmWithdraw = async () => {
     const amt = parseInt(withdrawAmount, 10);
     if (isNaN(amt) || amt < 500) {
       alert('Le montant minimum de retrait est de 500 F CFA.');
@@ -64,21 +112,29 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       alert('Solde insuffisant pour ce montant.');
       return;
     }
+    if (!user?.token) {
+      alert('Session expirée, veuillez vous reconnecter.');
+      return;
+    }
 
     setIsProcessingWithdraw(true);
-    setTimeout(() => {
-      setIsProcessingWithdraw(false);
+    try {
+      await mobileApi.requestPayout(user.token, {
+        amountXOF: amt,
+        phoneNumber: withdrawPhone,
+        paymentMethod: selectedOperator,
+      });
       setWithdrawSuccess(true);
-      setArtistWallet((prev) => ({
-        ...prev,
-        availableBalance: prev.availableBalance - amt,
-      }));
-
+      await loadProfileData();
       setTimeout(() => {
         setWithdrawSuccess(false);
         setIsWithdrawModalOpen(false);
       }, 1600);
-    }, 1500);
+    } catch (err: any) {
+      alert(err?.message || 'Erreur lors de la demande de retrait.');
+    } finally {
+      setIsProcessingWithdraw(false);
+    }
   };
 
   return (
@@ -123,11 +179,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {/* Profil Mélomane */}
             <View style={styles.profileCard}>
               <View style={styles.avatar}>
-                <Text style={styles.avatarText}>MO</Text>
+                <Text style={styles.avatarText}>
+                  {(user?.name || 'CP').substring(0, 2).toUpperCase()}
+                </Text>
               </View>
               <View style={styles.profileInfo}>
-                <Text style={styles.profileName}>Maxime Ouattara</Text>
-                <Text style={styles.profilePhone}>+226 70 XX XX XX</Text>
+                <Text style={styles.profileName}>{user?.name || 'Auditeur CashPlay'}</Text>
+                <Text style={styles.profilePhone}>{user?.identifier || ''}</Text>
                 <View style={styles.badgeAuditor}>
                   <Text style={styles.badgeAuditorText}>🎧 Mélomane Vérifié</Text>
                 </View>
@@ -168,9 +226,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
               <View style={styles.progressContainer}>
                 <View style={styles.progressBar}>
-                  <View style={[styles.progressFill, { width: '60%' }]} />
+                  <View
+                    style={[
+                      styles.progressFill,
+                      {
+                        width: `${Math.min(100, Math.round((affiliationCount / affiliationThreshold) * 100))}%`,
+                      },
+                    ]}
+                  />
                 </View>
-                <Text style={styles.progressText}>3 / 5 amis ont acheté un morceau</Text>
+                <Text style={styles.progressText}>
+                  {affiliationCount} / {affiliationThreshold} amis ont acheté un morceau
+                </Text>
               </View>
 
               <TouchableOpacity style={styles.shareButton} onPress={handleShareReferral}>
@@ -200,11 +267,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {/* Profil Artiste */}
             <View style={[styles.profileCard, styles.artistProfileBorder]}>
               <View style={[styles.avatar, styles.artistAvatar]}>
-                <Text style={styles.avatarText}>ML</Text>
+                <Text style={styles.avatarText}>
+                  {(user?.name || 'AR').substring(0, 2).toUpperCase()}
+                </Text>
               </View>
               <View style={styles.profileInfo}>
-                <Text style={styles.profileName}>Moms Loup</Text>
-                <Text style={styles.profilePhone}>Artiste Auteur-Compositeur • Burkina Faso</Text>
+                <Text style={styles.profileName}>{user?.name || 'Artiste CashPlay'}</Text>
+                <Text style={styles.profilePhone}>Artiste Auteur-Compositeur • CashPlay Music</Text>
                 <View style={styles.badgeArtist}>
                   <Text style={styles.badgeArtistText}>✓ Artiste Certifié (80% Ventes)</Text>
                 </View>
@@ -258,42 +327,34 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </TouchableOpacity>
               </View>
 
-              {/* Œuvre 1 */}
-              <View style={styles.trackManagementItem}>
-                <View style={styles.trackItemDetails}>
-                  <Text style={styles.trackItemTitle}>15.01 (EP Exclusif)</Text>
-                  <Text style={styles.trackItemStats}>
-                    <Text style={{ color: '#F59E0B', fontWeight: '800' }}>441 ventes</Text> • Revenus : 705 600 XOF
-                  </Text>
-                </View>
-                <View style={styles.statusPillLive}>
-                  <Text style={styles.statusPillTextLive}>En Vente</Text>
-                </View>
-              </View>
-
-              {/* Œuvre 2 */}
-              <View style={styles.trackManagementItem}>
-                <View style={styles.trackItemDetails}>
-                  <Text style={styles.trackItemTitle}>Bass Toub Gomé (Single)</Text>
-                  <Text style={styles.trackItemStats}>
-                    <Text style={{ color: '#F59E0B', fontWeight: '800' }}>154 ventes</Text> • Revenus : 246 400 XOF
-                  </Text>
-                </View>
-                <View style={styles.statusPillPreorder}>
-                  <Text style={styles.statusPillTextPreorder}>Prévente J-6</Text>
-                </View>
-              </View>
-
-              {/* Œuvre 3 */}
-              <View style={[styles.trackManagementItem, { borderBottomWidth: 0 }]}>
-                <View style={styles.trackItemDetails}>
-                  <Text style={styles.trackItemTitle}>Nouveau Single Démo</Text>
-                  <Text style={styles.trackItemStats}>Soumis pour validation</Text>
-                </View>
-                <View style={styles.statusPillReview}>
-                  <Text style={styles.statusPillTextReview}>Modération</Text>
-                </View>
-              </View>
+              {artistTracks.length === 0 ? (
+                <Text style={{ color: '#9CA3AF', fontSize: 12, paddingVertical: 10 }}>
+                  Aucun morceau publié pour le moment.
+                </Text>
+              ) : (
+                artistTracks.map((t: any, idx: number) => (
+                  <View
+                    key={t.id}
+                    style={[
+                      styles.trackManagementItem,
+                      idx === artistTracks.length - 1 && { borderBottomWidth: 0 },
+                    ]}
+                  >
+                    <View style={styles.trackItemDetails}>
+                      <Text style={styles.trackItemTitle}>{t.title}</Text>
+                      <Text style={styles.trackItemStats}>
+                        <Text style={{ color: '#F59E0B', fontWeight: '800' }}>{t.saleCount} ventes</Text> • Revenus :{' '}
+                        {Math.floor(t.saleCount * t.priceXOF * 0.8).toLocaleString('fr-FR')} XOF
+                      </Text>
+                    </View>
+                    <View style={t.release?.isPreOrder ? styles.statusPillPreorder : styles.statusPillLive}>
+                      <Text style={t.release?.isPreOrder ? styles.statusPillTextPreorder : styles.statusPillTextLive}>
+                        {t.release?.isPreOrder ? 'Prévente' : 'En Vente'}
+                      </Text>
+                    </View>
+                  </View>
+                ))
+              )}
             </View>
 
             {/* 3. TABLEAU DES ACHETEURS VIP & MÉCÈNES */}

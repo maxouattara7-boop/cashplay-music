@@ -35,12 +35,16 @@ export interface TrackDetailData {
 
 interface TrackDetailScreenProps {
   track: TrackDetailData | null;
+  authToken?: string;
+  isInitiallyPurchased?: boolean;
   onClose: () => void;
   onTrackPurchased?: (trackId: string) => void;
 }
 
 export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
   track,
+  authToken,
+  isInitiallyPurchased = false,
   onClose,
   onTrackPurchased,
 }) => {
@@ -49,7 +53,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
   const [isPaymentOpen, setIsPaymentOpen] = useState<boolean>(false);
   const [isVipPayment, setIsVipPayment] = useState<boolean>(false);
   const [showVipListModal, setShowVipListModal] = useState<boolean>(false);
-  const [hasPurchased, setHasPurchased] = useState<boolean>(false);
+  const [hasPurchased, setHasPurchased] = useState<boolean>(isInitiallyPurchased);
 
   // Commentaires
   const [commentText, setCommentText] = useState<string>('');
@@ -385,6 +389,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
         isOpen={isPaymentOpen}
         onClose={() => setIsPaymentOpen(false)}
         track={track}
+        authToken={authToken}
         isVip={isVipPayment}
         onSuccess={handlePaymentSuccess}
       />

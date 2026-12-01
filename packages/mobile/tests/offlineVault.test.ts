@@ -38,7 +38,7 @@ describe('Module de Téléchargement Hors-Ligne Chiffré Anti-Piratage (Offline 
     const rawEncryptedDiskData = vault.getRawEncryptedBytes(trackId);
     // Le contenu brut stocké ne doit PAS être égal au son en clair
     expect(rawEncryptedDiskData).not.toEqual(rawAudio);
-    expect(rawEncryptedDiskData.includes(Buffer.from('ID3_HEADER_PURE_MUSIC_DATA_XYZ'))).toBe(false);
+    expect(Buffer.from(rawEncryptedDiskData).includes(Buffer.from('ID3_HEADER_PURE_MUSIC_DATA_XYZ'))).toBe(false);
 
     // Déchiffrement in-memory pour lecture dans l'app CashPlay uniquement
     const decrypted = vault.getDecryptedBytes(trackId);
@@ -53,5 +53,43 @@ describe('Module de Téléchargement Hors-Ligne Chiffré Anti-Piratage (Offline 
     expect(list).toHaveLength(2);
     expect(list.map(t => t.title)).toContain('Song 1');
     expect(list.map(t => t.title)).toContain('Song 2');
+  });
+
+  it('doit persister et recharger un fichier .cpm via un adaptateur Expo FileSystem simulé', async () => {
+    const files = new Map<string, string>();
+    const fakeAdapter = {
+      getVaultDir: () => 'file:///app-sandbox/cashplay_vault/',
+      ensureDir: async () => {},
+      writeBase64: async (path: string, data: string) => {
+        files.set(path, data);
+      },
+      readBase64: async (path: string) => files.get(path) ?? null,
+      deleteFile: async (path: string) => {
+        files.delete(path);
+      },
+      writeText: async (path: string, content: string) => {
+        files.set(path, content);
+      },
+      readText: async (path: string) => files.get(path) ?? null,
+    };
+
+    const rawAudio = Buffer.from('EXPO_SANDBOX_ENCRYPTED_AUDIO_TEST');
+    const writerVault = new OfflineVaultService(fakeAdapter);
+    const savedPath = await writerVault.storeEncryptedTrack(
+      'track-expo-1',
+      { title: 'Expo Song', artistName: 'Amzy', durationSeconds: 200, priceXOF: 500 },
+      rawAudio
+    );
+
+    expect(savedPath).toBe('file:///app-sandbox/cashplay_vault/track-expo-1.cpm');
+    expect(files.has('file:///app-sandbox/cashplay_vault/index.json')).toBe(true);
+
+    // Nouvelle instance (simule redémarrage app hors-ligne)
+    const readerVault = new OfflineVaultService(fakeAdapter);
+    await readerVault.init();
+    expect(readerVault.isDownloaded('track-expo-1')).toBe(true);
+
+    const decrypted = await readerVault.loadDecryptedBytesAsync('track-expo-1');
+    expect(Buffer.from(decrypted)).toEqual(rawAudio);
   });
 });

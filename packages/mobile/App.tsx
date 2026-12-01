@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, SafeAreaView, Platform, StatusBar as RNStatusBar } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { CashPlayColors } from './src/theme/colors';
@@ -10,24 +10,55 @@ import { MiniPlayer } from './src/components/MiniPlayer';
 import { SideDrawer } from './src/components/SideDrawer';
 import { AuthScreen, UserAuthData } from './src/screens/AuthScreen';
 import { AnimatedSplashScreen } from './src/screens/SplashScreen';
+import { loadMobileSession, saveMobileSession, mobileApi } from './src/services/api.service';
 
 export default function App() {
   const [isSplashFinished, setIsSplashFinished] = useState(false);
-  const [currentUser, setCurrentUser] = useState<UserAuthData | null>({
-    name: 'Maxime Ouattara',
-    identifier: 'maxime.ouattara@gmail.com',
-    role: 'auditor',
-  });
+  const [isSessionLoaded, setIsSessionLoaded] = useState(false);
+  const [currentUser, setCurrentUser] = useState<UserAuthData | null>(null);
   const [activeTab, setActiveTab] = useState<'home' | 'library' | 'profile'>('home');
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<TrackDetailData | null>(null);
+  const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
 
-  // 1. ANIMATION D'OUVERTURE PLEINE PAGE (Logo animé se métamorphosant en bouton Play)
-  if (!isSplashFinished) {
+  useEffect(() => {
+    loadMobileSession()
+      .then((session) => {
+        if (session) {
+          setCurrentUser({
+            id: session.id,
+            name: session.name,
+            identifier: session.identifier,
+            role: session.role === 'artist' ? 'artist' : 'auditor',
+            token: session.token,
+            referralCode: session.referralCode,
+          });
+        }
+      })
+      .finally(() => setIsSessionLoaded(true));
+  }, []);
+
+  useEffect(() => {
+    if (!currentUser?.token) {
+      setPurchasedTrackIds([]);
+      return;
+    }
+    mobileApi
+      .getMyLibrary(currentUser.token)
+      .then(({ purchases }) => {
+        setPurchasedTrackIds((purchases || []).map((p: any) => p.trackId));
+      })
+      .catch(() => {
+        // Hors-ligne : ignorer
+      });
+  }, [currentUser?.token]);
+
+  // 1. ANIMATION D'OUVERTURE PLEINE PAGE
+  if (!isSplashFinished || !isSessionLoaded) {
     return <AnimatedSplashScreen onFinish={() => setIsSplashFinished(true)} />;
   }
 
-  // 2. Si l'utilisateur n'est pas connecté, afficher la page de connexion épurée
+  // 2. Si l'utilisateur n'est pas connecté, afficher la page de connexion connectée à l'API
   if (!currentUser) {
     return (
       <SafeAreaView style={styles.container}>
@@ -41,19 +72,21 @@ export default function App() {
     <SafeAreaView style={styles.container}>
       <StatusBar style="light" />
 
-      {/* Écran Détail de l'Œuvre (Plein écran, Teaser vidéo, Prix, Commentaires, Achat VIP & Mobile Money) */}
+      {/* Écran Détail de l'Œuvre */}
       {selectedTrack ? (
         <TrackDetailScreen
           track={selectedTrack}
+          authToken={currentUser.token}
+          isInitiallyPurchased={purchasedTrackIds.includes(selectedTrack.id)}
           onClose={() => setSelectedTrack(null)}
           onTrackPurchased={(id) => {
+            setPurchasedTrackIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
             setSelectedTrack(null);
             setActiveTab('library');
           }}
         />
       ) : (
         <>
-          {/* Tiroir latéral ouvert par le logo CashPlay officiel */}
           <SideDrawer
             isOpen={isDrawerOpen}
             onClose={() => setIsDrawerOpen(false)}
@@ -61,8 +94,9 @@ export default function App() {
               setActiveTab(tab);
               setIsDrawerOpen(false);
             }}
-            onLogout={() => {
+            onLogout={async () => {
               setIsDrawerOpen(false);
+              await saveMobileSession(null);
               setCurrentUser(null);
             }}
             user={{
@@ -82,16 +116,16 @@ export default function App() {
                 onSelectTrack={(track) => setSelectedTrack(track)}
               />
             )}
-            {activeTab === 'library' && <LibraryScreen />}
+            {activeTab === 'library' && <LibraryScreen authToken={currentUser.token} />}
             {activeTab === 'profile' && (
               <ProfileScreen
                 onNavigateToLibrary={() => setActiveTab('library')}
                 initialRole={currentUser.role}
+                user={currentUser}
               />
             )}
           </View>
 
-          {/* Mini Lecteur Audio Flottant posé élégamment en bas */}
           <MiniPlayer onNavigateToLibrary={() => setActiveTab('library')} />
         </>
       )}

@@ -12,11 +12,15 @@ import {
   Image,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
+import { mobileApi } from '../services/api.service';
 
 export interface UserAuthData {
+  id?: string;
   name: string;
   identifier: string;
   role: 'auditor' | 'artist';
+  token?: string;
+  referralCode?: string;
 }
 
 interface AuthScreenProps {
@@ -35,29 +39,20 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
-  // Connexion Google
+  // Connexion Google (OAuth non encore configuré : pré-remplissage démo auditeur ou erreur explicite)
   const handleGoogleLogin = () => {
-    setIsLoading(true);
-    setErrorMessage('');
-    setTimeout(() => {
-      setIsLoading(false);
-      onLoginSuccess({
-        name: 'Maxime Ouattara',
-        identifier: 'maxime.ouattara@gmail.com',
-        role: selectedRole,
-      });
-    }, 1200);
+    setErrorMessage('Connexion Google bientôt disponible. Utilisez votre email ou téléphone ci-dessous.');
   };
 
-  // Soumission du formulaire classique
-  const handleSubmit = () => {
+  // Soumission du formulaire connecté à l'API CashPlay
+  const handleSubmit = async () => {
     setErrorMessage('');
     if (!identifier.trim()) {
       setErrorMessage('Email ou numéro requis.');
       return;
     }
     if (!password.trim() || password.length < 4) {
-      setErrorMessage('Mot de passe d\'au moins 4 caractères requis.');
+      setErrorMessage("Mot de passe d'au moins 4 caractères requis.");
       return;
     }
 
@@ -67,14 +62,30 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess }) => {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const session =
+        authMode === 'LOGIN'
+          ? await mobileApi.login(identifier.trim(), password)
+          : await mobileApi.register({
+              fullName: fullName.trim(),
+              identifier: identifier.trim(),
+              password,
+              role: selectedRole,
+            });
+
       onLoginSuccess({
-        name: fullName.trim() || 'Auditeur CashPlay',
-        identifier: identifier.trim(),
-        role: selectedRole,
+        id: session.id,
+        name: session.name,
+        identifier: session.identifier,
+        role: session.role === 'artist' ? 'artist' : 'auditor',
+        token: session.token,
+        referralCode: session.referralCode,
       });
-    }, 1000);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Erreur de connexion au serveur CashPlay.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (

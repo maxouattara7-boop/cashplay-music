@@ -32,6 +32,9 @@
         "ACCESS_NETWORK_STATE"
       ]
     },
-    "plugins": []
+    "plugins": [],
+    "extra": {
+      "apiUrl": "https://cashplay-api.onrender.com"
+    }
   }
 }

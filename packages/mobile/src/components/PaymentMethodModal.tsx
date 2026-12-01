@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
+import { mobileApi } from '../services/api.service';
 
 export interface PaymentTrackData {
   id: string;
@@ -23,6 +24,7 @@ interface PaymentMethodModalProps {
   isOpen: boolean;
   onClose: () => void;
   track: PaymentTrackData | null;
+  authToken?: string;
   isVip?: boolean;
   onSuccess: (txId: string) => void;
 }
@@ -31,14 +33,16 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
   isOpen,
   onClose,
   track,
+  authToken,
   isVip = false,
   onSuccess,
 }) => {
-  const [selectedMethod, setSelectedMethod] = useState<string>('ORANGE');
+  const [selectedMethod, setSelectedMethod] = useState<string>('ORANGE_BURKINA');
   const [vipAmount, setVipAmount] = useState<number>(5000);
   const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [successStep, setSuccessStep] = useState<boolean>(false);
+  const [errorMessage, setErrorMessage] = useState<string>('');
 
   if (!isOpen || !track) return null;
 
@@ -89,18 +93,31 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
     },
   ];
 
-  const handlePay = () => {
+  const handlePay = async () => {
+    setErrorMessage('');
+    if (!authToken) {
+      setErrorMessage('Veuillez vous connecter pour finaliser votre achat.');
+      return;
+    }
+
     setIsProcessing(true);
-    // Simulation appel API SasPay
-    setTimeout(() => {
-      setIsProcessing(false);
+    try {
+      const res = await mobileApi.initiateAndConfirmTrackPurchase(authToken, {
+        trackId: track.id,
+        paymentMethod: selectedMethod,
+        customerPhone: phoneNumber.trim() || undefined,
+      });
       setSuccessStep(true);
       setTimeout(() => {
         setSuccessStep(false);
-        onSuccess(`TX-${Date.now()}`);
+        onSuccess(res.orderId);
         onClose();
-      }, 1500);
-    }, 1800);
+      }, 1200);
+    } catch (err: any) {
+      setErrorMessage(err?.message || 'Erreur lors du paiement SasPay.');
+    } finally {
+      setIsProcessing(false);
+    }
   };
 
   return (
@@ -210,6 +227,12 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
                   style={styles.textInput}
                 />
               </View>
+
+              {errorMessage ? (
+                <Text style={{ color: '#F87171', fontSize: 12, marginBottom: 10, textAlign: 'center' }}>
+                  {errorMessage}
+                </Text>
+              ) : null}
 
               {/* Bouton de confirmation */}
               <TouchableOpacity
