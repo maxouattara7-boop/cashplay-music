@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
@@ -16,12 +16,15 @@ import {
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { PaymentMethodModal, PaymentTrackData } from '../components/PaymentMethodModal';
+import { mobileApi } from '../services/api.service';
+import { mobileAudio } from '../services/audioManager.service';
 
 const { width, height } = Dimensions.get('window');
 
 export interface TrackDetailData {
   id: string;
   title: string;
+  artistId?: string;
   artist: string;
   priceXOF: number;
   salesCount: number;
@@ -29,6 +32,9 @@ export interface TrackDetailData {
   videoTeaserUrl?: string;
   description?: string;
   isPreOrder?: boolean;
+  isExplicit?: boolean;
+  featuringNames?: string | null;
+  releaseTracks?: any[];
   daysRemaining?: number;
   commentsCount?: number;
 }
@@ -38,6 +44,7 @@ interface TrackDetailScreenProps {
   authToken?: string;
   isInitiallyPurchased?: boolean;
   onClose: () => void;
+  onOpenArtist?: (artistId: string) => void;
   onTrackPurchased?: (trackId: string) => void;
 }
 
@@ -46,6 +53,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
   authToken,
   isInitiallyPurchased = false,
   onClose,
+  onOpenArtist,
   onTrackPurchased,
 }) => {
   const [isVideoPlaying, setIsVideoPlaying] = useState<boolean>(false);
@@ -57,60 +65,88 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
   // Commentaires
   const [commentText, setCommentText] = useState<string>('');
-  const [commentsList, setCommentsList] = useState([
+  const [commentsList, setCommentsList] = useState<any[]>([
     {
       id: 'c1',
       author: 'Idrissa Traoré',
       avatar: 'IT',
       time: 'Il y a 2h',
       content: 'Le son est tellement lourd ! Fier de soutenir la culture locale 🔥',
-      isVerifiedBuyer: true,
-      rating: 5,
-    },
-    {
-      id: 'c2',
-      author: 'Fatimata Kaboré',
-      avatar: 'FK',
-      time: 'Il y a 1 jour',
-      content: 'Achat VIP validé via Orange Money sans aucun souci, force à Moms Loup !',
-      isVerifiedBuyer: true,
-      rating: 5,
-    },
-    {
-      id: 'c3',
-      author: 'Salif Ouédraogo',
-      avatar: 'SO',
-      time: 'Il y a 2 jours',
-      content: 'Morceau numéro 3 en boucle dans ma voiture, félicitations !',
-      isVerifiedBuyer: true,
-      rating: 5,
+      boostScore: 305,
+      role: 'AUDITOR',
     },
   ]);
+
+  useEffect(() => {
+    if (!track?.id) return;
+    mobileApi
+      .getTrackComments(track.id)
+      .then((res) => {
+        if (res.comments && res.comments.length > 0) {
+          setCommentsList(
+            res.comments.map((c: any) => ({
+              id: c.id,
+              author: c.author?.name || 'Mélomane',
+              avatar: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
+              time: new Date(c.createdAt).toLocaleDateString('fr-FR'),
+              content: c.content,
+              boostScore: c.author?.boostScore ?? 0,
+              role: c.author?.role,
+              isVerifiedArtist: Boolean(c.author?.isVerifiedArtist),
+            }))
+          );
+        }
+      })
+      .catch(() => null);
+  }, [track?.id]);
 
   if (!track) return null;
 
   const handleShare = async () => {
     try {
       await Share.share({
-        message: `Découvrez "${track.title}" de ${track.artist} sur CashPlay Music ! Soutenez l'artiste directement par Mobile Money.`,
+        message: `Découvrez "${track.title}" de ${track.artist} sur CashPlay Music !`,
         title: track.title,
       });
-    } catch (e) {
+    } catch {
       // Ignorer
     }
   };
 
-  const handleAddComment = () => {
+  const handleAddComment = async () => {
     if (!commentText.trim()) return;
+    if (authToken) {
+      try {
+        const res = await mobileApi.postTrackComment(authToken, track.id, commentText.trim());
+        const c = res.comment;
+        setCommentsList((prev) => [
+          {
+            id: c.id,
+            author: c.author?.name || 'Mélomane',
+            avatar: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
+            time: "À l'instant",
+            content: c.content,
+            boostScore: c.author?.boostScore ?? 0,
+            role: c.author?.role,
+            isVerifiedArtist: Boolean(c.author?.isVerifiedArtist),
+          },
+          ...prev,
+        ]);
+        setCommentText('');
+        return;
+      } catch {
+        // Fallback local si hors ligne
+      }
+    }
     setCommentsList([
       {
         id: `c-${Date.now()}`,
-        author: 'Maxime Ouattara',
-        avatar: 'MO',
-        time: 'À l\'instant',
+        author: 'Mélomane',
+        avatar: 'M',
+        time: "À l'instant",
         content: commentText.trim(),
-        isVerifiedBuyer: true,
-        rating: 5,
+        boostScore: 0,
+        role: 'AUDITOR',
       },
       ...commentsList,
     ]);
@@ -192,7 +228,49 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
         {/* 3. INFORMATIONS CLÉS : TITRE & ARTISTE & PRIX */}
         <View style={styles.infoSection}>
-          <Text style={styles.mainTitle}>{track.title} - {track.artist}</Text>
+          <Text style={styles.mainTitle}>
+            {track.title}{track.isExplicit ? ' [E]' : ''}
+          </Text>
+          <TouchableOpacity
+            disabled={!track.artistId || !onOpenArtist}
+            onPress={() => track.artistId && onOpenArtist?.(track.artistId)}
+          >
+            <Text style={{ color: '#A7F3D0', fontSize: 13, fontWeight: '700', marginBottom: 4 }}>
+              Par {track.artist}{track.featuringNames ? ` feat. ${track.featuringNames}` : ''}
+            </Text>
+          </TouchableOpacity>
+
+          {/* Mini-playlist EP / Album */}
+          {track.releaseTracks && track.releaseTracks.length > 1 && (
+            <View style={{ backgroundColor: '#121316', borderRadius: 12, padding: 10, marginVertical: 8, borderWidth: 1, borderColor: '#27272A' }}>
+              <Text style={{ color: '#D4D4D8', fontSize: 11, fontWeight: '800', marginBottom: 6 }}>
+                {hasPurchased ? 'Playlist de l’album' : 'Mini-playlist (extraits 30s max)'}
+              </Text>
+              {track.releaseTracks.map((sub: any, idx: number) => (
+                <TouchableOpacity
+                  key={sub.id}
+                  style={{ flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 6 }}
+                  onPress={() => {
+                    mobileAudio.loadTrack({
+                      id: sub.id,
+                      title: sub.title,
+                      artistName: track.artist,
+                      coverUrl: track.coverUrl,
+                      audioUri: sub.audioPreviewUrl || '',
+                      durationSeconds: hasPurchased ? sub.durationSeconds || 200 : 30,
+                      isPreview: !hasPurchased,
+                    });
+                    mobileAudio.play();
+                  }}
+                >
+                  <Text style={{ color: '#E4E4E7', fontSize: 12 }}>
+                    {idx + 1}. {sub.title}{sub.isExplicit ? ' [E]' : ''}
+                  </Text>
+                  <Text style={{ color: CashPlayColors.primary, fontSize: 12, fontWeight: '800' }}>▶</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+          )}
 
           {/* Prix en grand (comme sur la capture) */}
           <Text style={styles.priceXOF}>
@@ -286,11 +364,15 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
                 <View style={styles.commentContent}>
                   <View style={styles.commentAuthorRow}>
                     <Text style={styles.commentAuthor}>{c.author}</Text>
-                    {c.isVerifiedBuyer && (
-                      <View style={styles.verifiedBadge}>
-                        <Text style={styles.verifiedText}>⚡ Boosts</Text>
-                      </View>
-                    )}
+                    <View style={styles.verifiedBadge}>
+                      <Text style={styles.verifiedText}>
+                        {c.role === 'ARTIST'
+                          ? c.isVerifiedArtist
+                            ? '✓ Artiste vérifié'
+                            : 'Artiste'
+                          : `${c.boostScore ?? 0} ⚡`}
+                      </Text>
+                    </View>
                     <Text style={styles.commentTime}>{c.time}</Text>
                   </View>
                   <Text style={styles.commentBody}>{c.content}</Text>

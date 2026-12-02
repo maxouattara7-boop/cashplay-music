@@ -14,10 +14,13 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { LibraryScreen } from './src/screens/LibraryScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { CashPlayersScreen } from './src/screens/CashPlayersScreen';
+import { PartenariatScreen } from './src/screens/PartenariatScreen';
+import { MelomaneProfileScreen } from './src/screens/MelomaneProfileScreen';
+import { PublicArtistScreen } from './src/screens/PublicArtistScreen';
 import { TrackDetailScreen, TrackDetailData } from './src/screens/TrackDetailScreen';
 import { MiniPlayer } from './src/components/MiniPlayer';
 import { SideDrawer } from './src/components/SideDrawer';
-import { MobileTopHeader } from './src/components/MobileTopHeader';
+import { MobileTopHeader, MobileTab } from './src/components/MobileTopHeader';
 import { AuthScreen, UserAuthData } from './src/screens/AuthScreen';
 import { AnimatedSplashScreen } from './src/screens/SplashScreen';
 import { loadMobileSession, saveMobileSession, mobileApi } from './src/services/api.service';
@@ -26,16 +29,17 @@ export default function App() {
   const [isSplashFinished, setIsSplashFinished] = useState(false);
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAuthData | null>(null);
-  const [activeTab, setActiveTab] = useState<'home' | 'library' | 'profile' | 'cashplayers'>('home');
-  const [tabHistory, setTabHistory] = useState<Array<'home' | 'library' | 'profile' | 'cashplayers'>>([]);
+  const [activeTab, setActiveTab] = useState<MobileTab>('home');
+  const [tabHistory, setTabHistory] = useState<MobileTab[]>([]);
   const [showHomeSearch, setShowHomeSearch] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<TrackDetailData | null>(null);
+  const [selectedArtistId, setSelectedArtistId] = useState<string | null>(null);
   const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
   const lastBackPressRef = useRef<number>(0);
 
   const navigateToTab = useCallback(
-    (nextTab: 'home' | 'library' | 'profile' | 'cashplayers') => {
+    (nextTab: MobileTab) => {
       if (nextTab === activeTab) return;
       setTabHistory((prev) => [...prev, activeTab]);
       setActiveTab(nextTab);
@@ -56,6 +60,11 @@ export default function App() {
 
       if (selectedTrack) {
         setSelectedTrack(null);
+        return true;
+      }
+
+      if (selectedArtistId) {
+        setSelectedArtistId(null);
         return true;
       }
 
@@ -90,7 +99,7 @@ export default function App() {
 
     const subscription = BackHandler.addEventListener('hardwareBackPress', onHardwareBackPress);
     return () => subscription.remove();
-  }, [currentUser, isDrawerOpen, selectedTrack, activeTab, showHomeSearch, tabHistory]);
+  }, [currentUser, isDrawerOpen, selectedTrack, selectedArtistId, activeTab, showHomeSearch, tabHistory]);
 
   useEffect(() => {
     loadMobileSession()
@@ -166,10 +175,23 @@ export default function App() {
           authToken={currentUser.token}
           isInitiallyPurchased={purchasedTrackIds.includes(selectedTrack.id)}
           onClose={() => setSelectedTrack(null)}
+          onOpenArtist={(artistId) => {
+            setSelectedTrack(null);
+            setSelectedArtistId(artistId);
+          }}
           onTrackPurchased={(id) => {
             setPurchasedTrackIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
             setSelectedTrack(null);
             navigateToTab('library');
+          }}
+        />
+      ) : selectedArtistId ? (
+        <PublicArtistScreen
+          artistId={selectedArtistId}
+          onClose={() => setSelectedArtistId(null)}
+          onSelectTrack={(track) => {
+            setSelectedArtistId(null);
+            setSelectedTrack(track);
           }}
         />
       ) : (
@@ -215,11 +237,21 @@ export default function App() {
                 onNavigateToLibrary={() => navigateToTab('library')}
                 onNavigateToProfile={() => navigateToTab('profile')}
                 onSelectTrack={(track) => setSelectedTrack(track)}
+                onOpenArtist={(artistId) => setSelectedArtistId(artistId)}
                 showSearch={showHomeSearch}
               />
             )}
             {activeTab === 'library' && <LibraryScreen authToken={currentUser.token} />}
             {activeTab === 'cashplayers' && <CashPlayersScreen user={currentUser} />}
+            {activeTab === 'partenariat' && (
+              <PartenariatScreen onOpenCatalog={() => navigateToTab('home')} />
+            )}
+            {activeTab === 'melomane-profile' && (
+              <MelomaneProfileScreen
+                user={currentUser}
+                onOpenCashPlayers={() => navigateToTab('cashplayers')}
+              />
+            )}
             {activeTab === 'profile' && (
               <ProfileScreen
                 onNavigateToLibrary={() => navigateToTab('library')}

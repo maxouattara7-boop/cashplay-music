@@ -1,0 +1,136 @@
+import React from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Linking,
+} from 'react-native';
+import { CashPlayColors } from '../theme/colors';
+
+interface PartenariatScreenProps {
+  onOpenCatalog: () => void;
+}
+
+export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCatalog }) => {
+  return (
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.heroCard}>
+        <View style={styles.badge}>
+          <Text style={styles.badgeText}>PARTENAIRES • ARTISTES & LABELS</Text>
+        </View>
+        <Text style={styles.title}>Monétisez votre musique avec CashPlay Music</Text>
+        <Text style={styles.subtitle}>
+          Vendez vos Singles, EPs et Albums en direct par Mobile Money (Orange Money, Moov Money, Wave) et cartes bancaires, avec statistiques temps réel et lecture hors-ligne chiffrée.
+        </Text>
+
+        <View style={styles.actions}>
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={() =>
+              Linking.openURL(
+                'https://wa.me/22656196345?text=Bonjour%20CashPlay%20Music%20-%20Demande%20de%20partenariat'
+              )
+            }
+          >
+            <Text style={styles.primaryBtnText}>Contacter l’équipe Partenariat</Text>
+          </TouchableOpacity>
+          <TouchableOpacity style={styles.secondaryBtn} onPress={onOpenCatalog}>
+            <Text style={styles.secondaryBtnText}>Explorer le Catalogue</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <View style={styles.offerCard}>
+        <Text style={styles.offerTitle}>Offre Artiste Indépendant</Text>
+        <Text style={styles.offerHighlight}>80% des ventes reversés à l’artiste</Text>
+        <Text style={styles.offerBullet}>• Mise en ligne directe de Singles, EPs et Albums</Text>
+        <Text style={styles.offerBullet}>• Suivi des vues, écoutes et paiements reçus</Text>
+        <Text style={styles.offerBullet}>• Badge « Artiste vérifié » via carte BBDA/BURIDA</Text>
+        <Text style={styles.offerBullet}>• Retrait Mobile Money dès 500 FCFA</Text>
+      </View>
+
+      <View style={styles.offerCard}>
+        <Text style={styles.offerTitle}>Offre Label & Maison de Production</Text>
+        <Text style={styles.offerHighlight}>Licence annuelle 15 000 FCFA / an</Text>
+        <Text style={styles.offerBullet}>• Gestion centralisée de votre Catalogue d’artistes</Text>
+        <Text style={styles.offerBullet}>• Publication multi-pistes avec attribution & featuring</Text>
+        <Text style={styles.offerBullet}>• Tableau de bord consolidé (vues, ventes, écoutes)</Text>
+        <Text style={styles.offerBullet}>• Protection anti-piratage hors-ligne (.cpm)</Text>
+      </View>
+
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>© Jodala Industry 2026-2027 • Tous droits réservés</Text>
+        <Text style={styles.footerContact}>overlandgroupbf@gmail.com • +226 56196345</Text>
+      </View>
+    </ScrollView>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: CashPlayColors.background },
+  content: { padding: 16, paddingBottom: 110, gap: 14 },
+  heroCard: {
+    backgroundColor: '#0E1912',
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 138, 59, 0.35)',
+  },
+  badge: {
+    alignSelf: 'flex-start',
+    backgroundColor: 'rgba(0, 138, 59, 0.16)',
+    borderColor: 'rgba(0, 138, 59, 0.4)',
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 99,
+    marginBottom: 10,
+  },
+  badgeText: { color: '#6EE7B7', fontSize: 10, fontWeight: '800' },
+  title: { color: '#FFF', fontSize: 22, fontWeight: '900', lineHeight: 28 },
+  subtitle: { color: '#D4D4D8', fontSize: 13, lineHeight: 19, marginTop: 8 },
+  actions: { marginTop: 14, gap: 8 },
+  primaryBtn: {
+    backgroundColor: CashPlayColors.primary,
+    borderRadius: 12,
+    paddingVertical: 13,
+    alignItems: 'center',
+  },
+  primaryBtnText: { color: '#FFF', fontSize: 13, fontWeight: '800' },
+  secondaryBtn: {
+    backgroundColor: '#18181B',
+    borderWidth: 1,
+    borderColor: '#27272A',
+    borderRadius: 12,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  secondaryBtnText: { color: '#E4E4E7', fontSize: 13, fontWeight: '700' },
+  offerCard: {
+    backgroundColor: '#121316',
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#27272A',
+    gap: 6,
+  },
+  offerTitle: { color: '#FFF', fontSize: 16, fontWeight: '900' },
+  offerHighlight: { color: '#FBBF24', fontSize: 12, fontWeight: '800', marginBottom: 4 },
+  offerBullet: { color: '#D4D4D8', fontSize: 12, lineHeight: 18 },
+  footer: {
+    marginTop: 8,
+    paddingTop: 14,
+    borderTopWidth: 1,
+    borderTopColor: '#27272A',
+    alignItems: 'center',
+    gap: 4,
+  },
+  footerText: { color: '#A1A1AA', fontSize: 11, fontWeight: '700' },
+  footerContact: { color: '#71717A', fontSize: 11 },
+});

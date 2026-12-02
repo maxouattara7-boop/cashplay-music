@@ -16,7 +16,7 @@ import { CashPlayColors } from '../theme/colors';
 interface SideDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  onNavigate: (screen: 'home' | 'library' | 'profile') => void;
+  onNavigate: (screen: 'home' | 'library' | 'profile' | 'cashplayers' | 'partenariat' | 'melomane-profile') => void;
   onLogout?: () => void;
   user?: {
     name: string;
@@ -55,6 +55,15 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
       action: () => {
         onClose();
         onNavigate('home');
+      },
+    },
+    {
+      id: 'partenariat',
+      icon: '🤝',
+      label: 'Partenariat (Artistes & Labels)',
+      action: () => {
+        onClose();
+        onNavigate('partenariat');
       },
     },
     ...(hasDedicatedSpace

@@ -326,6 +326,56 @@ export const mobileApi = {
     });
   },
 
+  async getTrackComments(trackId: string) {
+    return mobileFetch<{ comments: any[] }>(`/api/v1/tracks/${trackId}/comments`);
+  },
+
+  async postTrackComment(token: string, trackId: string, content: string) {
+    return mobileFetch<{ comment: any }>(`/api/v1/tracks/${trackId}/comments`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  async searchArtists(q: string) {
+    return mobileFetch<{ artists: any[] }>(`/api/v1/artists/search?q=${encodeURIComponent(q)}`);
+  },
+
+  async getPublicArtistProfile(artistId: string) {
+    return mobileFetch<{ artist: any }>(`/api/v1/artists/${artistId}/public`);
+  },
+
+  async updateMyArtistProfile(
+    token: string,
+    payload: {
+      bio?: string;
+      photoProUrl?: string;
+      cardPhotoUrl?: string;
+      facebookUrl?: string;
+      snapchatUrl?: string;
+      youtubeUrl?: string;
+    }
+  ) {
+    return mobileFetch<{ artist: any }>('/api/v1/artists/me/profile', {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async getMyMelomaneProfile(token: string) {
+    return mobileFetch<{ profile: any }>('/api/v1/community/profile/me', { token });
+  },
+
+  async updateMyAvatar(token: string, avatarUrl: string) {
+    return mobileFetch<{ profile: any }>('/api/v1/community/profile/me', {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ avatarUrl }),
+    });
+  },
+
   async createRelease(
     token: string,
     payload: {

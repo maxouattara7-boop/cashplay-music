@@ -23,33 +23,62 @@ interface HomeScreenProps {
   onNavigateToLibrary: () => void;
   onNavigateToProfile: () => void;
   onSelectTrack?: (track: any) => void;
+  onOpenArtist?: (artistId: string) => void;
   showSearch?: boolean;
 }
 
 interface CatalogTrackCard {
   id: string;
   title: string;
+  artistId?: string;
   artist: string;
+  genre: string;
   priceXOF: string;
   priceNumber: number;
   salesCount: number;
+  streamCount: number;
   coverUrl: string;
   audioUri: string;
   isPreOrder: boolean;
+  isExplicit: boolean;
+  featuringNames?: string | null;
+  releaseTracks?: any[];
   days?: number;
 }
+
+const HERO_IMAGES = [
+  require('../../assets/images/hero-office.jpg'),
+  require('../../assets/images/hero-jogging.jpg'),
+  require('../../assets/images/hero-meditation.jpg'),
+  require('../../assets/images/hero-party.jpg'),
+];
+
+const MOBILE_GENRES = [
+  'Tous',
+  'Afrobeats',
+  'Afro-Rap',
+  'Mandingue',
+  'Coupé-Décalé',
+  'Hip-Hop Africain',
+  'Reggae',
+  'Gospel',
+  'Traditionnel',
+];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenDrawer,
   onNavigateToLibrary,
   onNavigateToProfile,
   onSelectTrack,
+  onOpenArtist,
   showSearch = false,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'STREAMS' | 'POPULAR'>('ALL');
+  const [selectedGenre, setSelectedGenre] = useState<string>('Tous');
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [catalogTracks, setCatalogTracks] = useState<CatalogTrackCard[]>([]);
+  const [exclusives, setExclusives] = useState<CatalogTrackCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -60,31 +89,56 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     setErrorMsg('');
 
     try {
-      const { tracks } = await mobileApi.getTracks();
-      const mapped: CatalogTrackCard[] = (tracks || []).map((t: any) => {
-        const officialDate = t.release?.officialReleaseDate
-          ? new Date(t.release.officialReleaseDate)
-          : null;
-        const days = officialDate
-          ? Math.max(1, Math.ceil((officialDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
-          : 7;
-
-        return {
-          id: t.id,
-          title: t.title,
-          artist: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
-          priceXOF: `${t.priceXOF} XOF`,
-          priceNumber: Number(t.priceXOF) || 200,
-          salesCount: t.saleCount ?? 0,
-          coverUrl:
-            t.release?.coverUrl ||
-            'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
-          audioUri: t.audioPreviewUrl,
-          isPreOrder: Boolean(t.isPreOrder || t.release?.isPreOrder),
-          days,
-        };
-      });
+      const [{ tracks }, preRes] = await Promise.all([
+        mobileApi.getTracks(),
+        mobileApi.getPreOrders().catch(() => ({ releases: [] })),
+      ]);
+      const mapped: CatalogTrackCard[] = (tracks || []).map((t: any) => ({
+        id: t.id,
+        title: t.title,
+        artistId: t.artist?.id,
+        artist: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
+        genre: t.release?.genre || 'Afrobeats',
+        priceXOF: `${t.priceXOF} XOF`,
+        priceNumber: Number(t.priceXOF) || 200,
+        salesCount: t.saleCount ?? 0,
+        streamCount: t.streamCount ?? 0,
+        coverUrl:
+          t.release?.coverUrl ||
+          'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
+        audioUri: t.audioPreviewUrl,
+        isPreOrder: Boolean(t.isPreOrder || t.release?.isPreOrder),
+        isExplicit: Boolean(t.isExplicit),
+        featuringNames: t.featuringNames || null,
+        releaseTracks: t.release?.tracks || [],
+      }));
       setCatalogTracks(mapped);
+
+      const mappedExclusives: CatalogTrackCard[] = (preRes.releases || [])
+        .filter((r: any) => r.tracks && r.tracks.length > 0)
+        .map((r: any) => {
+          const lead = r.tracks[0];
+          return {
+            id: lead.id,
+            title: r.title,
+            artistId: r.artist?.id,
+            artist: r.artist?.stageName || r.label?.labelName || 'Artiste CashPlay',
+            genre: r.genre || 'Afrobeats',
+            priceXOF: `${lead.priceXOF} XOF`,
+            priceNumber: Number(lead.priceXOF) || 200,
+            salesCount: lead.saleCount ?? 0,
+            streamCount: lead.streamCount ?? 0,
+            coverUrl:
+              r.coverUrl ||
+              'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
+            audioUri: lead.audioPreviewUrl,
+            isPreOrder: true,
+            isExplicit: Boolean(lead.isExplicit),
+            featuringNames: lead.featuringNames || null,
+            releaseTracks: r.tracks || [],
+          };
+        });
+      setExclusives(mappedExclusives);
     } catch (err: any) {
       setErrorMsg(err?.message || 'Impossible de contacter le serveur CashPlay.');
     } finally {
@@ -135,14 +189,25 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const filteredTracks = [...catalogTracks]
     .filter((track) => {
+      if (
+        selectedGenre !== 'Tous' &&
+        !track.genre.toLowerCase().includes(selectedGenre.toLowerCase())
+      ) {
+        return false;
+      }
       if (searchQuery) {
         const q = searchQuery.toLowerCase();
-        return track.title.toLowerCase().includes(q) || track.artist.toLowerCase().includes(q);
+        return (
+          track.title.toLowerCase().includes(q) ||
+          track.artist.toLowerCase().includes(q) ||
+          track.genre.toLowerCase().includes(q)
+        );
       }
       return true;
     })
     .sort((a, b) => {
       if (selectedFilter === 'POPULAR') return b.salesCount - a.salesCount;
+      if (selectedFilter === 'STREAMS') return b.streamCount - a.streamCount;
       return 0;
     });
 
@@ -192,21 +257,72 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         }
       >
-        {/* 2. CARROUSEL BANNIÈRE (rotation toutes les 5 secondes) */}
+        {/* 2. CARROUSEL BANNIÈRE AVEC IMAGES (rotation toutes les 5 secondes) */}
         <View style={{ paddingHorizontal: 14, marginBottom: 14 }}>
-          <View style={[styles.bannerCard, { width: '100%', marginRight: 0 }]}>
-            <View style={styles.bannerBadgeContainer}>
-              <Text style={styles.bannerBadgeText}>{activeBanner.badge}</Text>
+          <View style={[styles.bannerCard, { width: '100%', marginRight: 0, overflow: 'hidden', padding: 0 }]}>
+            <Image
+              source={HERO_IMAGES[activeBannerIdx]}
+              style={{ position: 'absolute', width: '100%', height: '100%', opacity: 0.45 }}
+              resizeMode="cover"
+            />
+            <View style={{ padding: 18, backgroundColor: 'rgba(0,0,0,0.45)' }}>
+              <View style={styles.bannerBadgeContainer}>
+                <Text style={styles.bannerBadgeText}>{activeBanner.badge}</Text>
+              </View>
+              <Text style={styles.bannerTitle}>{activeBanner.title}</Text>
+              <Text style={styles.bannerSubtitle}>{activeBanner.subtitle}</Text>
             </View>
-            <Text style={styles.bannerTitle}>{activeBanner.title}</Text>
-            <Text style={styles.bannerSubtitle}>{activeBanner.subtitle}</Text>
           </View>
         </View>
+
+        {/* EXCLUS & NOUVEAUTÉS */}
+        {exclusives.length > 0 && (
+          <View style={{ marginBottom: 14 }}>
+            <Text style={{ color: '#FFF', fontSize: 16, fontWeight: '900', paddingHorizontal: 16, marginBottom: 8 }}>
+              ✨ Exclus &amp; nouveautés
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
+              {exclusives.map((ex) => (
+                <TouchableOpacity
+                  key={`ex-${ex.id}`}
+                  style={{ width: 150, backgroundColor: '#121316', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: '#27272A' }}
+                  onPress={() => {
+                    mobileApi.recordTrackView(ex.id);
+                    onSelectTrack?.({ ...ex, priceXOF: ex.priceNumber });
+                  }}
+                >
+                  <Image source={{ uri: ex.coverUrl }} style={{ width: '100%', height: 110, borderRadius: 10, marginBottom: 8 }} />
+                  <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{ex.title}</Text>
+                  <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{ex.artist}</Text>
+                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
+                    <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800' }}>{ex.priceXOF}</Text>
+                    <Text style={{ color: '#FFF', backgroundColor: CashPlayColors.primary, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, fontSize: 10, fontWeight: '800' }}>Acheter</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* FILTRES PAR GENRE */}
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 8, marginBottom: 10 }}>
+          {MOBILE_GENRES.map((g) => (
+            <TouchableOpacity
+              key={g}
+              onPress={() => setSelectedGenre(g)}
+              style={[styles.filterPill, selectedGenre === g && styles.filterPillActive]}
+            >
+              <Text style={[styles.filterPillText, selectedGenre === g && styles.filterPillTextActive]}>
+                {g}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
 
         {/* 3. FILTRES RAPIDES */}
         <View style={styles.filtersRow}>
           {[
-            { key: 'ALL', label: 'Toute la musique' },
+            { key: 'ALL', label: 'Toute la musique disponible' },
             { key: 'STREAMS', label: '🎧 Les plus écoutées' },
             { key: 'POPULAR', label: '🔥 Top Vente' },
           ].map((f) => (
@@ -276,23 +392,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 }
               }}
             >
-              {/* Pochette pure sans bouton Play */}
+              {/* Pochette pure sans badge J-xx */}
               <View style={styles.coverWrapper}>
                 <Image source={{ uri: item.coverUrl }} style={styles.coverImage} />
-
-                {/* Badge Prévente si applicable */}
-                {item.isPreOrder && (
-                  <View style={styles.preOrderCornerBadge}>
-                    <Text style={styles.preOrderCornerText}>J - {item.days}j</Text>
-                  </View>
-                )}
               </View>
 
-              {/* Titre et Artiste (comme '15.01 - Moms Loup') */}
+              {/* Titre et Artiste */}
               <View style={styles.trackDetails}>
                 <Text style={styles.trackMainTitle} numberOfLines={1}>
-                  {item.title} <Text style={styles.trackArtistSeparator}>- {item.artist}</Text>
+                  {item.title}{item.isExplicit ? ' [E]' : ''}
                 </Text>
+                <TouchableOpacity
+                  disabled={!item.artistId || !onOpenArtist}
+                  onPress={() => item.artistId && onOpenArtist?.(item.artistId)}
+                >
+                  <Text style={styles.trackArtistSeparator} numberOfLines={1}>
+                    {item.artist}{item.featuringNames ? ` feat. ${item.featuringNames}` : ''}
+                  </Text>
+                </TouchableOpacity>
 
                 {/* Prix en XOF et Nombre de Ventes (avec badge net et espacé) */}
                 <View style={styles.priceAndSalesRow}>
@@ -308,6 +425,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ))}
         </View>
         )}
+
+        {/* Pied de page Jodala Industry */}
+        <View style={{ marginTop: 20, paddingVertical: 16, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: '#27272A', alignItems: 'center', gap: 4 }}>
+          <Text style={{ color: '#A1A1AA', fontSize: 11, fontWeight: '700' }}>
+            © Jodala Industry 2026-2027 • Tous droits réservés
+          </Text>
+          <Text style={{ color: '#71717A', fontSize: 11 }}>
+            overlandgroupbf@gmail.com • +226 56196345
+          </Text>
+        </View>
       </ScrollView>
     </View>
   );

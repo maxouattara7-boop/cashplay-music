@@ -11,13 +11,21 @@ import {
 import { CashPlayColors } from '../theme/colors';
 import type { UserAuthData } from '../screens/AuthScreen';
 
+export type MobileTab =
+  | 'home'
+  | 'library'
+  | 'profile'
+  | 'cashplayers'
+  | 'partenariat'
+  | 'melomane-profile';
+
 interface MobileTopHeaderProps {
   user: UserAuthData;
-  activeTab: 'home' | 'library' | 'profile' | 'cashplayers';
+  activeTab: MobileTab;
   showSearch?: boolean;
   onToggleSearch?: () => void;
   onOpenDrawer: () => void;
-  onNavigate: (tab: 'home' | 'library' | 'profile' | 'cashplayers') => void;
+  onNavigate: (tab: MobileTab) => void;
   onLogout: () => void;
 }
 
@@ -124,6 +132,17 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
             >
               <Text style={styles.dropdownItemIcon}>🎵</Text>
               <Text style={styles.dropdownItemText}>Mes Sons</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.dropdownItem}
+              onPress={() => {
+                setMenuOpen(false);
+                onNavigate('melomane-profile');
+              }}
+            >
+              <Text style={styles.dropdownItemIcon}>⚡</Text>
+              <Text style={styles.dropdownItemText}>Mon Profil / Boosts</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
