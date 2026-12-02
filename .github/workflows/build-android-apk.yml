@@ -12,8 +12,17 @@ on:
         required: true
         default: 'https://cashplay-api.onrender.com'
   push:
+    branches:
+      - main
+    paths:
+      - 'packages/mobile/**'
+      - '.github/workflows/build-android-apk.yml'
     tags:
       - 'v*'
+
+concurrency:
+  group: build-android-apk
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -79,11 +88,12 @@ jobs:
       - name: Publish APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.tag || github.ref_name || 'v1.0.0' }}
-          name: CashPlay Music Android (${{ github.event.inputs.tag || github.ref_name || 'v1.0.0' }})
+          tag_name: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.0' }}
+          name: CashPlay Music Android (${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || 'v1.0.0' }})
           body: |
             Application Android officielle **CashPlay Music**.
             URL permanente de téléchargement direct :
             `https://github.com/${{ github.repository }}/releases/latest/download/cashplay-music.apk`
           files: cashplay-music.apk
+          overwrite_files: true
           make_latest: true
