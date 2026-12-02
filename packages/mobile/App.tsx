@@ -13,6 +13,7 @@ import { CashPlayColors } from './src/theme/colors';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LibraryScreen } from './src/screens/LibraryScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
+import { CashPlayersScreen } from './src/screens/CashPlayersScreen';
 import { TrackDetailScreen, TrackDetailData } from './src/screens/TrackDetailScreen';
 import { MiniPlayer } from './src/components/MiniPlayer';
 import { SideDrawer } from './src/components/SideDrawer';
@@ -25,8 +26,8 @@ export default function App() {
   const [isSplashFinished, setIsSplashFinished] = useState(false);
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAuthData | null>(null);
-  const [activeTab, setActiveTab] = useState<'home' | 'library' | 'profile'>('home');
-  const [tabHistory, setTabHistory] = useState<Array<'home' | 'library' | 'profile'>>([]);
+  const [activeTab, setActiveTab] = useState<'home' | 'library' | 'profile' | 'cashplayers'>('home');
+  const [tabHistory, setTabHistory] = useState<Array<'home' | 'library' | 'profile' | 'cashplayers'>>([]);
   const [showHomeSearch, setShowHomeSearch] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<TrackDetailData | null>(null);
@@ -34,7 +35,7 @@ export default function App() {
   const lastBackPressRef = useRef<number>(0);
 
   const navigateToTab = useCallback(
-    (nextTab: 'home' | 'library' | 'profile') => {
+    (nextTab: 'home' | 'library' | 'profile' | 'cashplayers') => {
       if (nextTab === activeTab) return;
       setTabHistory((prev) => [...prev, activeTab]);
       setActiveTab(nextTab);
@@ -218,6 +219,7 @@ export default function App() {
               />
             )}
             {activeTab === 'library' && <LibraryScreen authToken={currentUser.token} />}
+            {activeTab === 'cashplayers' && <CashPlayersScreen user={currentUser} />}
             {activeTab === 'profile' && (
               <ProfileScreen
                 onNavigateToLibrary={() => navigateToTab('library')}

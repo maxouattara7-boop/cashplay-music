@@ -351,12 +351,12 @@ export default function HomePage() {
             © Jodala Industry 2026-2027 • Tous droits réservés
           </span>
           <div className="flex flex-wrap items-center gap-4">
-            <a href="mailto:contact@cashplay.africa" className="hover:text-white transition">
-              contact@cashplay.africa
+            <a href="mailto:overlandgroupbf@gmail.com" className="hover:text-white transition">
+              overlandgroupbf@gmail.com
             </a>
             <span>•</span>
-            <a href="tel:+22670000000" className="hover:text-white transition">
-              +226 70 00 00 00
+            <a href="tel:+22656196345" className="hover:text-white transition">
+              +226 56196345
             </a>
           </div>
         </div>

@@ -42,6 +42,11 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [hasPrompted30Sec, setHasPrompted30Sec] = useState(false);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const currentTrackRef = useRef<AudioTrack | null>(null);
+
+  useEffect(() => {
+    currentTrackRef.current = currentTrack;
+  }, [currentTrack]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -50,6 +55,15 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       audioRef.current.ontimeupdate = () => {
         if (audioRef.current) {
+          const active = currentTrackRef.current;
+          if (active?.isPreview && !active?.isPurchased && audioRef.current.currentTime >= 30) {
+            audioRef.current.pause();
+            audioRef.current.currentTime = 0;
+            setIsPlaying(false);
+            setProgress(0);
+            setShow30SecConversionModal(true);
+            return;
+          }
           setProgress(audioRef.current.currentTime);
           setDuration(audioRef.current.duration || 0);
         }

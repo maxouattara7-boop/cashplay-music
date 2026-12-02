@@ -88,7 +88,7 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
       icon: '💬',
       label: 'Support & Assistance WhatsApp',
       action: () => {
-        Linking.openURL('https://wa.me/22670000000?text=Bonjour%20CashPlay%20Music');
+        Linking.openURL('https://wa.me/22656196345?text=Bonjour%20CashPlay%20Music');
         onClose();
       },
     },

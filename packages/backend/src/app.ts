@@ -9,6 +9,8 @@ import { payoutRouter } from './modules/payouts/payout.controller';
 import { affiliationRouter } from './modules/affiliations/affiliation.controller';
 import { adminRouter } from './modules/admin/admin.controller';
 import { labelRouter } from './modules/labels/label.controller';
+import { communityRouter } from './modules/community/community.controller';
+import { uploadRouter } from './modules/uploads/upload.controller';
 
 export const createApp = (): Express => {
   const app = express();
@@ -39,6 +41,8 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/affiliations`, affiliationRouter);
   app.use(`${appConfig.apiPrefix}/admin`, adminRouter);
   app.use(`${appConfig.apiPrefix}/labels`, labelRouter);
+  app.use(`${appConfig.apiPrefix}/community`, communityRouter);
+  app.use(`${appConfig.apiPrefix}/uploads`, uploadRouter);
 
   return app;
 };

@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Music, Sparkles, User, LogOut, ShieldAlert, Download } from 'lucide-react';
+import { Search, Music, Sparkles, User, LogOut, ShieldAlert, Download, Zap, MessageCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getAndroidApkDownloadUrl } from '../../lib/api';
 
@@ -141,7 +141,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </button>
 
                 {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-48 rounded-xl border border-white/10 bg-zinc-950 p-1.5 shadow-2xl z-50">
+                  <div className="absolute right-0 mt-2 w-52 rounded-xl border border-white/10 bg-zinc-950 p-1.5 shadow-2xl z-50">
                     <Link
                       href="/my-library"
                       onClick={() => setMenuOpen(false)}
@@ -150,6 +150,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <Music className="h-4 w-4 text-[#008A3B]" />
                       <span>Mes Sons</span>
                     </Link>
+                    <Link
+                      href="/profile"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                    >
+                      <Zap className="h-4 w-4 text-yellow-400" />
+                      <span>Mon Profil / Boosts</span>
+                    </Link>
+                    <Link
+                      href="/cashplayers"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                    >
+                      <MessageCircle className="h-4 w-4 text-[#00D05B]" />
+                      <span>Les CashPlayers</span>
+                    </Link>
+                    <div className="my-1 border-t border-white/10" />
                     <button
                       type="button"
                       onClick={() => {

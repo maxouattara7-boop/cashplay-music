@@ -13,11 +13,11 @@ import type { UserAuthData } from '../screens/AuthScreen';
 
 interface MobileTopHeaderProps {
   user: UserAuthData;
-  activeTab: 'home' | 'library' | 'profile';
+  activeTab: 'home' | 'library' | 'profile' | 'cashplayers';
   showSearch?: boolean;
   onToggleSearch?: () => void;
   onOpenDrawer: () => void;
-  onNavigate: (tab: 'home' | 'library' | 'profile') => void;
+  onNavigate: (tab: 'home' | 'library' | 'profile' | 'cashplayers') => void;
   onLogout: () => void;
 }
 
@@ -124,6 +124,17 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
             >
               <Text style={styles.dropdownItemIcon}>🎵</Text>
               <Text style={styles.dropdownItemText}>Mes Sons</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.dropdownItem}
+              onPress={() => {
+                setMenuOpen(false);
+                onNavigate('cashplayers');
+              }}
+            >
+              <Text style={styles.dropdownItemIcon}>💬</Text>
+              <Text style={styles.dropdownItemText}>Les CashPlayers</Text>
             </TouchableOpacity>
 
             <View style={styles.divider} />

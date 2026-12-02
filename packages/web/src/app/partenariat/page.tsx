@@ -52,7 +52,7 @@ export default function PartenariatPage() {
               Devenir Artiste ou Label partenaire
             </button>
             <a
-              href="https://wa.me/22670000000?text=Bonjour%20CashPlay%20Music%20-%20Demande%20de%20partenariat"
+              href="https://wa.me/22656196345?text=Bonjour%20CashPlay%20Music%20-%20Demande%20de%20partenariat"
               target="_blank"
               rel="noreferrer"
               className="rounded-full bg-white/10 border border-white/15 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition"

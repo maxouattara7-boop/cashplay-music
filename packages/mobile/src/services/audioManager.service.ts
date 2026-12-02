@@ -36,6 +36,11 @@ export class MobileAudioManager {
   }
 
   seek(seconds: number) {
+    if (this.currentTrack?.isPreview && seconds >= 30) {
+      this.positionSeconds = 30;
+      this.playing = false;
+      return;
+    }
     this.positionSeconds = Math.max(0, seconds);
   }
 

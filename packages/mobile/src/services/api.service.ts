@@ -314,6 +314,18 @@ export const mobileApi = {
     return mobileFetch(`/api/v1/tracks/${trackId}/view`, { method: 'POST' }).catch(() => null);
   },
 
+  async getCommunityPosts() {
+    return mobileFetch<{ posts: any[] }>('/api/v1/community/posts');
+  },
+
+  async createCommunityPost(token: string, content: string, imageUrl?: string) {
+    return mobileFetch<{ post: any }>('/api/v1/community/posts', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ content, imageUrl }),
+    });
+  },
+
   async createRelease(
     token: string,
     payload: {

@@ -71,6 +71,7 @@ model User {
   orders          Order[]
   purchasedTracks PurchasedTrack[]
   comments        TrackComment[]
+  communityPosts  CommunityPost[]
   affiliations    Affiliation[]    @relation("Referrer")
   referredBy      Affiliation?     @relation("ReferredUser")
 
@@ -295,4 +296,15 @@ model TrackComment {
   createdAt DateTime @default(now())
 
   @@index([trackId, createdAt])
+}
+
+model CommunityPost {
+  id        String   @id @default(uuid())
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  imageUrl  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

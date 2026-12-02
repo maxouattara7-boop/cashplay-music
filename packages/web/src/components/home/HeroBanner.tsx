@@ -12,23 +12,19 @@ interface HeroBannerProps {
 const HERO_SLIDES = [
   {
     label: 'Au bureau',
-    image:
-      'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1400&auto=format&fit=crop&q=80',
+    image: '/images/hero-office.jpg',
   },
   {
     label: 'Au sport',
-    image:
-      'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=1400&auto=format&fit=crop&q=80',
+    image: '/images/hero-jogging.jpg',
   },
   {
     label: 'En détente',
-    image:
-      'https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=1400&auto=format&fit=crop&q=80',
+    image: '/images/hero-meditation.jpg',
   },
   {
     label: 'En soirée',
-    image:
-      'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=1400&auto=format&fit=crop&q=80',
+    image: '/images/hero-party.jpg',
   },
 ];
 

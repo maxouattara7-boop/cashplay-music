@@ -35,6 +35,12 @@ services:
         generateValue: true
       - key: GOOGLE_CLIENT_IDS
         sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
 
   # Service 2 : Application Web Next.js CashPlay Music
   - type: web
