@@ -22,6 +22,7 @@ import {
   Search,
   History,
   CreditCard,
+  Trash2,
 } from 'lucide-react';
 
 type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'audit';
@@ -34,7 +35,7 @@ export default function AdminDashboardPage() {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [releaseFilter, setReleaseFilter] = useState<'ALL' | 'PENDING_REVIEW' | 'APPROVED' | 'REJECTED'>('ALL');
+  const [releaseFilter, setReleaseFilter] = useState<'ALL' | 'PENDING_REVIEW' | 'APPROVED' | 'SUSPENDED' | 'REJECTED'>('ALL');
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'AUDITOR' | 'ARTIST' | 'LABEL' | 'ADMIN'>('ALL');
 
@@ -114,6 +115,25 @@ export default function AdminDashboardPage() {
         method: 'PATCH',
         token: user.token,
         body: JSON.stringify({ dspStatus }),
+      });
+      await loadAdminData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
+  const handleDeleteRelease = async (releaseId: string, title: string) => {
+    if (!user?.token) return;
+    if (
+      typeof window !== 'undefined' &&
+      !window.confirm(`Supprimer définitivement « ${title} » et toutes ses pistes ?`)
+    ) {
+      return;
+    }
+    try {
+      await apiFetch(`/api/v1/admin/releases/${releaseId}`, {
+        method: 'DELETE',
+        token: user.token,
       });
       await loadAdminData();
     } catch (err: any) {
@@ -367,6 +387,7 @@ export default function AdminDashboardPage() {
                   { key: 'ALL', label: 'Toutes' },
                   { key: 'PENDING_REVIEW', label: 'En attente' },
                   { key: 'APPROVED', label: 'Approuvées' },
+                  { key: 'SUSPENDED', label: 'Suspendues' },
                   { key: 'REJECTED', label: 'Rejetées' },
                 ].map((f) => (
                   <button
@@ -488,6 +509,13 @@ export default function AdminDashboardPage() {
                                   <span>Rejeter</span>
                                 </button>
                               )}
+                              <button
+                                onClick={() => handleDeleteRelease(rel.id, rel.title)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-red-600/25 border border-red-500/40 text-red-300 px-2.5 py-1.5 text-[11px] font-bold hover:bg-red-600/40"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                                <span>Supprimer</span>
+                              </button>
                             </div>
                           </td>
                         </tr>

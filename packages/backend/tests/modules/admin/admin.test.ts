@@ -95,4 +95,21 @@ describe('Module Back-Office Administrateur', () => {
     expect(response.status).toBe(200);
     expect(response.body.release.status).toBe(ReleaseStatus.APPROVED);
   });
+
+  it('doit permettre à l administrateur de supprimer définitivement une œuvre', async () => {
+    vi.spyOn(prisma.release, 'findUnique').mockResolvedValue({
+      id: 'rel-del-1',
+      title: 'Titre à Supprimer',
+    } as any);
+    vi.spyOn(prisma.release, 'delete').mockResolvedValue({ id: 'rel-del-1' } as any);
+    vi.spyOn(prisma.adminAuditLog, 'create').mockResolvedValue({} as any);
+
+    const response = await request(app)
+      .delete('/api/v1/admin/releases/rel-del-1')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.deleted).toBe(true);
+    expect(response.body.id).toBe('rel-del-1');
+  });
 });

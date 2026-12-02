@@ -52,6 +52,15 @@ adminRouter.patch('/releases/:id/moderate', async (req: AuthRequest, res: Respon
   }
 });
 
+adminRouter.delete('/releases/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await adminService.deleteRelease(req.user!.userId, req.params.id as string);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 adminRouter.patch('/releases/:id/dsp', async (req: AuthRequest, res: Response) => {
   try {
     const updated = await adminService.updateReleaseDspStatus(

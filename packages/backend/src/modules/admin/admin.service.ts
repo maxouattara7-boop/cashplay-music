@@ -119,6 +119,22 @@ export class AdminService {
   }
 
   /**
+   * Suppression définitive d'une œuvre (Single, EP ou Album) et de ses pistes
+   */
+  async deleteRelease(adminId: string, releaseId: string) {
+    const release = await prisma.release.findUnique({ where: { id: releaseId } });
+    if (!release) {
+      throw new Error('Sortie introuvable');
+    }
+
+    await prisma.release.delete({ where: { id: releaseId } });
+
+    await this.logAudit(adminId, 'RELEASE_DELETED', 'RELEASE', releaseId, release.title);
+
+    return { deleted: true, id: releaseId, title: release.title };
+  }
+
+  /**
    * Suivi et mise à jour de la livraison vers les +150 DSPs (Spotify, Apple Music, Boomplay...)
    */
   async updateReleaseDspStatus(
