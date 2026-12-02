@@ -1,0 +1,157 @@
+'use client';
+
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { Navbar } from '../../components/navigation/Navbar';
+import { AuthModal } from '../../components/auth/AuthModal';
+import { useAuth } from '../../context/AuthContext';
+import {
+  ArrowLeft,
+  Music,
+  Building2,
+  ShieldCheck,
+  TrendingUp,
+  Smartphone,
+  CheckCircle,
+} from 'lucide-react';
+
+export default function PartenariatPage() {
+  const { user } = useAuth();
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen bg-[#0c0d0e] text-white pb-24">
+      <Navbar user={user} onOpenAuth={() => setAuthModalOpen(true)} />
+
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white mb-6"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Retour au catalogue</span>
+        </Link>
+
+        {/* En-tête Partenariat */}
+        <section className="rounded-3xl border border-[#008A3B]/30 bg-gradient-to-br from-[#006B2E]/35 via-zinc-900 to-black p-8 sm:p-12 shadow-2xl">
+          <span className="inline-flex items-center rounded-full border border-[#008A3B]/40 bg-[#008A3B]/15 px-3.5 py-1 text-xs font-bold text-[#00D05B] mb-4">
+            Partenaires • Artistes & Labels
+          </span>
+          <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
+            Monétisez votre musique directement avec <span className="text-[#008A3B]">CashPlay Music</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm sm:text-base text-gray-300 leading-relaxed">
+            La plateforme conçue pour l’industrie musicale africaine : vendez vos Singles, EPs et Albums en direct par Mobile Money (Orange Money, Moov Money, Wave) et cartes bancaires, avec des statistiques en temps réel et une protection hors-ligne chiffrée.
+          </p>
+
+          <div className="mt-8 flex flex-wrap gap-4">
+            <button
+              onClick={() => setAuthModalOpen(true)}
+              className="rounded-full bg-[#008A3B] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
+            >
+              Devenir Artiste ou Label partenaire
+            </button>
+            <a
+              href="https://wa.me/22670000000?text=Bonjour%20CashPlay%20Music%20-%20Demande%20de%20partenariat"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-full bg-white/10 border border-white/15 px-6 py-3 text-sm font-semibold text-white hover:bg-white/20 transition"
+            >
+              Contacter l’équipe Partenariat
+            </a>
+          </div>
+        </section>
+
+        {/* Offres Artistes vs Labels */}
+        <section className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="rounded-2xl border border-amber-500/30 bg-zinc-900/80 p-7">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
+                <Music className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-black text-white">Offre Artiste Indépendant</h2>
+                <p className="text-xs text-amber-300 font-semibold">80% des ventes reversés à l’artiste</p>
+              </div>
+            </div>
+            <ul className="space-y-3 text-xs text-gray-300">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Mise en ligne directe de vos Singles, EPs et Albums avec pochette.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Suivi détaillé des vues, écoutes et paiements reçus sur chaque titre.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Badge « Artiste vérifié » après validation de votre carte d’artiste (BBDA/BURIDA).</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Retrait Mobile Money dès 500 FCFA sur votre numéro.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="rounded-2xl border border-[#008A3B]/40 bg-zinc-900/80 p-7">
+            <div className="flex items-center gap-3 mb-4">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#008A3B]/20 text-[#00D05B]">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h2 className="text-xl font-black text-white">Offre Label & Maison de Production</h2>
+                <p className="text-xs text-[#00D05B] font-semibold">Licence annuelle 15 000 FCFA / an</p>
+              </div>
+            </div>
+            <ul className="space-y-3 text-xs text-gray-300">
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Gestion centralisée de tout votre Catalogue d’artistes et de leurs parts contractuelles.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Publication multi-pistes d’Albums/EPs avec attribution par artiste et featurings.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Tableau de bord consolidé (vues, ventes, écoutes, revenus et retraits).</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
+                <span>Protection anti-piratage grâce au coffre-fort chiffré `.cpm` sur Android.</span>
+              </li>
+            </ul>
+          </div>
+        </section>
+
+        {/* Piliers de confiance */}
+        <section className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
+            <Smartphone className="h-6 w-6 text-[#008A3B] mb-2" />
+            <h3 className="text-sm font-bold text-white">Paiements locaux & internationaux</h3>
+            <p className="mt-1 text-xs text-gray-400">
+              Orange Money, Moov Money, Wave et cartes bancaires intégrés sans friction.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
+            <TrendingUp className="h-6 w-6 text-amber-400 mb-2" />
+            <h3 className="text-sm font-bold text-white">Analytique en temps réel</h3>
+            <p className="mt-1 text-xs text-gray-400">
+              Mesurez précisément les vues visiteurs, les écoutes et les ventes de chaque projet.
+            </p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
+            <ShieldCheck className="h-6 w-6 text-blue-400 mb-2" />
+            <h3 className="text-sm font-bold text-white">Contrôle & Sécurité</h3>
+            <p className="mt-1 text-xs text-gray-400">
+              Vérification d’identité artistique (BBDA/BURIDA) et lecture hors-ligne chiffrée.
+            </p>
+          </div>
+        </section>
+      </main>
+
+      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} defaultTab="register" />
+    </div>
+  );
+}

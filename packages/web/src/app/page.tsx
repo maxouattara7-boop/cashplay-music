@@ -15,7 +15,19 @@ import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
 import { Flame, Loader2, RefreshCw } from 'lucide-react';
 
-const genresList = ['Tous', 'Afrobeats', 'Afro-Rap', 'Mandingue', 'Reggae', 'Gospel', 'Traditionnel'];
+const genresList = [
+  'Tous',
+  'Afrobeats',
+  'Afro-Rap',
+  'Mandingue',
+  'Coupé-Décalé',
+  'Hip-Hop Africain',
+  'Reggae',
+  'Gospel',
+  'Traditionnel',
+  'Zouglou',
+  'Amapiano',
+];
 
 function formatPreOrderDays(officialReleaseDate?: string | null): { days: number; formatted: string } {
   if (!officialReleaseDate) {
@@ -60,12 +72,19 @@ export default function HomePage() {
       const mappedCatalog: CatalogTrackItem[] = (tracksRes.tracks || []).map((t) => ({
         id: t.id,
         title: t.title,
+        artistId: t.artist?.id,
         artistName: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
+        isVerifiedArtist: Boolean(t.artist?.isVerifiedArtist),
         coverUrl: t.release?.coverUrl || '/cashplay-logo.jpg',
         genre: t.release?.genre || 'Afrobeats',
         priceXOF: t.priceXOF,
         previewUrl: t.audioPreviewUrl,
         streamCount: t.streamCount ?? 0,
+        saleCount: t.saleCount ?? 0,
+        viewCount: t.viewCount ?? 0,
+        isExplicit: Boolean(t.isExplicit),
+        featuringNames: t.featuringNames || null,
+        releaseTracks: t.release?.tracks || [],
       }));
 
       const mappedPreOrders: PreOrderItem[] = (releasesRes.releases || [])
@@ -118,6 +137,14 @@ export default function HomePage() {
     loadUserPurchases();
   }, [loadUserPurchases]);
 
+  const recordTrackView = useCallback(
+    (trackId: string) => {
+      if (purchasedTrackIds.includes(trackId)) return;
+      apiFetch(`/api/v1/tracks/${trackId}/view`, { method: 'POST', token: null }).catch(() => null);
+    },
+    [purchasedTrackIds]
+  );
+
   const filteredCatalog = catalog.filter((t) => {
     const matchesGenre =
       selectedGenre === 'Tous' || t.genre.toLowerCase().includes(selectedGenre.toLowerCase());
@@ -129,6 +156,14 @@ export default function HomePage() {
       t.genre.toLowerCase().includes(q);
     return matchesGenre && matchesSearch;
   });
+
+  const mostStreamed = [...catalog]
+    .sort((a, b) => (b.streamCount || 0) - (a.streamCount || 0))
+    .slice(0, 4);
+
+  const topSelling = [...catalog]
+    .sort((a, b) => (b.saleCount || 0) - (a.saleCount || 0))
+    .slice(0, 4);
 
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-32">
@@ -150,10 +185,11 @@ export default function HomePage() {
           onDistributeClick={() => setAuthModalOpen(true)}
         />
 
-        {/* Section Préventes J-14 à J-7 */}
+        {/* Section Exclus & nouveautés */}
         <div id="preorders-section">
           <PreOrderSection
             items={preOrders}
+            onTrackPreview={(id) => recordTrackView(id)}
             onPreOrderClick={(item) =>
               setPurchaseTarget({
                 id: item.id,
@@ -161,23 +197,24 @@ export default function HomePage() {
                 artistName: item.artistName,
                 coverUrl: item.coverUrl,
                 priceXOF: item.priceXOF,
-                isPreOrder: true,
                 targetType: 'TRACK',
               })
             }
           />
         </div>
 
-        {/* Catalogue & Nouveautés */}
+        {/* Toute la musique disponible */}
         <section id="catalog-section" className="mt-14">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
             <div>
               <div className="flex items-center gap-2">
                 <Flame className="h-5 w-5 text-[#008A3B]" />
-                <h2 className="text-xl sm:text-2xl font-black text-white">Nouveautés & Top Ventes</h2>
+                <h2 className="text-xl sm:text-2xl font-black text-white">
+                  Toute la musique disponible
+                </h2>
               </div>
               <p className="text-xs text-gray-400 mt-1">
-                Écoutez les extraits de 30 secondes et achetez par Mobile Money pour soutenir les artistes
+                Écoutez des extraits de 30 secondes maximum et achetez vos titres favoris
               </p>
             </div>
 
@@ -225,7 +262,11 @@ export default function HomePage() {
                 <TrackCard
                   key={track.id}
                   track={track}
-                  onOpenDetail={(t) => setSelectedTrackForDetail(t)}
+                  onPreviewPlay={(t) => recordTrackView(t.id)}
+                  onOpenDetail={(t) => {
+                    recordTrackView(t.id);
+                    setSelectedTrackForDetail(t);
+                  }}
                   onBuyClick={(t) =>
                     setPurchaseTarget({
                       id: t.id,
@@ -241,7 +282,85 @@ export default function HomePage() {
             </div>
           )}
         </section>
+
+        {/* Les plus écoutées */}
+        {mostStreamed.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">Les plus écoutées</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+              {mostStreamed.map((track) => (
+                <TrackCard
+                  key={`stream-${track.id}`}
+                  track={track}
+                  onPreviewPlay={(t) => recordTrackView(t.id)}
+                  onOpenDetail={(t) => {
+                    recordTrackView(t.id);
+                    setSelectedTrackForDetail(t);
+                  }}
+                  onBuyClick={(t) =>
+                    setPurchaseTarget({
+                      id: t.id,
+                      title: t.title,
+                      artistName: t.artistName,
+                      coverUrl: t.coverUrl,
+                      priceXOF: t.priceXOF,
+                      targetType: 'TRACK',
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* Top Vente */}
+        {topSelling.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">Top Vente</h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
+              {topSelling.map((track) => (
+                <TrackCard
+                  key={`top-${track.id}`}
+                  track={track}
+                  onPreviewPlay={(t) => recordTrackView(t.id)}
+                  onOpenDetail={(t) => {
+                    recordTrackView(t.id);
+                    setSelectedTrackForDetail(t);
+                  }}
+                  onBuyClick={(t) =>
+                    setPurchaseTarget({
+                      id: t.id,
+                      title: t.title,
+                      artistName: t.artistName,
+                      coverUrl: t.coverUrl,
+                      priceXOF: t.priceXOF,
+                      targetType: 'TRACK',
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        )}
       </main>
+
+      {/* Pied de page horizontal Jodala Industry */}
+      <footer className="mt-16 border-t border-white/10 bg-black/50 py-6">
+        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-gray-400">
+          <span className="font-semibold text-gray-300">
+            © Jodala Industry 2026-2027 • Tous droits réservés
+          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <a href="mailto:contact@cashplay.africa" className="hover:text-white transition">
+              contact@cashplay.africa
+            </a>
+            <span>•</span>
+            <a href="tel:+22670000000" className="hover:text-white transition">
+              +226 70 00 00 00
+            </a>
+          </div>
+        </div>
+      </footer>
 
       {/* Lecteur Audio Persistant en bas d'écran */}
       <AudioPlayer
@@ -279,10 +398,11 @@ export default function HomePage() {
         onBuy={(t, isVip) => {
           setPurchaseTarget({
             id: t.id,
-            title: isVip ? `${t.title} (Pack VIP 👑)` : t.title,
+            title: isVip ? `${t.title} (Fan VIP)` : t.title,
             artistName: t.artistName,
             coverUrl: t.coverUrl,
-            priceXOF: isVip ? Math.round(t.priceXOF * 2.5) : t.priceXOF,
+            priceXOF: t.priceXOF,
+            isVipFlexible: isVip,
             targetType: 'TRACK',
           });
         }}
@@ -292,6 +412,7 @@ export default function HomePage() {
       <PurchaseModal
         target={purchaseTarget}
         onClose={() => setPurchaseTarget(null)}
+        onRequireAuth={() => setAuthModalOpen(true)}
         onSuccess={(t) => {
           setPurchasedTrackIds((prev) => (prev.includes(t.id) ? prev : [...prev, t.id]));
           loadUserPurchases();

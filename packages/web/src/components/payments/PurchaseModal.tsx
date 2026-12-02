@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { X, CheckCircle, CreditCard, ShieldCheck, ArrowRight, Loader2 } from 'lucide-react';
+import { X, CheckCircle, CreditCard, ArrowRight, Loader2, Crown } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getApiBaseUrl } from '../../lib/api';
 
@@ -13,6 +13,7 @@ export interface PurchaseTarget {
   coverUrl: string;
   priceXOF: number;
   isPreOrder?: boolean;
+  isVipFlexible?: boolean;
   targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION';
 }
 
@@ -20,31 +21,68 @@ interface PurchaseModalProps {
   target: PurchaseTarget | null;
   onClose: () => void;
   onSuccess: (target: PurchaseTarget) => void;
+  onRequireAuth?: () => void;
 }
 
-export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, onSuccess }) => {
+export const PurchaseModal: React.FC<PurchaseModalProps> = ({
+  target,
+  onClose,
+  onSuccess,
+  onRequireAuth,
+}) => {
   const { user } = useAuth();
-  const [paymentMethod, setPaymentMethod] = useState<'ORANGE_MONEY' | 'MOOV_MONEY' | 'WAVE' | 'CARD'>('ORANGE_MONEY');
+  const [paymentMethod, setPaymentMethod] = useState<'ORANGE_MONEY' | 'MOOV_MONEY' | 'WAVE' | 'CARD'>(
+    'ORANGE_MONEY'
+  );
   const [phoneNumber, setPhoneNumber] = useState(user?.phone || '');
+  const [vipAmount, setVipAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (target) {
+      setVipAmount(String(target.isVipFlexible ? target.priceXOF * 2 : target.priceXOF));
+      setError(null);
+      setSuccess(false);
+    }
+  }, [target]);
+
+  useEffect(() => {
+    if (user?.phone && !phoneNumber) {
+      setPhoneNumber(user.phone);
+    }
+    if (user?.token && error?.includes('connecter')) {
+      setError(null);
+    }
+  }, [user?.phone, user?.token, phoneNumber, error]);
+
   if (!target) return null;
+
+  const finalAmount = target.isVipFlexible
+    ? Math.max(target.priceXOF, Number(vipAmount) || target.priceXOF)
+    : target.priceXOF;
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
     setError(null);
 
+    const token = user?.token || localStorage.getItem('cashplay_token');
+    if (!token) {
+      setError('Veuillez vous connecter pour finaliser votre achat.');
+      onRequireAuth?.();
+      return;
+    }
+
+    if (target.isVipFlexible && (Number(vipAmount) || 0) < target.priceXOF) {
+      setError(`Le montant Fan VIP doit être au moins égal à ${target.priceXOF} F CFA.`);
+      return;
+    }
+
+    setLoading(true);
     const apiUrl = getApiBaseUrl();
 
     try {
-      const token = user?.token || localStorage.getItem('cashplay_token');
-      if (!token) {
-        throw new Error('Veuillez vous connecter pour effectuer un achat');
-      }
-
       const payload: Record<string, any> = {
         paymentMethod,
         customerPhone: phoneNumber,
@@ -55,6 +93,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
         payload.isLabelSubscription = true;
       } else {
         payload.trackId = target.id;
+        if (target.isVipFlexible) {
+          payload.customAmountXOF = finalAmount;
+        }
       }
 
       const res = await fetch(`${apiUrl}/api/v1/payments/initiate`, {
@@ -67,9 +108,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur lors de l initiation du paiement');
+      if (!res.ok) throw new Error(data.error || "Erreur lors de l'initiation du paiement");
 
-      // Simulation de validation webhook SasPay en mode test / démo
+      // Validation webhook SasPay en mode démo
       await fetch(`${apiUrl}/api/v1/payments/webhook`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -84,7 +125,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
       setTimeout(() => {
         onSuccess(target);
         onClose();
-      }, 1800);
+      }, 1600);
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -109,15 +150,14 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
             </div>
             <h3 className="text-xl font-extrabold text-white">Paiement Réussi !</h3>
             <p className="mt-2 text-xs text-gray-300 max-w-xs">
-              {target.isPreOrder
-                ? `Votre précommande pour « ${target.title} » est enregistrée ! Le son sera débloqué le jour de la sortie.`
-                : `Le morceau « ${target.title} » a été ajouté à votre bibliothèque « Mes Sons » pour une écoute illimitée.`}
+              Le morceau « {target.title} » a été ajouté à votre bibliothèque « Mes Sons » pour une écoute illimitée.
             </p>
           </div>
         ) : (
           <div>
-            <h3 className="text-lg font-black text-white">
-              {target.isPreOrder ? 'Précommander le Titre' : 'Acheter le Morceau'}
+            <h3 className="text-lg font-black text-white flex items-center gap-2">
+              {target.isVipFlexible && <Crown className="h-5 w-5 text-amber-400" />}
+              <span>{target.isVipFlexible ? 'Achat Fan VIP' : 'Acheter le Morceau'}</span>
             </h3>
             <p className="text-xs text-gray-400 mt-0.5">Paiement sécurisé via passerelle SasPay</p>
 
@@ -131,7 +171,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
                 <p className="truncate text-xs text-gray-400">{target.artistName}</p>
               </div>
               <div className="text-right">
-                <span className="text-sm font-black text-[#008A3B]">{target.priceXOF} F CFA</span>
+                <span className="text-sm font-black text-[#008A3B]">{finalAmount} F CFA</span>
               </div>
             </div>
 
@@ -141,18 +181,33 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
               </div>
             )}
 
-            {/* Choix Méthode de Paiement Mobile Money */}
             <form onSubmit={handlePay} className="mt-5 space-y-4">
+              {target.isVipFlexible && (
+                <div>
+                  <label className="text-xs font-semibold text-amber-300 block mb-1">
+                    Choisissez votre montant de soutien (min. {target.priceXOF} F CFA)
+                  </label>
+                  <input
+                    type="number"
+                    min={target.priceXOF}
+                    required
+                    value={vipAmount}
+                    onChange={(e) => setVipAmount(e.target.value)}
+                    className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-sm font-bold text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                  />
+                </div>
+              )}
+
               <div>
                 <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
                   Moyen de paiement :
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {[
-                    { id: 'ORANGE_MONEY', name: 'Orange Money', color: 'border-orange-500/50' },
-                    { id: 'MOOV_MONEY', name: 'Moov Money', color: 'border-blue-500/50' },
-                    { id: 'WAVE', name: 'Wave', color: 'border-cyan-400/50' },
-                    { id: 'CARD', name: 'Carte Bancaire', color: 'border-white/20' },
+                    { id: 'ORANGE_MONEY', name: 'Orange Money' },
+                    { id: 'MOOV_MONEY', name: 'Moov Money' },
+                    { id: 'WAVE', name: 'Wave' },
+                    { id: 'CARD', name: 'Carte Bancaire' },
                   ].map((method) => (
                     <button
                       key={method.id}
@@ -190,11 +245,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
                 </div>
               )}
 
-              <div className="flex items-center gap-2 text-[11px] text-gray-400 pt-1">
-                <ShieldCheck className="h-4 w-4 text-[#008A3B]" />
-                <span>80% du montant est directement reversé à l'artiste.</span>
-              </div>
-
               <button
                 type="submit"
                 disabled={loading}
@@ -207,7 +257,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({ target, onClose, o
                   </>
                 ) : (
                   <>
-                    <span>Confirmer et Payer {target.priceXOF} F CFA</span>
+                    <span>Confirmer et Payer {finalAmount} F CFA</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}

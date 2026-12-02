@@ -80,15 +80,13 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         {/* Liens & Navigation */}
         <nav className="flex items-center gap-3 sm:gap-4">
-          {(!user || user.role === 'AUDITOR') && (
-            <Link
-              href="/#preorders-section"
-              className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
-              <span>Préventes J-14</span>
-            </Link>
-          )}
+          <Link
+            href="/partenariat"
+            className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
+            <span>Partenariat</span>
+          </Link>
 
           <a
             href={getAndroidApkDownloadUrl()}

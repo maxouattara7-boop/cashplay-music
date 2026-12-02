@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { prisma } from '../../database/prisma.service';
 import { adminService } from './admin.service';
 import { distributionExportService } from './distribution-export.service';
 import { releaseService } from '../releases/release.service';
@@ -125,6 +126,25 @@ adminRouter.patch('/users/:id', async (req: AuthRequest, res: Response) => {
       req.body
     );
     res.status(200).json({ user: updated });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.patch('/artists/:id/verify', async (req: AuthRequest, res: Response) => {
+  try {
+    const artist = await prisma.artistProfile.update({
+      where: { id: req.params.id as string },
+      data: { isVerifiedArtist: Boolean(req.body.isVerifiedArtist) },
+    });
+    await adminService.logAudit(
+      req.user!.userId,
+      artist.isVerifiedArtist ? 'ARTIST_CARD_VERIFIED' : 'ARTIST_CARD_REVOKED',
+      'ARTIST',
+      artist.id,
+      artist.stageName
+    );
+    res.status(200).json({ artist });
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

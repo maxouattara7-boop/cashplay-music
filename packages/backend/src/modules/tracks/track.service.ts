@@ -3,12 +3,40 @@ import { ReleaseStatus } from '@prisma/client';
 
 export interface CreateTrackDTO {
   releaseId: string;
+  artistId?: string;
   title: string;
   durationSeconds: number;
   trackNumber?: number;
   priceXOF?: number;
+  isExplicit?: boolean;
+  featuringNames?: string;
   audioMasterUrl: string;
   audioPreviewUrl: string;
+}
+
+const FORBIDDEN_STREAMING_DOMAINS = [
+  'spotify.com',
+  'open.spotify',
+  'boomplay.com',
+  'audiomack.com',
+  'deezer.com',
+  'music.apple.com',
+  'tidal.com',
+  'soundcloud.com',
+];
+
+function validateSocialUrl(url: string | undefined, platform: 'facebook' | 'snapchat' | 'youtube') {
+  if (!url || !url.trim()) return null;
+  const trimmed = url.trim();
+  const lower = trimmed.toLowerCase();
+  for (const forbidden of FORBIDDEN_STREAMING_DOMAINS) {
+    if (lower.includes(forbidden)) {
+      throw new Error(
+        `Lien refusé pour ${platform} : les liens vers d'autres plateformes de streaming (${forbidden}) ne sont pas autorisés.`
+      );
+    }
+  }
+  return trimmed;
 }
 
 export class TrackService {
@@ -33,17 +61,31 @@ export class TrackService {
       where,
       take: query?.limit || 50,
       include: {
-        artist: { select: { stageName: true, photoProUrl: true } },
+        artist: { select: { id: true, stageName: true, photoProUrl: true, isVerifiedArtist: true } },
         release: {
           select: {
+            id: true,
             title: true,
             coverUrl: true,
             genre: true,
             type: true,
+            viewCount: true,
             isPreOrder: true,
             preOrderStartDate: true,
             officialReleaseDate: true,
             label: { select: { labelName: true } },
+            tracks: {
+              select: {
+                id: true,
+                title: true,
+                durationSeconds: true,
+                trackNumber: true,
+                priceXOF: true,
+                audioPreviewUrl: true,
+                isExplicit: true,
+              },
+              orderBy: { trackNumber: 'asc' },
+            },
           },
         },
       },
@@ -90,6 +132,7 @@ export class TrackService {
     const totalPayments = artist.tracks.reduce((sum, t) => sum + t.saleCount, 0);
     const totalGrossXOF = artist.tracks.reduce((sum, t) => sum + t.saleCount * t.priceXOF, 0);
     const totalStreams = artist.tracks.reduce((sum, t) => sum + t.streamCount, 0);
+    const totalViews = artist.tracks.reduce((sum, t) => sum + (t.viewCount || 0), 0);
 
     const enrichedTracks = artist.tracks.map((t) => {
       const grossRevenueXOF = t.saleCount * t.priceXOF;
@@ -105,6 +148,13 @@ export class TrackService {
       profile: {
         id: artist.id,
         stageName: artist.stageName,
+        bio: artist.bio,
+        photoProUrl: artist.photoProUrl,
+        cardPhotoUrl: artist.cardPhotoUrl,
+        isVerifiedArtist: artist.isVerifiedArtist,
+        facebookUrl: artist.facebookUrl,
+        snapchatUrl: artist.snapchatUrl,
+        youtubeUrl: artist.youtubeUrl,
         withdrawableXOF: artist.withdrawableXOF,
         isClaimed: artist.isClaimed,
       },
@@ -114,6 +164,7 @@ export class TrackService {
         totalPayments,
         totalGrossXOF,
         totalStreams,
+        totalViews,
         withdrawableXOF: artist.withdrawableXOF,
       },
       releases: artist.releases,
@@ -141,19 +192,273 @@ export class TrackService {
     return track;
   }
 
+  async incrementViewCount(id: string) {
+    const updated = await prisma.track.update({
+      where: { id },
+      data: { viewCount: { increment: 1 } },
+      select: { id: true, viewCount: true, releaseId: true },
+    });
+    if (updated.releaseId) {
+      await prisma.release
+        .update({
+          where: { id: updated.releaseId },
+          data: { viewCount: { increment: 1 } },
+        })
+        .catch(() => null);
+    }
+    return { id: updated.id, viewCount: updated.viewCount };
+  }
+
+  async getComments(trackId: string) {
+    const comments = await prisma.trackComment.findMany({
+      where: { trackId },
+      include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            role: true,
+            boostScore: true,
+            avatarUrl: true,
+            artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    return comments.map((c) => ({
+      id: c.id,
+      trackId: c.trackId,
+      parentId: c.parentId,
+      content: c.content,
+      createdAt: c.createdAt,
+      author: {
+        id: c.user.id,
+        name: c.user.artistProfile?.stageName || c.user.fullName,
+        role: c.user.role,
+        boostScore: c.user.boostScore,
+        isVerifiedArtist: Boolean(c.user.artistProfile?.isVerifiedArtist),
+        avatarUrl: c.user.avatarUrl,
+      },
+    }));
+  }
+
+  async addComment(trackId: string, userId: string, content: string, parentId?: string) {
+    const trimmed = content?.trim();
+    if (!trimmed) throw new Error('Le commentaire ne peut pas être vide');
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new Error('Utilisateur introuvable');
+
+    // Vérifier que l'utilisateur a acheté le titre (sauf si c'est l'artiste du morceau qui répond)
+    const track = await prisma.track.findUnique({
+      where: { id: trackId },
+      include: { artist: true },
+    });
+    if (!track) throw new Error('Titre introuvable');
+
+    const isTrackArtist = track.artist?.userId === userId;
+    if (!isTrackArtist && user.role === 'AUDITOR') {
+      const purchased = await prisma.purchasedTrack.findUnique({
+        where: { userId_trackId: { userId, trackId } },
+      });
+      if (!purchased) {
+        throw new Error('Achetez le titre pour pouvoir commenter.');
+      }
+    }
+
+    const comment = await prisma.trackComment.create({
+      data: {
+        trackId,
+        userId,
+        parentId: parentId || null,
+        content: trimmed,
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            fullName: true,
+            role: true,
+            boostScore: true,
+            avatarUrl: true,
+            artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
+          },
+        },
+      },
+    });
+
+    // +5 Boosts au mélomane qui commente
+    if (user.role === 'AUDITOR') {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { boostScore: { increment: 5 } },
+      });
+    }
+
+    return {
+      id: comment.id,
+      trackId: comment.trackId,
+      parentId: comment.parentId,
+      content: comment.content,
+      createdAt: comment.createdAt,
+      author: {
+        id: comment.user.id,
+        name: comment.user.artistProfile?.stageName || comment.user.fullName,
+        role: comment.user.role,
+        boostScore: comment.user.boostScore + (user.role === 'AUDITOR' ? 5 : 0),
+        isVerifiedArtist: Boolean(comment.user.artistProfile?.isVerifiedArtist),
+        avatarUrl: comment.user.avatarUrl,
+      },
+    };
+  }
+
+  async searchArtists(q: string) {
+    const query = q.trim();
+    if (!query) return [];
+    return prisma.artistProfile.findMany({
+      where: {
+        stageName: { contains: query, mode: 'insensitive' },
+      },
+      select: {
+        id: true,
+        stageName: true,
+        isVerifiedArtist: true,
+        photoProUrl: true,
+      },
+      take: 10,
+      orderBy: { stageName: 'asc' },
+    });
+  }
+
+  async getPublicArtistProfile(artistId: string) {
+    const artist = await prisma.artistProfile.findUnique({
+      where: { id: artistId },
+      include: {
+        releases: {
+          where: { status: ReleaseStatus.APPROVED },
+          include: { tracks: true },
+          orderBy: { createdAt: 'desc' },
+        },
+        tracks: {
+          where: { release: { status: ReleaseStatus.APPROVED } },
+          include: { release: { select: { coverUrl: true, title: true, type: true, genre: true } } },
+          orderBy: { createdAt: 'desc' },
+        },
+        labelRelations: {
+          include: { label: { select: { labelName: true } } },
+          take: 1,
+        },
+      },
+    });
+
+    if (!artist) throw new Error('Artiste introuvable');
+
+    const totalFans = artist.tracks.reduce((sum, t) => sum + t.saleCount, 0);
+
+    return {
+      id: artist.id,
+      stageName: artist.stageName,
+      bio: artist.bio,
+      photoProUrl: artist.photoProUrl,
+      isVerifiedArtist: artist.isVerifiedArtist,
+      facebookUrl: artist.facebookUrl,
+      snapchatUrl: artist.snapchatUrl,
+      youtubeUrl: artist.youtubeUrl,
+      labelName: artist.labelRelations[0]?.label?.labelName || null,
+      releasesCount: artist.releases.length,
+      tracksCount: artist.tracks.length,
+      totalFans,
+      tracks: artist.tracks,
+    };
+  }
+
+  async updateMyArtistProfile(
+    userId: string,
+    payload: {
+      bio?: string;
+      photoProUrl?: string;
+      cardPhotoUrl?: string;
+      facebookUrl?: string;
+      snapchatUrl?: string;
+      youtubeUrl?: string;
+    }
+  ) {
+    const artist = await prisma.artistProfile.findUnique({ where: { userId } });
+    if (!artist) throw new Error('Profil artiste introuvable');
+
+    const facebookUrl = validateSocialUrl(payload.facebookUrl, 'facebook');
+    const snapchatUrl = validateSocialUrl(payload.snapchatUrl, 'snapchat');
+    const youtubeUrl = validateSocialUrl(payload.youtubeUrl, 'youtube');
+
+    return prisma.artistProfile.update({
+      where: { userId },
+      data: {
+        bio: payload.bio !== undefined ? payload.bio : artist.bio,
+        photoProUrl: payload.photoProUrl !== undefined ? payload.photoProUrl : artist.photoProUrl,
+        cardPhotoUrl: payload.cardPhotoUrl !== undefined ? payload.cardPhotoUrl : artist.cardPhotoUrl,
+        facebookUrl: payload.facebookUrl !== undefined ? facebookUrl : artist.facebookUrl,
+        snapchatUrl: payload.snapchatUrl !== undefined ? snapchatUrl : artist.snapchatUrl,
+        youtubeUrl: payload.youtubeUrl !== undefined ? youtubeUrl : artist.youtubeUrl,
+      },
+    });
+  }
+
   async createTrack(artistUserId: string, data: CreateTrackDTO) {
     const artist = await prisma.artistProfile.findUnique({
       where: { userId: artistUserId },
     });
 
+    let targetArtistId = data.artistId || artist?.id;
+    if (!targetArtistId && data.releaseId) {
+      const release = await prisma.release.findUnique({
+        where: { id: data.releaseId },
+        select: { artistId: true },
+      });
+      targetArtistId = release?.artistId || undefined;
+    }
+
+    // Créer automatiquement les artistes en featuring s'ils n'existent pas encore
+    if (data.featuringNames?.trim()) {
+      const names = data.featuringNames
+        .split(/[,;&]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      for (const name of names) {
+        const existing = await prisma.artistProfile.findFirst({
+          where: { stageName: { equals: name, mode: 'insensitive' } },
+        });
+        if (!existing) {
+          const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+          const featUser = await prisma.user.create({
+            data: {
+              email: `${slug || 'feat'}-${Date.now()}-${Math.floor(Math.random() * 1000)}@feat.cashplay.africa`,
+              fullName: name,
+              role: 'ARTIST',
+            },
+          });
+          await prisma.artistProfile.create({
+            data: {
+              userId: featUser.id,
+              stageName: name,
+              isClaimed: false,
+            },
+          });
+        }
+      }
+    }
+
     const track = await prisma.track.create({
       data: {
         releaseId: data.releaseId,
-        artistId: artist?.id,
+        artistId: targetArtistId,
         title: data.title,
         durationSeconds: data.durationSeconds,
         trackNumber: data.trackNumber || 1,
         priceXOF: data.priceXOF || 200,
+        isExplicit: Boolean(data.isExplicit),
+        featuringNames: data.featuringNames?.trim() || null,
         audioMasterUrl: data.audioMasterUrl,
         audioPreviewUrl: data.audioPreviewUrl,
       },

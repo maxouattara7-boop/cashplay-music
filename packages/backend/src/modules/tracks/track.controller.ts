@@ -6,6 +6,7 @@ import { UserRole } from '@prisma/client';
 
 export const trackRouter = Router();
 export const releaseRouter = Router();
+export const artistRouter = Router();
 
 // Routes publiques Catalogue
 trackRouter.get('/', async (req: Request, res: Response) => {
@@ -48,6 +49,38 @@ trackRouter.post('/:id/stream', async (req: Request, res: Response) => {
     res.status(200).json(result);
   } catch (error: any) {
     res.status(404).json({ error: error.message });
+  }
+});
+
+trackRouter.post('/:id/view', async (req: Request, res: Response) => {
+  try {
+    const result = await trackService.incrementViewCount(req.params.id as string);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(404).json({ error: error.message });
+  }
+});
+
+trackRouter.get('/:id/comments', async (req: Request, res: Response) => {
+  try {
+    const comments = await trackService.getComments(req.params.id as string);
+    res.status(200).json({ comments });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+trackRouter.post('/:id/comments', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const comment = await trackService.addComment(
+      req.params.id as string,
+      req.user!.userId,
+      req.body.content,
+      req.body.parentId
+    );
+    res.status(201).json({ comment });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
   }
 });
 
@@ -104,3 +137,37 @@ releaseRouter.get('/:id', async (req: Request, res: Response) => {
     res.status(404).json({ error: error.message });
   }
 });
+
+// Routes Artistes (recherche featuring, profil public, mise à jour profil & carte BBDA/BURIDA)
+artistRouter.get('/search', async (req: Request, res: Response) => {
+  try {
+    const q = (req.query.q as string) || '';
+    const artists = await trackService.searchArtists(q);
+    res.status(200).json({ artists });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+artistRouter.get('/:id/public', async (req: Request, res: Response) => {
+  try {
+    const profile = await trackService.getPublicArtistProfile(req.params.id as string);
+    res.status(200).json({ artist: profile });
+  } catch (error: any) {
+    res.status(404).json({ error: error.message });
+  }
+});
+
+artistRouter.patch(
+  '/me/profile',
+  requireAuth,
+  requireRole(UserRole.ARTIST),
+  async (req: AuthRequest, res: Response) => {
+    try {
+      const updated = await trackService.updateMyArtistProfile(req.user!.userId, req.body);
+      res.status(200).json({ artist: updated });
+    } catch (error: any) {
+      res.status(400).json({ error: error.message });
+    }
+  }
+);

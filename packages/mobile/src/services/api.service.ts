@@ -310,6 +310,10 @@ export const mobileApi = {
     });
   },
 
+  async recordTrackView(trackId: string) {
+    return mobileFetch(`/api/v1/tracks/${trackId}/view`, { method: 'POST' }).catch(() => null);
+  },
+
   async createRelease(
     token: string,
     payload: {
@@ -318,6 +322,7 @@ export const mobileApi = {
       genre: string;
       coverUrl: string;
       description?: string;
+      artistId?: string;
       isGlobalDistribution?: boolean;
       isPreOrder?: boolean;
       officialReleaseDate?: string;
@@ -334,10 +339,13 @@ export const mobileApi = {
     token: string,
     payload: {
       releaseId: string;
+      artistId?: string;
       title: string;
       durationSeconds: number;
       trackNumber?: number;
       priceXOF: number;
+      isExplicit?: boolean;
+      featuringNames?: string;
       audioMasterUrl: string;
       audioPreviewUrl: string;
     }
@@ -408,7 +416,12 @@ export const mobileApi = {
 
   async initiateAndConfirmTrackPurchase(
     token: string,
-    payload: { trackId: string; paymentMethod: string; customerPhone?: string }
+    payload: {
+      trackId: string;
+      paymentMethod: string;
+      customerPhone?: string;
+      customAmountXOF?: number;
+    }
   ) {
     const init = await mobileFetch<{ orderId: string; amountXOF: number; paymentUrl: string }>(
       '/api/v1/payments/initiate',
@@ -419,6 +432,7 @@ export const mobileApi = {
           trackId: payload.trackId,
           paymentMethod: mapMobileOperatorToSasPay(payload.paymentMethod),
           customerPhone: payload.customerPhone,
+          customAmountXOF: payload.customAmountXOF,
         }),
       }
     );

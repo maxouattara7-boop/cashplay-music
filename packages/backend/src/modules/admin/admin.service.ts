@@ -3,7 +3,7 @@ import { appConfig } from '../../config/env';
 import { PayoutStatus, ReleaseStatus, DspDeliveryStatus, UserRole } from '@prisma/client';
 
 export class AdminService {
-  private async logAudit(
+  async logAudit(
     adminId: string | undefined,
     action: string,
     targetType: string,
@@ -270,7 +270,14 @@ export class AdminService {
         isVerified: true,
         createdAt: true,
         artistProfile: {
-          select: { id: true, stageName: true, isClaimed: true, withdrawableXOF: true },
+          select: {
+            id: true,
+            stageName: true,
+            isClaimed: true,
+            isVerifiedArtist: true,
+            cardPhotoUrl: true,
+            withdrawableXOF: true,
+          },
         },
         labelProfile: {
           select: {
@@ -308,6 +315,12 @@ export class AdminService {
         where: { id: targetUserId },
         data: { isVerified: payload.isVerified },
       });
+      await prisma.artistProfile
+        .updateMany({
+          where: { userId: targetUserId },
+          data: { isVerifiedArtist: payload.isVerified },
+        })
+        .catch(() => null);
       await this.logAudit(
         adminId,
         payload.isVerified ? 'USER_VERIFIED' : 'USER_UNVERIFIED',

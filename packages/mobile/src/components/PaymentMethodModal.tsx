@@ -100,12 +100,18 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
       return;
     }
 
+    if (isVip && finalAmount < track.priceXOF) {
+      setErrorMessage(`Le montant Achat Fan VIP doit être au moins égal à ${track.priceXOF} FCFA.`);
+      return;
+    }
+
     setIsProcessing(true);
     try {
       const res = await mobileApi.initiateAndConfirmTrackPurchase(authToken, {
         trackId: track.id,
         paymentMethod: selectedMethod,
         customerPhone: phoneNumber.trim() || undefined,
+        customAmountXOF: isVip ? finalAmount : undefined,
       });
       setSuccessStep(true);
       setTimeout(() => {

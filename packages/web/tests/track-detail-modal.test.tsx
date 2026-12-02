@@ -35,8 +35,9 @@ describe('Composant TrackDetailModal (Fiche Titre Web)', () => {
     expect(screen.getByText('Dounia Révolution')).toBeDefined();
     expect(screen.getByText(/Floby/)).toBeDefined();
     expect(screen.getByText(/2 000 F/)).toBeDefined();
-    expect(screen.getByText(/Acheter \(2000 F CFA\)/)).toBeDefined();
-    expect(screen.getByText(/Achat VIP 👑/)).toBeDefined();
+    expect(screen.getByText(/Achat Vrai Fan \(2000 F\)/)).toBeDefined();
+    expect(screen.getByText(/Achat Fan VIP/)).toBeDefined();
+    expect(screen.queryByText(/80% reversé/i)).toBeNull();
   });
 
   it('doit verrouiller les commentaires si l auditeur n a pas acheté le morceau', () => {
@@ -54,8 +55,8 @@ describe('Composant TrackDetailModal (Fiche Titre Web)', () => {
       </AuthProvider>
     );
 
-    expect(screen.getByText(/Espace Acheteurs Vérifiés :/)).toBeDefined();
-    expect(screen.getByText(/Seuls les fans ayant acheté cette chanson ont le droit d échanger/)).toBeDefined();
+    expect(screen.getByText(/Espace Réservé aux Fans :/)).toBeDefined();
+    expect(screen.getByText(/Achetez ce titre pour pouvoir échanger/)).toBeDefined();
   });
 
   it('doit débloquer le champ de commentaire si l auditeur a acheté le morceau', () => {
@@ -73,6 +74,6 @@ describe('Composant TrackDetailModal (Fiche Titre Web)', () => {
       </AuthProvider>
     );
 
-    expect(screen.getByPlaceholderText(/Laissez votre avis d acheteur vérifié/)).toBeDefined();
+    expect(screen.getByPlaceholderText(/Laissez votre commentaire/i)).toBeDefined();
   });
 });

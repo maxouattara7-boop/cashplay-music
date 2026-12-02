@@ -57,15 +57,6 @@ export const SideDrawer: React.FC<SideDrawerProps> = ({
         onNavigate('home');
       },
     },
-    {
-      id: 'pre-orders',
-      icon: '✨',
-      label: 'Préventes Exclusives',
-      action: () => {
-        onClose();
-        onNavigate('home');
-      },
-    },
     ...(hasDedicatedSpace
       ? [
           {

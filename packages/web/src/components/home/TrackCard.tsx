@@ -2,27 +2,41 @@
 
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Play, Pause, ShoppingBag, Heart, Share2 } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
 
 export interface CatalogTrackItem {
   id: string;
   title: string;
+  artistId?: string;
   artistName: string;
+  isVerifiedArtist?: boolean;
   coverUrl: string;
   genre: string;
   priceXOF: number;
   previewUrl: string;
   streamCount?: number;
+  saleCount?: number;
+  viewCount?: number;
+  isExplicit?: boolean;
+  featuringNames?: string | null;
+  releaseTracks?: any[];
 }
 
 interface TrackCardProps {
   track: CatalogTrackItem;
   onBuyClick: (track: CatalogTrackItem) => void;
   onOpenDetail?: (track: CatalogTrackItem) => void;
+  onPreviewPlay?: (track: CatalogTrackItem) => void;
 }
 
-export const TrackCard: React.FC<TrackCardProps> = ({ track, onBuyClick, onOpenDetail }) => {
+export const TrackCard: React.FC<TrackCardProps> = ({
+  track,
+  onBuyClick,
+  onOpenDetail,
+  onPreviewPlay,
+}) => {
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const isThisPlaying = isPlaying && currentTrack?.id === track.id;
 
@@ -44,6 +58,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({ track, onBuyClick, onOpenD
           type="button"
           onClick={(e) => {
             e.stopPropagation();
+            onPreviewPlay?.(track);
             playTrack({
               id: track.id,
               title: track.title,
@@ -70,10 +85,32 @@ export const TrackCard: React.FC<TrackCardProps> = ({ track, onBuyClick, onOpenD
           <span>{track.priceXOF} F CFA</span>
         </div>
 
-        <h4 className="mt-1 truncate text-sm font-bold text-white group-hover:text-[#008A3B] transition">
-          {track.title}
+        <h4 className="mt-1 flex items-center gap-1.5 truncate text-sm font-bold text-white group-hover:text-[#008A3B] transition">
+          <span className="truncate">{track.title}</span>
+          {track.isExplicit && (
+            <span
+              title="Contenu explicite"
+              className="flex-shrink-0 rounded bg-zinc-700 px-1 py-0.2 text-[9px] font-black text-white"
+            >
+              E
+            </span>
+          )}
         </h4>
-        <p className="truncate text-xs text-gray-400">{track.artistName}</p>
+        {track.artistId ? (
+          <Link
+            href={`/artists/${track.artistId}`}
+            onClick={(e) => e.stopPropagation()}
+            className="block truncate text-xs text-gray-400 hover:text-white transition"
+          >
+            {track.artistName}
+            {track.featuringNames ? ` feat. ${track.featuringNames}` : ''}
+          </Link>
+        ) : (
+          <p className="truncate text-xs text-gray-400">
+            {track.artistName}
+            {track.featuringNames ? ` feat. ${track.featuringNames}` : ''}
+          </p>
+        )}
 
         {/* Action Achat */}
         <div className="mt-3 flex items-center justify-between pt-2 border-t border-white/5">

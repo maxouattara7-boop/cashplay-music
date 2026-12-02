@@ -62,6 +62,7 @@ model User {
   avatarUrl    String?
   role         UserRole  @default(AUDITOR)
   isVerified   Boolean   @default(false)
+  boostScore   Int       @default(0)
   referralCode String    @unique @default(uuid())
   
   artistProfile ArtistProfile?
@@ -69,6 +70,7 @@ model User {
 
   orders          Order[]
   purchasedTracks PurchasedTrack[]
+  comments        TrackComment[]
   affiliations    Affiliation[]    @relation("Referrer")
   referredBy      Affiliation?     @relation("ReferredUser")
 
@@ -82,12 +84,17 @@ model ArtistProfile {
   id              String   @id @default(uuid())
   userId          String   @unique
   user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  stageName       String
-  bio             String?  @db.Text
-  photoProUrl     String?
-  socialLinks     Json?    // Ex: { instagram: "...", facebook: "...", youtube: "..." }
-  isClaimed       Boolean  @default(true)
-  withdrawableXOF Int      @default(0) // Solde disponible en FCFA
+  stageName        String
+  bio              String?  @db.Text
+  photoProUrl      String?
+  cardPhotoUrl     String?  // Photo carte BBDA/BURIDA soumise à l'administration
+  isVerifiedArtist Boolean  @default(false)
+  facebookUrl      String?
+  snapchatUrl      String?
+  youtubeUrl       String?
+  socialLinks      Json?    // Ex: { instagram: "...", facebook: "...", youtube: "..." }
+  isClaimed        Boolean  @default(true)
+  withdrawableXOF  Int      @default(0) // Solde disponible en FCFA
 
   releases Release[]
   tracks   Track[]
@@ -157,6 +164,7 @@ model Release {
   isPreOrder           Boolean    @default(false)
   preOrderStartDate    DateTime?
   officialReleaseDate  DateTime?
+  viewCount            Int        @default(0)
 
   tracks Track[]
   orders Order[]
@@ -179,13 +187,17 @@ model Track {
   audioMasterUrl   String         // Fichier complet protégé
   audioPreviewUrl  String         // Extrait public (30s)
   isPreOrder       Boolean        @default(false)
+  isExplicit       Boolean        @default(false)
+  featuringNames   String?
   
+  viewCount        Int            @default(0)
   streamCount      Int            @default(0)
   saleCount        Int            @default(0)
   isrc             String?
 
   purchases PurchasedTrack[]
   orders    Order[]
+  comments  TrackComment[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -201,6 +213,7 @@ model Order {
   release         Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
 
   amountXOF       Int
+  isVipPurchase   Boolean         @default(false)
   provider        PaymentProvider @default(SASPAY)
   providerRef     String?         @unique
   status          PaymentStatus   @default(PENDING)
@@ -269,4 +282,17 @@ model AdminAuditLog {
   createdAt  DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model TrackComment {
+  id        String   @id @default(uuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([trackId, createdAt])
 }

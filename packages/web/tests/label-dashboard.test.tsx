@@ -12,7 +12,7 @@ describe('Tableau de Bord Label CashPlay Music', () => {
       </AuthProvider>
     );
 
-    expect(screen.getByText(/Espace Label & Roster/i)).toBeDefined();
+    expect(screen.getByText(/Espace Label & Catalogue/i)).toBeDefined();
     expect(screen.getByText(/15 000 F CFA\/an/i)).toBeDefined();
     expect(screen.getByText(/Connexion Label/i)).toBeDefined();
   });

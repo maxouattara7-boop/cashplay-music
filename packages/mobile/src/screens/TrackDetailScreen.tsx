@@ -216,14 +216,14 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
             </TouchableOpacity>
           </View>
 
-          {/* Slogan d'incitation (exactement comme sur la capture Empire) */}
+          {/* Slogan d'incitation */}
           <Text style={styles.ctaSubtitle}>
-            Acheter ou Faire un achat VIP de soutien.
+            Achat Vrai Fan ou Achat Fan VIP de soutien.
           </Text>
 
           {/* Description de l'œuvre */}
           <Text style={styles.descriptionText}>
-            {track.description || `${track.artist} vous propose cette œuvre exclusive intitulée "${track.title}". En l'achetant, 80% des revenus sont immédiatement reversés à l'artiste.`}
+            {track.description || `${track.artist} vous propose "${track.title}". Achetez par Mobile Money pour débloquer l'écoute illimitée.`}
           </Text>
         </View>
 
@@ -288,7 +288,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
                     <Text style={styles.commentAuthor}>{c.author}</Text>
                     {c.isVerifiedBuyer && (
                       <View style={styles.verifiedBadge}>
-                        <Text style={styles.verifiedText}>✓ Acheteur</Text>
+                        <Text style={styles.verifiedText}>⚡ Boosts</Text>
                       </View>
                     )}
                     <Text style={styles.commentTime}>{c.time}</Text>
@@ -301,9 +301,9 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
         </View>
       </ScrollView>
 
-      {/* 5. BARRE FIXE INFÉRIEURE : ACHETER & ACHAT VIP (Sticky Footer comme sur Empire) */}
+      {/* 5. BARRE FIXE INFÉRIEURE : ACHAT VRAI FAN & ACHAT FAN VIP */}
       <View style={styles.stickyFooter}>
-        {/* Bouton Acheter Standard */}
+        {/* Bouton Achat Vrai Fan */}
         <TouchableOpacity
           style={styles.standardBuyBtn}
           onPress={() => {
@@ -313,11 +313,11 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
           activeOpacity={0.8}
         >
           <Text style={styles.standardBuyText}>
-            ACHETER ({track.priceXOF.toLocaleString('fr-FR')} F)
+            Achat Vrai Fan ({track.priceXOF.toLocaleString('fr-FR')} F)
           </Text>
         </TouchableOpacity>
 
-        {/* Bouton Achat VIP de Soutien */}
+        {/* Bouton Achat Fan VIP (montant libre) */}
         <TouchableOpacity
           style={styles.vipBuyBtn}
           onPress={() => {
@@ -326,7 +326,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
           }}
           activeOpacity={0.8}
         >
-          <Text style={styles.vipBuyText}>ACHAT VIP 👑</Text>
+          <Text style={styles.vipBuyText}>Achat Fan VIP</Text>
         </TouchableOpacity>
       </View>
 

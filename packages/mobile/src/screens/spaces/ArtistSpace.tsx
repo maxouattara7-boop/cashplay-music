@@ -227,7 +227,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         onPress={() => setShowPublishModal(true)}
         activeOpacity={0.85}
       >
-        <Text style={styles.publishCtaText}>+ Ajouter un Album ou un Son avec pochette</Text>
+        <Text style={styles.publishCtaText}>+ Ajouter un Album/EP ou Single</Text>
       </TouchableOpacity>
 
       {loading && <ActivityIndicator size="small" color={CashPlayColors.primary} />}
@@ -327,20 +327,20 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         <View style={styles.modalOverlay}>
           <ScrollView contentContainerStyle={styles.modalScroll} keyboardShouldPersistTaps="handled">
             <View style={styles.modalCard}>
-              <Text style={styles.modalTitle}>Ajouter un Album ou un Son</Text>
+              <Text style={styles.modalTitle}>Ajouter un Album/EP ou Single</Text>
 
               <View style={styles.typeRow}>
                 <TouchableOpacity
                   style={[styles.typeChip, releaseType === 'SINGLE' && styles.typeChipActive]}
                   onPress={() => setReleaseType('SINGLE')}
                 >
-                  <Text style={styles.typeChipText}>Un Son (Single)</Text>
+                  <Text style={styles.typeChipText}>Single</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.typeChip, releaseType === 'ALBUM' && styles.typeChipActive]}
                   onPress={() => setReleaseType('ALBUM')}
                 >
-                  <Text style={styles.typeChipText}>Un Album</Text>
+                  <Text style={styles.typeChipText}>EP / Album</Text>
                 </TouchableOpacity>
               </View>
 

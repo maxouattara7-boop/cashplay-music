@@ -52,6 +52,10 @@ export class LabelService {
       (acc, r) => acc + r.tracks.reduce((tAcc, t) => tAcc + t.streamCount, 0),
       0
     );
+    const totalViews = label.releases.reduce(
+      (acc, r) => acc + r.tracks.reduce((tAcc, t) => tAcc + (t.viewCount || 0), 0),
+      0
+    );
 
     return {
       profile: {
@@ -67,6 +71,7 @@ export class LabelService {
         totalTracks,
         totalSales,
         totalStreams,
+        totalViews,
         withdrawableXOF: label.withdrawableXOF,
       },
       roster: label.artistRelations,
@@ -81,6 +86,14 @@ export class LabelService {
   async addArtistToRoster(userId: string, data: AddRosterArtistDTO) {
     const label = await prisma.labelProfile.findUnique({ where: { userId } });
     if (!label) throw new Error('Profil label introuvable');
+    if (
+      !label.isSubscriptionActive ||
+      (label.subscriptionExpiresAt && label.subscriptionExpiresAt < new Date())
+    ) {
+      throw new Error(
+        'Abonnement annuel Label requis ou expiré. Renouvelez votre abonnement pour ajouter un artiste.'
+      );
+    }
 
     const artistSplit = Math.round(Number(data.artistSplitPct));
     if (Number.isNaN(artistSplit) || artistSplit < 0 || artistSplit > 100) {
@@ -154,29 +167,12 @@ export class LabelService {
   }
 
   /**
-   * Mettre à jour le split de revenus d'un artiste du roster
+   * La part label/artiste est verrouillée après la création de l'artiste.
    */
-  async updateRosterSplit(userId: string, relationId: string, artistSplitPct: number) {
-    const label = await prisma.labelProfile.findUnique({ where: { userId } });
-    if (!label) throw new Error('Profil label introuvable');
-
-    const relation = await prisma.labelArtistRelation.findFirst({
-      where: { id: relationId, labelId: label.id },
-    });
-    if (!relation) throw new Error('Relation artiste introuvable pour ce label');
-
-    const artistSplit = Math.round(Number(artistSplitPct));
-    if (Number.isNaN(artistSplit) || artistSplit < 0 || artistSplit > 100) {
-      throw new Error('Le pourcentage artiste doit être compris entre 0 et 100');
-    }
-
-    return prisma.labelArtistRelation.update({
-      where: { id: relationId },
-      data: {
-        artistSplitPct: artistSplit,
-        labelSplitPct: 100 - artistSplit,
-      },
-    });
+  async updateRosterSplit(_userId: string, _relationId: string, _artistSplitPct: number) {
+    throw new Error(
+      "La part artiste/label ne peut plus être modifiée après la création de l'artiste. Veuillez contacter le service assistance avec l'accord de l'artiste."
+    );
   }
 }
 

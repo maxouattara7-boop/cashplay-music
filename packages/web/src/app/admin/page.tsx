@@ -155,6 +155,20 @@ export default function AdminDashboardPage() {
     }
   };
 
+  const handleVerifyArtistCard = async (artistId: string, isVerifiedArtist: boolean) => {
+    if (!user?.token) return;
+    try {
+      await apiFetch(`/api/v1/admin/artists/${artistId}/verify`, {
+        method: 'PATCH',
+        token: user.token,
+        body: JSON.stringify({ isVerifiedArtist }),
+      });
+      await loadAdminData();
+    } catch (err: any) {
+      setError(err.message);
+    }
+  };
+
   const handleOpenExport = async (rel: any) => {
     if (!user?.token) return;
     try {
@@ -679,6 +693,28 @@ export default function AdminDashboardPage() {
                         <span className="text-gray-300">
                           {u.isVerified ? '✓ Vérifié' : 'Non vérifié'}
                         </span>
+                        {u.artistProfile && (
+                          <div className="text-[11px] text-amber-300 mt-0.5 flex flex-wrap items-center gap-2">
+                            <span>
+                              Carte BBDA/BURIDA :{' '}
+                              {u.artistProfile.isVerifiedArtist
+                                ? '✓ Artiste vérifié'
+                                : u.artistProfile.cardPhotoUrl
+                                ? 'Soumise (en attente)'
+                                : 'Non soumise'}
+                            </span>
+                            {u.artistProfile.cardPhotoUrl && (
+                              <a
+                                href={u.artistProfile.cardPhotoUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="underline text-blue-300"
+                              >
+                                Voir carte
+                              </a>
+                            )}
+                          </div>
+                        )}
                         {u.labelProfile && (
                           <div className="text-[11px] text-yellow-300 mt-0.5">
                             Label : {u.labelProfile.isSubscriptionActive ? 'Abonnement Actif' : 'Abonnement Gelé'}
@@ -692,6 +728,19 @@ export default function AdminDashboardPage() {
                         >
                           {u.isVerified ? 'Retirer vérif.' : 'Vérifier'}
                         </button>
+                        {u.artistProfile && (
+                          <button
+                            onClick={() =>
+                              handleVerifyArtistCard(
+                                u.artistProfile.id,
+                                !u.artistProfile.isVerifiedArtist
+                              )
+                            }
+                            className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-amber-500/30"
+                          >
+                            {u.artistProfile.isVerifiedArtist ? 'Retirer badge' : 'Valider Carte'}
+                          </button>
+                        )}
                         {u.labelProfile && (
                           <button
                             onClick={() =>

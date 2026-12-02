@@ -6,6 +6,7 @@ import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
 import { useAuth } from '../../../context/AuthContext';
 import { apiFetch } from '../../../lib/api';
+import { OFFICIAL_GENRES, hasForbiddenStreamingLink } from '../../../lib/music';
 import {
   ArrowLeft,
   Plus,
@@ -18,12 +19,16 @@ import {
   Image as ImageIcon,
   Trash2,
   Wallet,
+  ShieldCheck,
+  ExternalLink,
 } from 'lucide-react';
 
 interface AlbumTrackDraft {
   title: string;
   priceXOF: string;
   audioUrl: string;
+  featuringNames: string;
+  isExplicit: boolean;
 }
 
 const DEFAULT_COVER =
@@ -55,35 +60,38 @@ export default function ArtistDashboard() {
 
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
+  const [profileModalOpen, setProfileModalOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
-  const [dashboardData, setDashboardData] = useState<{
-    profile: { stageName: string; withdrawableXOF: number };
-    stats: {
-      totalTracks?: number;
-      totalSales: number;
-      totalPayments?: number;
-      totalGrossXOF?: number;
-      totalStreams: number;
-      withdrawableXOF: number;
-    };
-    tracks: any[];
-  } | null>(null);
+  const [dashboardData, setDashboardData] = useState<any | null>(null);
   const [payouts, setPayouts] = useState<any[]>([]);
 
-  // Formulaire Ajout d'un Son ou d'un Album avec Pochette
-  const [releaseType, setReleaseType] = useState<'SINGLE' | 'ALBUM'>('SINGLE');
+  // Formulaire Ajout d'un Album/EP ou Single
+  const [releaseType, setReleaseType] = useState<'SINGLE' | 'EP' | 'ALBUM'>('SINGLE');
   const [releaseTitle, setReleaseTitle] = useState('');
-  const [genre, setGenre] = useState('Afrobeats');
+  const [genre, setGenre] = useState<string>(OFFICIAL_GENRES[0]);
   const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
   const [singlePriceXOF, setSinglePriceXOF] = useState('500');
   const [singleAudioUrl, setSingleAudioUrl] = useState(DEFAULT_AUDIO);
+  const [singleFeaturing, setSingleFeaturing] = useState('');
+  const [singleExplicit, setSingleExplicit] = useState(false);
+  const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
-    { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO },
+    { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
   ]);
   const [submittingRelease, setSubmittingRelease] = useState(false);
   const [releaseError, setReleaseError] = useState<string | null>(null);
   const [publishSuccess, setPublishSuccess] = useState(false);
+
+  // Formulaire Profil Public & Vérification BBDA/BURIDA
+  const [bio, setBio] = useState('');
+  const [photoProUrl, setPhotoProUrl] = useState('');
+  const [cardPhotoUrl, setCardPhotoUrl] = useState('');
+  const [facebookUrl, setFacebookUrl] = useState('');
+  const [snapchatUrl, setSnapchatUrl] = useState('');
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [profileMsg, setProfileMsg] = useState<string | null>(null);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   // Formulaire Retrait Mobile Money
   const [payoutAmount, setPayoutAmount] = useState('2000');
@@ -103,6 +111,14 @@ export default function ArtistDashboard() {
       ]);
       setDashboardData(artistRes);
       setPayouts(payoutsRes.payouts || []);
+      if (artistRes.profile) {
+        setBio(artistRes.profile.bio || '');
+        setPhotoProUrl(artistRes.profile.photoProUrl || '');
+        setCardPhotoUrl(artistRes.profile.cardPhotoUrl || '');
+        setFacebookUrl(artistRes.profile.facebookUrl || '');
+        setSnapchatUrl(artistRes.profile.snapchatUrl || '');
+        setYoutubeUrl(artistRes.profile.youtubeUrl || '');
+      }
     } catch {
       // Ignore if profile missing
     } finally {
@@ -114,30 +130,77 @@ export default function ArtistDashboard() {
     loadArtistData();
   }, [loadArtistData]);
 
-  const handleCoverFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    const q = singleFeaturing.split(',').pop()?.trim() || '';
+    if (q.length < 2) {
+      setFeaturingSuggestions([]);
+      return;
+    }
+    apiFetch<{ artists: any[] }>(`/api/v1/artists/search?q=${encodeURIComponent(q)}`, {
+      token: null,
+    })
+      .then((res) => setFeaturingSuggestions(res.artists || []))
+      .catch(() => setFeaturingSuggestions([]));
+  }, [singleFeaturing]);
+
+  const handleImageUpload = (
+    e: React.ChangeEvent<HTMLInputElement>,
+    setter: (val: string) => void
+  ) => {
     const file = e.target.files?.[0];
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setCoverUrl(reader.result);
-      }
+      if (typeof reader.result === 'string') setter(reader.result);
     };
     reader.readAsDataURL(file);
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user?.token) return;
+    setProfileMsg(null);
+    if (
+      hasForbiddenStreamingLink(facebookUrl) ||
+      hasForbiddenStreamingLink(snapchatUrl) ||
+      hasForbiddenStreamingLink(youtubeUrl)
+    ) {
+      setProfileMsg(
+        'Les liens vers d’autres plateformes de streaming (Spotify, Boomplay, Deezer, Apple Music…) sont interdits.'
+      );
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      await apiFetch('/api/v1/artists/me/profile', {
+        method: 'PATCH',
+        token: user.token,
+        body: JSON.stringify({
+          bio,
+          photoProUrl,
+          cardPhotoUrl,
+          facebookUrl,
+          snapchatUrl,
+          youtubeUrl,
+        }),
+      });
+      setProfileMsg('Profil et carte artiste enregistrés avec succès.');
+      await loadArtistData();
+    } catch (err: any) {
+      setProfileMsg(err.message || 'Erreur lors de la sauvegarde.');
+    } finally {
+      setSavingProfile(false);
+    }
   };
 
   const handleSubmitRelease = async () => {
     if (!user?.token) return;
     if (!releaseTitle.trim()) {
       setReleaseError(
-        releaseType === 'ALBUM'
-          ? "Veuillez saisir le titre de l'album."
-          : 'Veuillez saisir le titre du son.'
+        releaseType === 'SINGLE'
+          ? 'Veuillez saisir le titre du son.'
+          : "Veuillez saisir le titre de l'album / EP."
       );
-      return;
-    }
-    if (!coverUrl.trim()) {
-      setReleaseError('Veuillez ajouter une pochette.');
       return;
     }
 
@@ -148,6 +211,8 @@ export default function ArtistDashboard() {
               title: releaseTitle.trim(),
               priceXOF: Math.max(100, Number(singlePriceXOF) || 500),
               audioUrl: singleAudioUrl.trim() || DEFAULT_AUDIO,
+              featuringNames: singleFeaturing.trim(),
+              isExplicit: singleExplicit,
             },
           ]
         : albumTracks
@@ -156,10 +221,12 @@ export default function ArtistDashboard() {
               title: t.title.trim(),
               priceXOF: Math.max(100, Number(t.priceXOF) || 500),
               audioUrl: t.audioUrl.trim() || DEFAULT_AUDIO,
+              featuringNames: t.featuringNames.trim(),
+              isExplicit: t.isExplicit,
             }));
 
     if (tracksToCreate.length === 0) {
-      setReleaseError('Ajoutez au moins un son dans votre album.');
+      setReleaseError('Ajoutez au moins un morceau dans votre projet.');
       return;
     }
 
@@ -172,7 +239,7 @@ export default function ArtistDashboard() {
         body: JSON.stringify({
           title: releaseTitle.trim(),
           type: releaseType,
-          genre: genre.trim() || 'Afrobeats',
+          genre,
           coverUrl: coverUrl.trim(),
           isGlobalDistribution: false,
           isPreOrder: false,
@@ -190,6 +257,8 @@ export default function ArtistDashboard() {
             durationSeconds: 200,
             trackNumber: i + 1,
             priceXOF: item.priceXOF,
+            isExplicit: item.isExplicit,
+            featuringNames: item.featuringNames || undefined,
             audioMasterUrl: item.audioUrl,
             audioPreviewUrl: item.audioUrl,
           }),
@@ -198,7 +267,11 @@ export default function ArtistDashboard() {
 
       setPublishSuccess(true);
       setReleaseTitle('');
-      setAlbumTracks([{ title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO }]);
+      setSingleFeaturing('');
+      setSingleExplicit(false);
+      setAlbumTracks([
+        { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
+      ]);
       await loadArtistData();
     } catch (err: any) {
       setReleaseError(err.message || 'Impossible de publier votre création.');
@@ -231,11 +304,12 @@ export default function ArtistDashboard() {
   };
 
   const tracks = dashboardData?.tracks ?? [];
-  const withdrawable = dashboardData?.stats.withdrawableXOF ?? 0;
-  const totalPayments = dashboardData?.stats.totalPayments ?? dashboardData?.stats.totalSales ?? 0;
+  const withdrawable = dashboardData?.stats?.withdrawableXOF ?? 0;
+  const totalPayments =
+    dashboardData?.stats?.totalPayments ?? dashboardData?.stats?.totalSales ?? 0;
   const totalGrossXOF =
-    dashboardData?.stats.totalGrossXOF ??
-    tracks.reduce((acc, t) => acc + t.saleCount * t.priceXOF, 0);
+    dashboardData?.stats?.totalGrossXOF ??
+    tracks.reduce((acc: number, t: any) => acc + t.saleCount * t.priceXOF, 0);
 
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-24">
@@ -269,24 +343,49 @@ export default function ArtistDashboard() {
             {/* En-tête Studio Artiste */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-amber-950/35 via-zinc-900 to-zinc-950 p-6 border border-amber-500/30">
               <div>
-                <span className="inline-flex items-center rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-amber-300 uppercase mb-2">
-                  Espace Personnel Artiste
-                </span>
+                <div className="flex items-center gap-2 mb-2">
+                  <span className="inline-flex items-center rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-amber-300 uppercase">
+                    Espace Personnel Artiste
+                  </span>
+                  {dashboardData?.profile?.isVerifiedArtist && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#008A3B]/20 border border-[#008A3B]/40 px-2.5 py-0.5 text-[10px] font-bold text-[#00D05B]">
+                      <ShieldCheck className="h-3 w-3" /> Artiste vérifié
+                    </span>
+                  )}
+                </div>
                 <h1 className="text-2xl font-black text-white">
-                  {dashboardData?.profile.stageName || user.fullName || 'Mon Studio'}
+                  {dashboardData?.profile?.stageName || user.fullName || 'Mon Studio'}
                 </h1>
                 <p className="text-xs text-gray-300 mt-1">
-                  Gérez uniquement vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.
+                  Gérez vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.
                 </p>
               </div>
 
-              <button
-                onClick={() => setPublishModalOpen(true)}
-                className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black text-black shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition"
-              >
-                <Plus className="h-4 w-4" />
-                <span>Ajouter un album ou un son</span>
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  onClick={() => setProfileModalOpen(true)}
+                  className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
+                >
+                  <ShieldCheck className="h-4 w-4 text-[#00D05B]" />
+                  <span>Profil &amp; Carte BBDA/BURIDA</span>
+                </button>
+                {dashboardData?.profile?.id && (
+                  <Link
+                    href={`/artists/${dashboardData.profile.id}`}
+                    className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Voir profil public</span>
+                  </Link>
+                )}
+                <button
+                  onClick={() => setPublishModalOpen(true)}
+                  className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black text-black shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition"
+                >
+                  <Plus className="h-4 w-4" />
+                  <span>Ajouter un Album/EP ou Single</span>
+                </button>
+              </div>
             </div>
 
             {loading ? (
@@ -296,7 +395,6 @@ export default function ArtistDashboard() {
               </div>
             ) : (
               <>
-                {/* 3 KPIs Artiste uniquement */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-[#008A3B]/40">
                     <div className="flex items-center justify-between text-xs text-gray-400">
@@ -337,21 +435,22 @@ export default function ArtistDashboard() {
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">{tracks.length}</div>
                     <p className="mt-3 text-[11px] text-gray-400">
-                      Uniquement les titres mis en ligne depuis votre compte
+                      {dashboardData?.stats?.totalViews ?? 0} vues •{' '}
+                      {dashboardData?.stats?.totalStreams ?? 0} écoutes
                     </p>
                   </div>
                 </div>
 
-                {/* Mes Sons & Albums mis en ligne */}
+                {/* Mes Sons & Albums */}
                 <section className="mt-10">
-                  <h3 className="text-lg font-bold text-white mb-4">Mes Sons & Albums Mis en Ligne</h3>
+                  <h3 className="text-lg font-bold text-white mb-4">Mes Sons &amp; Albums Mis en Ligne</h3>
                   <div className="overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/50">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
                         <tr>
-                          <th className="p-3.5">Pochette & Son</th>
+                          <th className="p-3.5">Pochette &amp; Son</th>
                           <th className="p-3.5">Album / Format</th>
-                          <th className="p-3.5">Prix</th>
+                          <th className="p-3.5">Vues / Écoutes</th>
                           <th className="p-3.5">Paiements sur ce son</th>
                           <th className="p-3.5">Montant total</th>
                           <th className="p-3.5">Statut</th>
@@ -361,11 +460,11 @@ export default function ArtistDashboard() {
                         {tracks.length === 0 ? (
                           <tr>
                             <td colSpan={6} className="p-6 text-center text-gray-400">
-                              Vous n’avez pas encore mis de son en ligne. Cliquez sur « Ajouter un album ou un son ».
+                              Vous n’avez pas encore mis de son en ligne. Cliquez sur « Ajouter un Album/EP ou Single ».
                             </td>
                           </tr>
                         ) : (
-                          tracks.map((track) => {
+                          tracks.map((track: any) => {
                             const payments = track.paymentsCount ?? track.saleCount ?? 0;
                             const totalAmount =
                               track.grossRevenueXOF ?? payments * (track.priceXOF || 0);
@@ -385,9 +484,17 @@ export default function ArtistDashboard() {
                                       className="h-10 w-10 rounded-lg object-cover border border-white/10 bg-zinc-800"
                                     />
                                     <div>
-                                      <div className="font-bold text-white">{track.title}</div>
+                                      <div className="font-bold text-white flex items-center gap-1.5">
+                                        <span>{track.title}</span>
+                                        {track.isExplicit && (
+                                          <span className="rounded bg-zinc-700 px-1 text-[9px] font-black">
+                                            E
+                                          </span>
+                                        )}
+                                      </div>
                                       <div className="text-[11px] text-gray-400">
                                         {track.release?.genre || 'Musique'}
+                                        {track.featuringNames ? ` • feat. ${track.featuringNames}` : ''}
                                       </div>
                                     </div>
                                   </div>
@@ -397,10 +504,12 @@ export default function ArtistDashboard() {
                                     {track.release?.title || track.title}
                                   </div>
                                   <div className="text-[10px] text-gray-500 uppercase">
-                                    {track.release?.type || 'SINGLE'}
+                                    {track.release?.type || 'SINGLE'} • {track.priceXOF} F
                                   </div>
                                 </td>
-                                <td className="p-3.5 text-gray-200">{track.priceXOF} F</td>
+                                <td className="p-3.5 text-gray-300">
+                                  {track.viewCount ?? 0} vues • {track.streamCount ?? 0} écoutes
+                                </td>
                                 <td className="p-3.5 font-bold text-white">
                                   {payments} paiement{payments > 1 ? 's' : ''}
                                 </td>
@@ -464,22 +573,19 @@ export default function ArtistDashboard() {
         )}
       </main>
 
-      {/* Modal Ajouter un Album ou un Son avec Pochette */}
+      {/* Modal Ajouter un Album/EP ou Single */}
       {publishModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
           <div className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <h3 className="text-lg font-black text-white">Ajouter un Album ou un Son</h3>
+            <h3 className="text-lg font-black text-white">Ajouter un Album/EP ou Single</h3>
             <p className="text-xs text-gray-400 mt-1">
-              Ajoutez votre pochette, vos morceaux et fixez votre prix de vente direct aux fans.
+              Ajoutez votre pochette (1250px×1250px), vos morceaux et fixez votre prix de vente.
             </p>
 
             {publishSuccess ? (
               <div className="py-6 text-center">
                 <CheckCircle className="mx-auto h-12 w-12 text-[#008A3B] mb-2" />
                 <h4 className="text-base font-bold text-white">Enregistré dans votre espace !</h4>
-                <p className="text-xs text-gray-400 mt-1">
-                  Votre création apparaît maintenant dans la liste de vos sons.
-                </p>
                 <button
                   onClick={() => {
                     setPublishSuccess(false);
@@ -498,63 +604,57 @@ export default function ArtistDashboard() {
                   </div>
                 )}
 
-                {/* Choix Son vs Album */}
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setReleaseType('SINGLE')}
-                    className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold border transition ${
-                      releaseType === 'SINGLE'
-                        ? 'border-amber-400 bg-amber-500/20 text-white'
-                        : 'border-white/10 bg-white/5 text-gray-400'
-                    }`}
-                  >
-                    <Music className="h-4 w-4" />
-                    <span>Un Son (Single)</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setReleaseType('ALBUM')}
-                    className={`flex items-center justify-center gap-2 rounded-xl py-2.5 text-xs font-bold border transition ${
-                      releaseType === 'ALBUM'
-                        ? 'border-amber-400 bg-amber-500/20 text-white'
-                        : 'border-white/10 bg-white/5 text-gray-400'
-                    }`}
-                  >
-                    <Disc className="h-4 w-4" />
-                    <span>Un Album</span>
-                  </button>
+                <div className="grid grid-cols-3 gap-2">
+                  {(['SINGLE', 'EP', 'ALBUM'] as const).map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => setReleaseType(t)}
+                      className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-bold border transition ${
+                        releaseType === t
+                          ? 'border-amber-400 bg-amber-500/20 text-white'
+                          : 'border-white/10 bg-white/5 text-gray-400'
+                      }`}
+                    >
+                      {t === 'SINGLE' ? <Music className="h-3.5 w-3.5" /> : <Disc className="h-3.5 w-3.5" />}
+                      <span>{t}</span>
+                    </button>
+                  ))}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label className="text-xs font-semibold text-gray-300 block mb-1">
-                      {releaseType === 'ALBUM' ? "Titre de l'Album" : 'Titre du Son'}
+                      {releaseType === 'SINGLE' ? 'Titre du Son' : `Titre de l'${releaseType}`}
                     </label>
                     <input
                       type="text"
                       value={releaseTitle}
                       onChange={(e) => setReleaseTitle(e.target.value)}
-                      placeholder={releaseType === 'ALBUM' ? 'Ex: Sahel Lumière' : 'Ex: Mon Premier Son'}
-                      className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
+                      placeholder="Ex: Sahel Lumière"
+                      className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
                     />
                   </div>
                   <div>
                     <label className="text-xs font-semibold text-gray-300 block mb-1">Genre</label>
-                    <input
-                      type="text"
+                    <select
                       value={genre}
                       onChange={(e) => setGenre(e.target.value)}
-                      className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white focus:outline-none focus:ring-2 focus:ring-amber-400"
-                    />
+                      className="w-full rounded-xl bg-zinc-900 border border-white/10 py-2.5 px-3 text-xs text-white"
+                    >
+                      {OFFICIAL_GENRES.map((g) => (
+                        <option key={g} value={g}>
+                          {g}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                 </div>
 
-                {/* Pochette + Aperçu */}
                 <div className="rounded-xl border border-white/10 bg-white/5 p-3">
                   <label className="text-xs font-semibold text-gray-300 flex items-center gap-1.5 mb-2">
                     <ImageIcon className="h-3.5 w-3.5 text-amber-400" />
-                    <span>Pochette du {releaseType === 'ALBUM' ? 'Projet' : 'Son'}</span>
+                    <span>Pochette carrée (1250px × 1250px recommandée)</span>
                   </label>
                   <div className="flex items-center gap-3">
                     <img
@@ -566,14 +666,14 @@ export default function ArtistDashboard() {
                       <input
                         type="file"
                         accept="image/*"
-                        onChange={handleCoverFileChange}
-                        className="block w-full text-[11px] text-gray-300 file:mr-2 file:rounded-lg file:border-0 file:bg-amber-500 file:px-3 file:py-1 file:text-[11px] file:font-bold file:text-black hover:file:bg-amber-400"
+                        onChange={(e) => handleImageUpload(e, setCoverUrl)}
+                        className="block w-full text-[11px] text-gray-300 file:mr-2 file:rounded-lg file:border-0 file:bg-amber-500 file:px-3 file:py-1 file:text-[11px] file:font-bold file:text-black"
                       />
                       <input
                         type="url"
                         value={coverUrl}
                         onChange={(e) => setCoverUrl(e.target.value)}
-                        placeholder="Ou coller le lien image HTTPS de la pochette"
+                        placeholder="Ou coller le lien image HTTPS"
                         className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-[11px] text-white"
                       />
                     </div>
@@ -581,43 +681,89 @@ export default function ArtistDashboard() {
                 </div>
 
                 {releaseType === 'SINGLE' ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
+                  <>
+                    <div className="relative">
                       <label className="text-xs font-semibold text-gray-300 block mb-1">
-                        Prix (FCFA)
+                        Artiste en featuring (optionnel)
                       </label>
                       <input
-                        type="number"
-                        min={100}
-                        value={singlePriceXOF}
-                        onChange={(e) => setSinglePriceXOF(e.target.value)}
+                        type="text"
+                        value={singleFeaturing}
+                        onChange={(e) => setSingleFeaturing(e.target.value)}
+                        placeholder="Tapez le nom d'un artiste..."
                         className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
                       />
+                      {featuringSuggestions.length > 0 && (
+                        <div className="mt-1 rounded-lg border border-white/10 bg-zinc-900 p-1 text-xs">
+                          {featuringSuggestions.map((s) => (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => {
+                                setSingleFeaturing(s.stageName);
+                                setFeaturingSuggestions([]);
+                              }}
+                              className="block w-full text-left px-2 py-1 hover:bg-white/10 rounded"
+                            >
+                              {s.stageName}
+                            </button>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <label className="text-xs font-semibold text-gray-300 block mb-1">
-                        Lien Audio MP3
-                      </label>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="text-xs font-semibold text-gray-300 block mb-1">
+                          Prix (FCFA)
+                        </label>
+                        <input
+                          type="number"
+                          min={100}
+                          value={singlePriceXOF}
+                          onChange={(e) => setSinglePriceXOF(e.target.value)}
+                          className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs font-semibold text-gray-300 block mb-1">
+                          Lien Audio (MP3 / WAV)
+                        </label>
+                        <input
+                          type="url"
+                          value={singleAudioUrl}
+                          onChange={(e) => setSingleAudioUrl(e.target.value)}
+                          className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                        />
+                      </div>
+                    </div>
+                    <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                       <input
-                        type="url"
-                        value={singleAudioUrl}
-                        onChange={(e) => setSingleAudioUrl(e.target.value)}
-                        className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                        type="checkbox"
+                        checked={singleExplicit}
+                        onChange={(e) => setSingleExplicit(e.target.checked)}
+                        className="rounded accent-amber-400"
                       />
-                    </div>
-                  </div>
+                      <span>Contenu Explicite (affiche un badge E)</span>
+                    </label>
+                  </>
                 ) : (
                   <div className="space-y-2.5">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-gray-300">
-                        Sons de l’Album ({albumTracks.length})
+                        Morceaux du projet ({albumTracks.length})
                       </span>
                       <button
                         type="button"
                         onClick={() =>
                           setAlbumTracks((prev) => [
                             ...prev,
-                            { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO },
+                            {
+                              title: '',
+                              priceXOF: '500',
+                              audioUrl: DEFAULT_AUDIO,
+                              featuringNames: '',
+                              isExplicit: false,
+                            },
                           ])
                         }
                         className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-bold text-amber-300 hover:bg-white/20"
@@ -627,10 +773,7 @@ export default function ArtistDashboard() {
                     </div>
 
                     {albumTracks.map((tr, idx) => (
-                      <div
-                        key={idx}
-                        className="rounded-xl border border-white/10 bg-white/5 p-2.5 space-y-2"
-                      >
+                      <div key={idx} className="rounded-xl border border-white/10 bg-white/5 p-2.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold text-gray-400">
                             Piste #{idx + 1}
@@ -672,10 +815,22 @@ export default function ArtistDashboard() {
                                 )
                               )
                             }
-                            placeholder="Prix F"
                             className="rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
                           />
                         </div>
+                        <input
+                          type="text"
+                          value={tr.featuringNames}
+                          onChange={(e) =>
+                            setAlbumTracks((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, featuringNames: e.target.value } : item
+                              )
+                            )
+                          }
+                          placeholder="Featuring (optionnel)"
+                          className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-[11px] text-white"
+                        />
                         <input
                           type="url"
                           value={tr.audioUrl}
@@ -686,9 +841,23 @@ export default function ArtistDashboard() {
                               )
                             )
                           }
-                          placeholder="Lien audio MP3"
+                          placeholder="Lien audio MP3 / WAV"
                           className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-[11px] text-white"
                         />
+                        <label className="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={tr.isExplicit}
+                            onChange={(e) =>
+                              setAlbumTracks((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, isExplicit: e.target.checked } : item
+                                )
+                              )
+                            }
+                          />
+                          <span>Explicite (E)</span>
+                        </label>
                       </div>
                     ))}
                   </div>
@@ -706,7 +875,7 @@ export default function ArtistDashboard() {
                     type="button"
                     disabled={submittingRelease}
                     onClick={handleSubmitRelease}
-                    className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition disabled:opacity-50"
+                    className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white"
                   >
                     {submittingRelease ? 'Publication...' : 'Mettre en ligne'}
                   </button>
@@ -717,7 +886,110 @@ export default function ArtistDashboard() {
         </div>
       )}
 
-      {/* Modal Retrait Mobile Money (seuil 500 F) */}
+      {/* Modal Profil Public & Carte d'Artiste BBDA/BURIDA */}
+      {profileModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <form
+            onSubmit={handleSaveProfile}
+            className="w-full max-w-lg rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3"
+          >
+            <h3 className="text-lg font-black text-white">
+              Profil Public &amp; Carte d&apos;Artiste (BBDA/BURIDA)
+            </h3>
+            <p className="text-xs text-gray-400">
+              Votre photo, bio et réseaux sociaux (Facebook, Snapchat, YouTube uniquement) sont visibles sur votre fiche publique.
+            </p>
+            {profileMsg && (
+              <div className="rounded-lg bg-white/10 p-2.5 text-xs text-amber-300">{profileMsg}</div>
+            )}
+            <div>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">Photo de profil</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUpload(e, setPhotoProUrl)}
+                className="block w-full text-[11px] text-gray-300 mb-1"
+              />
+              <input
+                type="url"
+                value={photoProUrl}
+                onChange={(e) => setPhotoProUrl(e.target.value)}
+                placeholder="URL photo de profil"
+                className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">Biographie</label>
+              <textarea
+                rows={3}
+                value={bio}
+                onChange={(e) => setBio(e.target.value)}
+                placeholder="Présentez votre parcours musical..."
+                className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input
+                type="url"
+                value={facebookUrl}
+                onChange={(e) => setFacebookUrl(e.target.value)}
+                placeholder="Lien Facebook"
+                className="rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+              <input
+                type="url"
+                value={snapchatUrl}
+                onChange={(e) => setSnapchatUrl(e.target.value)}
+                placeholder="Lien Snapchat"
+                className="rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+              <input
+                type="url"
+                value={youtubeUrl}
+                onChange={(e) => setYoutubeUrl(e.target.value)}
+                placeholder="Lien YouTube"
+                className="rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+            </div>
+            <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 space-y-2">
+              <label className="text-xs font-bold text-amber-300 block">
+                Photo de votre carte d&apos;artiste (BBDA / BURIDA)
+              </label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => handleImageUpload(e, setCardPhotoUrl)}
+                className="block w-full text-[11px] text-gray-300"
+              />
+              <input
+                type="url"
+                value={cardPhotoUrl}
+                onChange={(e) => setCardPhotoUrl(e.target.value)}
+                placeholder="Ou URL photo carte BBDA/BURIDA"
+                className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
+              />
+            </div>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setProfileModalOpen(false)}
+                className="flex-1 rounded-xl bg-white/10 py-2.5 text-xs font-semibold text-gray-300"
+              >
+                Fermer
+              </button>
+              <button
+                type="submit"
+                disabled={savingProfile}
+                className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white"
+              >
+                {savingProfile ? 'Enregistrement...' : 'Enregistrer'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Retrait Mobile Money */}
       {payoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
           <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
@@ -725,14 +997,10 @@ export default function ArtistDashboard() {
             <p className="text-xs text-gray-400 mt-1">
               Disponible : <strong>{withdrawable.toLocaleString('fr-FR')} F CFA</strong> (min. 500 F)
             </p>
-
             {payoutSuccess ? (
               <div className="py-6 text-center">
                 <CheckCircle className="mx-auto h-12 w-12 text-[#008A3B] mb-2" />
                 <h4 className="text-base font-bold text-white">Retrait demandé !</h4>
-                <p className="text-xs text-gray-400 mt-1">
-                  Votre demande de versement Mobile Money a bien été enregistrée.
-                </p>
                 <button
                   onClick={() => {
                     setPayoutSuccess(false);
@@ -750,54 +1018,35 @@ export default function ArtistDashboard() {
                     {payoutError}
                   </div>
                 )}
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">
-                    Montant à retirer (FCFA)
-                  </label>
-                  <input
-                    type="number"
-                    min={500}
-                    value={payoutAmount}
-                    onChange={(e) => setPayoutAmount(e.target.value)}
-                    className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
-                  />
+                <input
+                  type="number"
+                  min={500}
+                  value={payoutAmount}
+                  onChange={(e) => setPayoutAmount(e.target.value)}
+                  className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                />
+                <div className="grid grid-cols-3 gap-2">
+                  {['ORANGE_MONEY', 'MOOV_MONEY', 'WAVE'].map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      onClick={() => setPayoutMethod(m)}
+                      className={`rounded-xl py-2 text-[11px] font-bold border ${
+                        payoutMethod === m
+                          ? 'border-[#008A3B] bg-[#008A3B]/20 text-white'
+                          : 'border-white/10 bg-white/5 text-gray-400'
+                      }`}
+                    >
+                      {m.replace('_', ' ')}
+                    </button>
+                  ))}
                 </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">
-                    Opérateur Mobile Money
-                  </label>
-                  <div className="grid grid-cols-3 gap-2">
-                    {['ORANGE_MONEY', 'MOOV_MONEY', 'WAVE'].map((m) => (
-                      <button
-                        key={m}
-                        type="button"
-                        onClick={() => setPayoutMethod(m)}
-                        className={`rounded-xl py-2 text-[11px] font-bold border transition ${
-                          payoutMethod === m
-                            ? 'border-[#008A3B] bg-[#008A3B]/20 text-white'
-                            : 'border-white/10 bg-white/5 text-gray-400'
-                        }`}
-                      >
-                        {m.replace('_', ' ')}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">
-                    Numéro Mobile Money
-                  </label>
-                  <input
-                    type="tel"
-                    value={payoutPhone}
-                    onChange={(e) => setPayoutPhone(e.target.value)}
-                    className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
-                  />
-                </div>
-
+                <input
+                  type="tel"
+                  value={payoutPhone}
+                  onChange={(e) => setPayoutPhone(e.target.value)}
+                  className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                />
                 <div className="flex gap-2 pt-2">
                   <button
                     type="button"
@@ -810,7 +1059,7 @@ export default function ArtistDashboard() {
                     type="button"
                     disabled={submittingPayout}
                     onClick={handleSubmitPayout}
-                    className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition disabled:opacity-50"
+                    className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white"
                   >
                     {submittingPayout ? 'Envoi...' : 'Valider le Retrait'}
                   </button>

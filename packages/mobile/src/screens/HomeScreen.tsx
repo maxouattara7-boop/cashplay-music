@@ -47,7 +47,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   showSearch = false,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'PREORDERS' | 'POPULAR'>('ALL');
+  const [selectedFilter, setSelectedFilter] = useState<'ALL' | 'STREAMS' | 'POPULAR'>('ALL');
+  const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [catalogTracks, setCatalogTracks] = useState<CatalogTrackCard[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -96,32 +97,54 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     loadCatalog();
   }, [loadCatalog]);
 
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setActiveBannerIdx((prev) => (prev + 1) % 4);
+    }, 5000);
+    return () => clearInterval(timer);
+  }, []);
+
   const featuredBanners = [
     {
       id: 'banner-1',
-      badge: 'PRÉVENTES J-14',
-      title: 'Soutenez vos artistes avant la sortie',
-      subtitle: 'Paiement Mobile Money Orange, Moov & Wave',
-      bgGradient: ['#006B2E', '#0a0c0e'],
+      badge: 'AU BUREAU',
+      title: 'Écoutez la meilleure musique africaine',
+      subtitle: 'Extraits de 30s • Paiement Orange Money, Moov & Wave',
     },
     {
       id: 'banner-2',
-      badge: '80% AYANTS DROIT',
+      badge: 'AU SPORT',
+      title: 'Vibrez avec vos artistes préférés',
+      subtitle: 'Écoute fluide & coffre hors-ligne chiffré',
+    },
+    {
+      id: 'banner-3',
+      badge: 'EN DÉTENTE',
       title: 'La musique prend de la valeur.',
-      subtitle: 'Écoute sécurisée & coffre hors-ligne chiffré',
-      bgGradient: ['#1e3a8a', '#0a0c0e'],
+      subtitle: 'Achetez vos singles, EPs et albums en un geste',
+    },
+    {
+      id: 'banner-4',
+      badge: 'EN SOIRÉE',
+      title: 'Exclus & nouveautés du continent',
+      subtitle: 'Découvrez les hits et top ventes CashPlay',
     },
   ];
 
-  const filteredTracks = catalogTracks.filter((track) => {
-    if (selectedFilter === 'PREORDERS' && !track.isPreOrder) return false;
-    if (selectedFilter === 'POPULAR' && track.salesCount < 100) return false;
-    if (searchQuery) {
-      const q = searchQuery.toLowerCase();
-      return track.title.toLowerCase().includes(q) || track.artist.toLowerCase().includes(q);
-    }
-    return true;
-  });
+  const activeBanner = featuredBanners[activeBannerIdx];
+
+  const filteredTracks = [...catalogTracks]
+    .filter((track) => {
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase();
+        return track.title.toLowerCase().includes(q) || track.artist.toLowerCase().includes(q);
+      }
+      return true;
+    })
+    .sort((a, b) => {
+      if (selectedFilter === 'POPULAR') return b.salesCount - a.salesCount;
+      return 0;
+    });
 
   const handlePlayTrack = (track: any) => {
     mobileAudio.loadTrack({
@@ -169,30 +192,23 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           />
         }
       >
-        {/* 2. CARROUSEL HORIZONTAL DES BANNIÈRES (Événements & Sorties Exclusives) */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={styles.bannerCarousel}
-          contentContainerStyle={{ paddingHorizontal: 14 }}
-        >
-          {featuredBanners.map((banner) => (
-            <View key={banner.id} style={styles.bannerCard}>
-              <View style={styles.bannerBadgeContainer}>
-                <Text style={styles.bannerBadgeText}>{banner.badge}</Text>
-              </View>
-              <Text style={styles.bannerTitle}>{banner.title}</Text>
-              <Text style={styles.bannerSubtitle}>{banner.subtitle}</Text>
+        {/* 2. CARROUSEL BANNIÈRE (rotation toutes les 5 secondes) */}
+        <View style={{ paddingHorizontal: 14, marginBottom: 14 }}>
+          <View style={[styles.bannerCard, { width: '100%', marginRight: 0 }]}>
+            <View style={styles.bannerBadgeContainer}>
+              <Text style={styles.bannerBadgeText}>{activeBanner.badge}</Text>
             </View>
-          ))}
-        </ScrollView>
+            <Text style={styles.bannerTitle}>{activeBanner.title}</Text>
+            <Text style={styles.bannerSubtitle}>{activeBanner.subtitle}</Text>
+          </View>
+        </View>
 
         {/* 3. FILTRES RAPIDES */}
         <View style={styles.filtersRow}>
           {[
-            { key: 'ALL', label: 'Toutes les Musiques' },
-            { key: 'PREORDERS', label: '✨ Préventes Exclusives' },
-            { key: 'POPULAR', label: '🔥 Top Ventes' },
+            { key: 'ALL', label: 'Toute la musique' },
+            { key: 'STREAMS', label: '🎧 Les plus écoutées' },
+            { key: 'POPULAR', label: '🔥 Top Vente' },
           ].map((f) => (
             <TouchableOpacity
               key={f.key}
@@ -247,12 +263,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               style={styles.trackGridCard}
               activeOpacity={0.85}
               onPress={() => {
+                mobileApi.recordTrackView(item.id);
                 if (onSelectTrack) {
                   onSelectTrack({
                     ...item,
                     priceXOF: item.priceNumber,
                     daysRemaining: item.days,
-                    description: `${item.artist} vous propose cette œuvre exclusive intitulée "${item.title}". Achetez directement par Mobile Money pour soutenir l'artiste.`,
+                    description: `${item.artist} vous propose "${item.title}". Achetez par Mobile Money pour écouter en illimité.`,
                   });
                 } else {
                   handlePlayTrack(item);

@@ -31,21 +31,45 @@ export interface GoogleLoginDTO {
 
 export class AuthService {
   /**
+   * Normalise un numéro de téléphone pour garantir la synchronisation App Mobile <-> Web
+   */
+  private normalizePhoneVariants(raw?: string): string[] {
+    if (!raw) return [];
+    const cleaned = raw.replace(/[\s\-().]/g, '');
+    if (!cleaned) return [];
+    const variants = new Set<string>([raw.trim(), cleaned]);
+    if (cleaned.startsWith('00226')) {
+      const local = cleaned.slice(5);
+      variants.add(local);
+      variants.add(`+226${local}`);
+    } else if (cleaned.startsWith('+226')) {
+      variants.add(cleaned.slice(4));
+    } else if (/^\d{8}$/.test(cleaned)) {
+      variants.add(`+226${cleaned}`);
+    }
+    return Array.from(variants);
+  }
+
+  /**
    * Création d'un nouvel utilisateur (Auditeur, Artiste ou Label)
    */
   async register(data: RegisterDTO) {
-    if (!data.email && !data.phone) {
+    const email = data.email?.trim().toLowerCase() || undefined;
+    const rawPhone = data.phone?.trim() || undefined;
+    if (!email && !rawPhone) {
       throw new Error('Un email ou un numéro de téléphone est requis');
     }
 
-    // Vérifier l'unicité
+    const phoneVariants = this.normalizePhoneVariants(rawPhone);
+    const canonicalPhone = phoneVariants.find((v) => v.startsWith('+')) || phoneVariants[0];
+
+    // Vérifier l'unicité (avec variantes de numéro pour synchroniser App et Web)
+    const orFilters: any[] = [];
+    if (email) orFilters.push({ email });
+    if (phoneVariants.length > 0) orFilters.push({ phone: { in: phoneVariants } });
+
     const existingUser = await prisma.user.findFirst({
-      where: {
-        OR: [
-          data.email ? { email: data.email } : {},
-          data.phone ? { phone: data.phone } : {},
-        ],
-      },
+      where: { OR: orFilters },
     });
 
     if (existingUser) {
@@ -58,8 +82,8 @@ export class AuthService {
     // Création de l'utilisateur
     const user = await prisma.user.create({
       data: {
-        email: data.email,
-        phone: data.phone,
+        email,
+        phone: canonicalPhone,
         fullName: data.fullName,
         passwordHash,
         role,
@@ -121,12 +145,18 @@ export class AuthService {
   }
 
   /**
-   * Connexion avec Email ou Téléphone
+   * Connexion avec Email ou Téléphone (synchronisé App & Web)
    */
   async login(data: LoginDTO) {
+    const trimmed = data.identifier.trim();
+    const isEmail = trimmed.includes('@');
+    const phoneVariants = isEmail ? [] : this.normalizePhoneVariants(trimmed);
+
     const user = await prisma.user.findFirst({
       where: {
-        OR: [{ email: data.identifier }, { phone: data.identifier }],
+        OR: isEmail
+          ? [{ email: trimmed.toLowerCase() }]
+          : [{ phone: { in: phoneVariants } }],
       },
       include: {
         artistProfile: true,

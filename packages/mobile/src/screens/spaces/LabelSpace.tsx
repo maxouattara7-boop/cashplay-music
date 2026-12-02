@@ -166,40 +166,29 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
 
       {loading && <ActivityIndicator size="small" color={CashPlayColors.primary} />}
 
-      {/* Roster & Splits */}
+      {/* Catalogue & Parts (verrouillées après création) */}
       <View style={styles.sectionCard}>
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Roster & Répartition (Splits)</Text>
-          <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddRoster(true)}>
-            <Text style={styles.addBtnText}>+ Artiste</Text>
-          </TouchableOpacity>
+          <Text style={styles.sectionTitle}>Catalogue &amp; Parts</Text>
+          {profile?.isSubscriptionActive && (
+            <TouchableOpacity style={styles.addBtn} onPress={() => setShowAddRoster(true)}>
+              <Text style={styles.addBtnText}>+ Artiste</Text>
+            </TouchableOpacity>
+          )}
         </View>
 
         {roster.length === 0 ? (
-          <Text style={styles.emptyText}>Aucun artiste rattaché pour le moment.</Text>
+          <Text style={styles.emptyText}>Aucun artiste dans votre catalogue pour le moment.</Text>
         ) : (
           roster.map((rel) => (
             <View key={rel.id} style={styles.rosterRow}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.rosterArtist}>{rel.artist?.stageName || 'Artiste'}</Text>
                 <Text style={styles.rosterSplit}>
-                  Artiste {rel.artistSplitPct}% • Label {rel.labelSplitPct}%
+                  Part Artiste {rel.artistSplitPct}% • Part Label {rel.labelSplitPct}%
                 </Text>
               </View>
-              <View style={styles.splitActions}>
-                <TouchableOpacity
-                  style={styles.splitStepBtn}
-                  onPress={() => handleAdjustSplit(rel.id, rel.artistSplitPct - 5)}
-                >
-                  <Text style={styles.splitStepText}>-5%</Text>
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={styles.splitStepBtn}
-                  onPress={() => handleAdjustSplit(rel.id, rel.artistSplitPct + 5)}
-                >
-                  <Text style={styles.splitStepText}>+5%</Text>
-                </TouchableOpacity>
-              </View>
+              <Text style={{ color: '#9CA3AF', fontSize: 10 }}>Part verrouillée</Text>
             </View>
           ))
         )}

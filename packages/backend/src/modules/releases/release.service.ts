@@ -8,6 +8,7 @@ export interface CreateReleaseDTO {
   genre: string;
   coverUrl: string;
   description?: string;
+  artistId?: string;
   isGlobalDistribution?: boolean;
   isPreOrder?: boolean;
   preOrderStartDate?: string | Date;
@@ -51,7 +52,18 @@ export class ReleaseService {
         where: { userId },
       });
       if (!label) throw new Error('Profil label introuvable');
+      if (
+        !label.isSubscriptionActive ||
+        (label.subscriptionExpiresAt && label.subscriptionExpiresAt < new Date())
+      ) {
+        throw new Error(
+          'Abonnement annuel Label requis ou expiré. Renouvelez votre abonnement pour publier un projet.'
+        );
+      }
       labelId = label.id;
+      if (data.artistId) {
+        artistId = data.artistId;
+      }
     }
 
     const fee = this.calculateDistributionFee(data.type, Boolean(data.isGlobalDistribution));

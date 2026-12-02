@@ -8,6 +8,7 @@ export interface InitiatePaymentDTO {
   trackId?: string;
   releaseId?: string;
   isLabelSubscription?: boolean;
+  customAmountXOF?: number; // Pour Achat Fan VIP
   paymentMethod: string; // ORANGE_MONEY, MOOV_MONEY, WAVE, CARD
   customerPhone?: string;
   customerEmail?: string;
@@ -19,11 +20,23 @@ export class PaymentService {
    */
   async initiatePayment(data: InitiatePaymentDTO) {
     let amountXOF = 0;
+    let isVipPurchase = false;
 
     if (data.trackId) {
       const track = await prisma.track.findUnique({ where: { id: data.trackId } });
       if (!track) throw new Error('Morceau introuvable');
-      amountXOF = track.priceXOF;
+      if (data.customAmountXOF !== undefined && data.customAmountXOF !== null) {
+        const vipAmount = Math.round(Number(data.customAmountXOF));
+        if (Number.isNaN(vipAmount) || vipAmount < track.priceXOF) {
+          throw new Error(
+            `Le montant Achat Fan VIP doit être au moins égal à ${track.priceXOF} FCFA`
+          );
+        }
+        amountXOF = vipAmount;
+        isVipPurchase = true;
+      } else {
+        amountXOF = track.priceXOF;
+      }
     } else if (data.releaseId) {
       const release = await prisma.release.findUnique({ where: { id: data.releaseId } });
       if (!release) throw new Error('Sortie introuvable');
@@ -40,6 +53,7 @@ export class PaymentService {
         trackId: data.trackId,
         releaseId: data.releaseId,
         amountXOF,
+        isVipPurchase,
         paymentMethod: data.paymentMethod,
         status: PaymentStatus.PENDING,
       },
@@ -128,6 +142,14 @@ export class PaymentService {
           where: { id: order.trackId },
           data: { saleCount: { increment: 1 } },
         });
+
+        // Attribution du Boost Score au mélomane (+100 standard / +200 Fan VIP)
+        await prisma.user
+          .update({
+            where: { id: order.userId },
+            data: { boostScore: { increment: (order as any).isVipPurchase ? 200 : 100 } },
+          })
+          .catch(() => null);
 
         // Créditer le créateur (Artiste ou Label) selon la commission officielle : 20% CashPlay / 80% Ayants droit
         if (order.track.artistId) {
