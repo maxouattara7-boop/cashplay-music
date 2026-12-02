@@ -1,5 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, SafeAreaView, Platform, StatusBar as RNStatusBar } from 'react-native';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  SafeAreaView,
+  Platform,
+  StatusBar as RNStatusBar,
+  BackHandler,
+  ToastAndroid,
+} from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { CashPlayColors } from './src/theme/colors';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -18,10 +26,70 @@ export default function App() {
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAuthData | null>(null);
   const [activeTab, setActiveTab] = useState<'home' | 'library' | 'profile'>('home');
+  const [tabHistory, setTabHistory] = useState<Array<'home' | 'library' | 'profile'>>([]);
   const [showHomeSearch, setShowHomeSearch] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<TrackDetailData | null>(null);
   const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
+  const lastBackPressRef = useRef<number>(0);
+
+  const navigateToTab = useCallback(
+    (nextTab: 'home' | 'library' | 'profile') => {
+      if (nextTab === activeTab) return;
+      setTabHistory((prev) => [...prev, activeTab]);
+      setActiveTab(nextTab);
+    },
+    [activeTab]
+  );
+
+  useEffect(() => {
+    const onHardwareBackPress = () => {
+      if (!currentUser) {
+        return false;
+      }
+
+      if (isDrawerOpen) {
+        setIsDrawerOpen(false);
+        return true;
+      }
+
+      if (selectedTrack) {
+        setSelectedTrack(null);
+        return true;
+      }
+
+      if (activeTab === 'home' && showHomeSearch) {
+        setShowHomeSearch(false);
+        return true;
+      }
+
+      if (tabHistory.length > 0) {
+        const previousTab = tabHistory[tabHistory.length - 1];
+        setTabHistory((prev) => prev.slice(0, -1));
+        setActiveTab(previousTab);
+        return true;
+      }
+
+      if (activeTab !== 'home') {
+        setActiveTab('home');
+        return true;
+      }
+
+      // Double appui sur Retour depuis l'accueil pour éviter de quitter accidentellement
+      const now = Date.now();
+      if (now - lastBackPressRef.current < 2000) {
+        return false;
+      }
+      lastBackPressRef.current = now;
+      if (Platform.OS === 'android') {
+        ToastAndroid.show('Appuyez encore une fois pour quitter', ToastAndroid.SHORT);
+      }
+      return true;
+    };
+
+    const subscription = BackHandler.addEventListener('hardwareBackPress', onHardwareBackPress);
+    return () => subscription.remove();
+  }, [currentUser, isDrawerOpen, selectedTrack, activeTab, showHomeSearch, tabHistory]);
 
   useEffect(() => {
     loadMobileSession()
@@ -79,6 +147,8 @@ export default function App() {
   const handleLogout = async () => {
     setIsDrawerOpen(false);
     setShowHomeSearch(false);
+    setSelectedTrack(null);
+    setTabHistory([]);
     setActiveTab('home');
     await saveMobileSession(null);
     setCurrentUser(null);
@@ -98,7 +168,7 @@ export default function App() {
           onTrackPurchased={(id) => {
             setPurchasedTrackIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
             setSelectedTrack(null);
-            setActiveTab('library');
+            navigateToTab('library');
           }}
         />
       ) : (
@@ -107,7 +177,7 @@ export default function App() {
             isOpen={isDrawerOpen}
             onClose={() => setIsDrawerOpen(false)}
             onNavigate={(tab) => {
-              setActiveTab(tab);
+              navigateToTab(tab);
               setIsDrawerOpen(false);
             }}
             onLogout={handleLogout}
@@ -132,7 +202,7 @@ export default function App() {
             showSearch={showHomeSearch}
             onToggleSearch={() => setShowHomeSearch((prev) => !prev)}
             onOpenDrawer={() => setIsDrawerOpen(true)}
-            onNavigate={(tab) => setActiveTab(tab)}
+            onNavigate={(tab) => navigateToTab(tab)}
             onLogout={handleLogout}
           />
 
@@ -141,8 +211,8 @@ export default function App() {
             {activeTab === 'home' && (
               <HomeScreen
                 onOpenDrawer={() => setIsDrawerOpen(true)}
-                onNavigateToLibrary={() => setActiveTab('library')}
-                onNavigateToProfile={() => setActiveTab('profile')}
+                onNavigateToLibrary={() => navigateToTab('library')}
+                onNavigateToProfile={() => navigateToTab('profile')}
                 onSelectTrack={(track) => setSelectedTrack(track)}
                 showSearch={showHomeSearch}
               />
@@ -150,7 +220,7 @@ export default function App() {
             {activeTab === 'library' && <LibraryScreen authToken={currentUser.token} />}
             {activeTab === 'profile' && (
               <ProfileScreen
-                onNavigateToLibrary={() => setActiveTab('library')}
+                onNavigateToLibrary={() => navigateToTab('library')}
                 onLogout={handleLogout}
                 initialRole={currentUser.role}
                 user={currentUser}
@@ -158,7 +228,7 @@ export default function App() {
             )}
           </View>
 
-          <MiniPlayer onNavigateToLibrary={() => setActiveTab('library')} />
+          <MiniPlayer onNavigateToLibrary={() => navigateToTab('library')} />
         </>
       )}
     </SafeAreaView>

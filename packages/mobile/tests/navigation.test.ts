@@ -131,4 +131,27 @@ describe('Intégration Mobile App CashPlay Music', () => {
     expect(hasMySpaceButton('label')).toBe(true);
     expect(initialMenuOptions).toEqual(['Mes Sons', 'Se déconnecter']);
   });
+
+  it('doit gérer la pile de retour en arrière Android avant de quitter l application', () => {
+    const history: Array<'home' | 'library' | 'profile'> = ['home', 'profile'];
+    let active: 'home' | 'library' | 'profile' = 'library';
+
+    const handleBack = () => {
+      if (history.length > 0) {
+        active = history.pop()!;
+        return true;
+      }
+      if (active !== 'home') {
+        active = 'home';
+        return true;
+      }
+      return false;
+    };
+
+    expect(handleBack()).toBe(true);
+    expect(active).toBe('profile');
+    expect(handleBack()).toBe(true);
+    expect(active).toBe('home');
+    expect(handleBack()).toBe(false);
+  });
 });
