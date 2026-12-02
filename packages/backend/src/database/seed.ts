@@ -43,45 +43,29 @@ export async function seedDatabase(): Promise<void> {
     },
   });
 
-  const artistFlobyUser = await prisma.user.upsert({
-    where: { email: 'floby@cashplay.africa' },
+  const legacyArtistEmails = [
+    'floby@cashplay.africa',
+    'amzy@cashplay.africa',
+    'smarty@cashplay.africa',
+  ];
+
+  // Libérer le numéro de téléphone avant la création de Jodala si les anciens comptes existent
+  await prisma.user.updateMany({
+    where: { email: { in: legacyArtistEmails } },
+    data: { phone: null },
+  });
+
+  const artistJodalaUser = await prisma.user.upsert({
+    where: { email: 'jodala@cashplay.africa' },
     update: {},
     create: {
-      email: 'floby@cashplay.africa',
+      email: 'jodala@cashplay.africa',
       phone: '+22670222222',
-      fullName: 'Floby',
+      fullName: 'Jodala',
       passwordHash: defaultPasswordHash,
       role: UserRole.ARTIST,
       isVerified: true,
-      referralCode: 'FLOBY-BF',
-    },
-  });
-
-  const artistAmzyUser = await prisma.user.upsert({
-    where: { email: 'amzy@cashplay.africa' },
-    update: {},
-    create: {
-      email: 'amzy@cashplay.africa',
-      phone: '+22670333333',
-      fullName: 'Amzy',
-      passwordHash: defaultPasswordHash,
-      role: UserRole.ARTIST,
-      isVerified: true,
-      referralCode: 'AMZY-BF',
-    },
-  });
-
-  const artistSmartyUser = await prisma.user.upsert({
-    where: { email: 'smarty@cashplay.africa' },
-    update: {},
-    create: {
-      email: 'smarty@cashplay.africa',
-      phone: '+22670444444',
-      fullName: 'Smarty',
-      passwordHash: defaultPasswordHash,
-      role: UserRole.ARTIST,
-      isVerified: true,
-      referralCode: 'SMARTY-BF',
+      referralCode: 'JODALA-BF',
     },
   });
 
@@ -99,39 +83,41 @@ export async function seedDatabase(): Promise<void> {
     },
   });
 
-  // 2. Profils Artistes & Label
-  const flobyProfile = await prisma.artistProfile.upsert({
-    where: { userId: artistFlobyUser.id },
+  // 2. Profil Artiste (Jodala uniquement) & Label
+  const jodalaProfile = await prisma.artistProfile.upsert({
+    where: { userId: artistJodalaUser.id },
     update: {},
     create: {
-      userId: artistFlobyUser.id,
-      stageName: 'Floby',
-      bio: 'Icône de la musique burkinabè et ambassadeur afropop.',
+      userId: artistJodalaUser.id,
+      stageName: 'Jodala',
+      bio: 'Artiste créateur officiel sur CashPlay Music.',
       withdrawableXOF: 48500,
+      isVerifiedArtist: true,
     },
   });
 
-  const amzyProfile = await prisma.artistProfile.upsert({
-    where: { userId: artistAmzyUser.id },
-    update: {},
-    create: {
-      userId: artistAmzyUser.id,
-      stageName: 'Amzy feat. Kayawoto',
-      bio: 'Voix majeure du rap burkinabè contemporain.',
-      withdrawableXOF: 25600,
-    },
+  // Supprimer les anciens comptes artistes démo (Floby, Amzy, Smarty) s'ils existent encore
+  const legacyArtists = await prisma.user.findMany({
+    where: { email: { in: legacyArtistEmails } },
+    include: { artistProfile: true },
   });
-
-  const smartyProfile = await prisma.artistProfile.upsert({
-    where: { userId: artistSmartyUser.id },
-    update: {},
-    create: {
-      userId: artistSmartyUser.id,
-      stageName: 'Smarty',
-      bio: 'Rappeur et parolier lauréat Prix Découvertes RFI.',
-      withdrawableXOF: 34000,
-    },
-  });
+  for (const oldUser of legacyArtists) {
+    if (oldUser.artistProfile) {
+      await prisma.release.updateMany({
+        where: { artistId: oldUser.artistProfile.id },
+        data: { artistId: jodalaProfile.id },
+      });
+      await prisma.track.updateMany({
+        where: { artistId: oldUser.artistProfile.id },
+        data: { artistId: jodalaProfile.id },
+      });
+      await prisma.payout.updateMany({
+        where: { artistId: oldUser.artistProfile.id },
+        data: { artistId: jodalaProfile.id },
+      });
+    }
+    await prisma.user.delete({ where: { id: oldUser.id } }).catch(() => null);
+  }
 
   const nextYear = new Date();
   nextYear.setFullYear(nextYear.getFullYear() + 1);
@@ -148,30 +134,17 @@ export async function seedDatabase(): Promise<void> {
     },
   });
 
-  // Relations Label <-> Artistes (split de revenus)
+  // Relation Label <-> Artiste Jodala
   await prisma.labelArtistRelation.upsert({
     where: {
-      labelId_artistId: { labelId: labelProfile.id, artistId: amzyProfile.id },
+      labelId_artistId: { labelId: labelProfile.id, artistId: jodalaProfile.id },
     },
     update: {},
     create: {
       labelId: labelProfile.id,
-      artistId: amzyProfile.id,
+      artistId: jodalaProfile.id,
       artistSplitPct: 70,
       labelSplitPct: 30,
-    },
-  });
-
-  await prisma.labelArtistRelation.upsert({
-    where: {
-      labelId_artistId: { labelId: labelProfile.id, artistId: smartyProfile.id },
-    },
-    update: {},
-    create: {
-      labelId: labelProfile.id,
-      artistId: smartyProfile.id,
-      artistSplitPct: 65,
-      labelSplitPct: 35,
     },
   });
 
@@ -189,7 +162,7 @@ export async function seedDatabase(): Promise<void> {
         genre: 'Afro-Rap',
         coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
         description: 'Exclusivité en prévente J-6 avant sortie officielle sur les plateformes.',
-        artistId: amzyProfile.id,
+        artistId: jodalaProfile.id,
         labelId: labelProfile.id,
         isGlobalDistribution: true,
         isDistributionPaid: true,
@@ -206,7 +179,7 @@ export async function seedDatabase(): Promise<void> {
     const trackPre1 = await prisma.track.create({
       data: {
         releaseId: relPre1.id,
-        artistId: amzyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'Burkina Faso N°1',
         durationSeconds: 215,
         trackNumber: 1,
@@ -226,7 +199,7 @@ export async function seedDatabase(): Promise<void> {
         genre: 'Hip-Hop Africain',
         coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
         description: 'Album événement en prévente J-11.',
-        artistId: smartyProfile.id,
+        artistId: jodalaProfile.id,
         labelId: labelProfile.id,
         isGlobalDistribution: true,
         isDistributionPaid: true,
@@ -243,7 +216,7 @@ export async function seedDatabase(): Promise<void> {
     await prisma.track.create({
       data: {
         releaseId: relPre2.id,
-        artistId: smartyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'Yam Wêmdé',
         durationSeconds: 240,
         trackNumber: 1,
@@ -263,7 +236,7 @@ export async function seedDatabase(): Promise<void> {
         genre: 'Mandingue',
         coverUrl: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=600&auto=format&fit=crop&q=80',
         description: 'Fusion mandingue acoustique en prévente J-4.',
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         isGlobalDistribution: false,
         isDistributionPaid: true,
         distributionFeeXOF: 2000,
@@ -277,7 +250,7 @@ export async function seedDatabase(): Promise<void> {
     await prisma.track.create({
       data: {
         releaseId: relPre3.id,
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'Kuma (Parole Sacrée)',
         durationSeconds: 205,
         trackNumber: 1,
@@ -296,7 +269,7 @@ export async function seedDatabase(): Promise<void> {
         type: ReleaseType.SINGLE,
         genre: 'Afrobeats',
         coverUrl: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=600&auto=format&fit=crop&q=80',
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 2600,
@@ -310,7 +283,7 @@ export async function seedDatabase(): Promise<void> {
     const trackCat1 = await prisma.track.create({
       data: {
         releaseId: relCat1.id,
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'Dounia',
         durationSeconds: 195,
         trackNumber: 1,
@@ -329,7 +302,7 @@ export async function seedDatabase(): Promise<void> {
         type: ReleaseType.EP,
         genre: 'Mandingue',
         coverUrl: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=600&auto=format&fit=crop&q=80',
-        artistId: amzyProfile.id,
+        artistId: jodalaProfile.id,
         isGlobalDistribution: false,
         isDistributionPaid: true,
         distributionFeeXOF: 5000,
@@ -341,7 +314,7 @@ export async function seedDatabase(): Promise<void> {
     await prisma.track.create({
       data: {
         releaseId: relCat2.id,
-        artistId: amzyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'M bi fê',
         durationSeconds: 210,
         trackNumber: 1,
@@ -360,7 +333,7 @@ export async function seedDatabase(): Promise<void> {
         type: ReleaseType.SINGLE,
         genre: 'Reggae',
         coverUrl: 'https://images.unsplash.com/photo-1445985543469-433ecdd62572?w=600&auto=format&fit=crop&q=80',
-        artistId: smartyProfile.id,
+        artistId: jodalaProfile.id,
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 2600,
@@ -374,7 +347,7 @@ export async function seedDatabase(): Promise<void> {
     await prisma.track.create({
       data: {
         releaseId: relCat3.id,
-        artistId: smartyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'Révolution Culturelle',
         durationSeconds: 228,
         trackNumber: 1,
@@ -393,7 +366,7 @@ export async function seedDatabase(): Promise<void> {
         type: ReleaseType.SINGLE,
         genre: 'Traditionnel',
         coverUrl: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=600&auto=format&fit=crop&q=80',
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         isGlobalDistribution: false,
         isDistributionPaid: true,
         distributionFeeXOF: 2000,
@@ -405,7 +378,7 @@ export async function seedDatabase(): Promise<void> {
     await prisma.track.create({
       data: {
         releaseId: relCat4.id,
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         title: "Espoir d'Afrique",
         durationSeconds: 202,
         trackNumber: 1,
@@ -446,7 +419,7 @@ export async function seedDatabase(): Promise<void> {
           providerRef: 'SEED-ORD-002',
         },
         {
-          userId: artistFlobyUser.id,
+          userId: artistJodalaUser.id,
           releaseId: relCat1.id,
           amountXOF: 2600,
           paymentMethod: 'ORANGE_MONEY',
@@ -464,7 +437,7 @@ export async function seedDatabase(): Promise<void> {
         type: ReleaseType.SINGLE,
         genre: 'Afropop',
         coverUrl: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=600&auto=format&fit=crop&q=80',
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         isGlobalDistribution: true,
         isDistributionPaid: true,
         distributionFeeXOF: 2600,
@@ -477,7 +450,7 @@ export async function seedDatabase(): Promise<void> {
     await prisma.track.create({
       data: {
         releaseId: relPending.id,
-        artistId: flobyProfile.id,
+        artistId: jodalaProfile.id,
         title: 'Ouaga Lumière (Démo)',
         durationSeconds: 198,
         trackNumber: 1,
@@ -502,7 +475,7 @@ export async function seedDatabase(): Promise<void> {
       data: [
         {
           amountXOF: 25000,
-          artistId: amzyProfile.id,
+          artistId: jodalaProfile.id,
           phoneNumber: '+226 70 12 34 56',
           paymentMethod: 'ORANGE_MONEY',
           status: PayoutStatus.PENDING,
@@ -516,7 +489,7 @@ export async function seedDatabase(): Promise<void> {
         },
         {
           amountXOF: 15000,
-          artistId: flobyProfile.id,
+          artistId: jodalaProfile.id,
           phoneNumber: '+226 60 11 22 33',
           paymentMethod: 'MOOV_MONEY',
           status: PayoutStatus.PAID,
@@ -548,6 +521,18 @@ export async function seedDatabaseIfEmpty(): Promise<void> {
       where: { isDistributionPaid: true, status: ReleaseStatus.PENDING_REVIEW },
       data: { status: ReleaseStatus.APPROVED },
     });
+  }
+
+  // Synchroniser l'artiste de démo unique (Jodala) si les anciens comptes floby/amzy/smarty existent encore
+  const legacyCount = await prisma.user.count({
+    where: {
+      email: {
+        in: ['floby@cashplay.africa', 'amzy@cashplay.africa', 'smarty@cashplay.africa'],
+      },
+    },
+  });
+  if (legacyCount > 0) {
+    await seedDatabase();
   }
 }
 
