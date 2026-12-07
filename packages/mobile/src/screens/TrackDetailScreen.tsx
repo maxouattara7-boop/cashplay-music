@@ -88,6 +88,8 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
               id: c.id,
               author: c.author?.name || 'Mélomane',
               avatar: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
+              avatarUrl: c.author?.avatarUrl || null,
+              accountTitle: c.author?.accountTitle,
               time: new Date(c.createdAt).toLocaleDateString('fr-FR'),
               content: c.content,
               boostScore: c.author?.boostScore ?? 0,
@@ -356,21 +358,32 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
           {/* Liste des avis et commentaires */}
           <View style={styles.commentsList}>
-            {commentsList.map((c) => (
+            {commentsList.map((c: any) => (
               <View key={c.id} style={styles.commentItem}>
-                <View style={styles.commentAvatar}>
-                  <Text style={styles.commentAvatarText}>{c.avatar}</Text>
-                </View>
+                {c.avatarUrl ? (
+                  <Image
+                    source={{ uri: c.avatarUrl }}
+                    style={{ width: 32, height: 32, borderRadius: 16 }}
+                  />
+                ) : (
+                  <View style={styles.commentAvatar}>
+                    <Text style={styles.commentAvatarText}>{c.avatar}</Text>
+                  </View>
+                )}
                 <View style={styles.commentContent}>
                   <View style={styles.commentAuthorRow}>
                     <Text style={styles.commentAuthor}>{c.author}</Text>
                     <View style={styles.verifiedBadge}>
                       <Text style={styles.verifiedText}>
-                        {c.role === 'ARTIST'
-                          ? c.isVerifiedArtist
-                            ? '✓ Artiste vérifié'
-                            : 'Artiste'
-                          : `${c.boostScore ?? 0} ⚡`}
+                        {c.accountTitle ||
+                          (c.role === 'LABEL'
+                            ? 'Label'
+                            : c.role === 'ARTIST'
+                            ? c.isVerifiedArtist
+                              ? '✓ Artiste vérifié'
+                              : 'Artiste non vérifié'
+                            : 'Mélomane')}{' '}
+                        • {c.boostScore ?? 0} ⚡
                       </Text>
                     </View>
                     <Text style={styles.commentTime}>{c.time}</Text>

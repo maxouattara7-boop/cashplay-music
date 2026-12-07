@@ -135,9 +135,17 @@ export const Navbar: React.FC<NavbarProps> = ({
                   onClick={() => setMenuOpen((prev) => !prev)}
                   aria-label="Menu utilisateur"
                   aria-expanded={menuOpen}
-                  className="flex h-9 w-9 items-center justify-center rounded-full bg-[#008A3B] text-sm font-black text-white border border-white/20 shadow-md shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
+                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#008A3B] text-sm font-black text-white border border-white/20 shadow-md shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
                 >
-                  {userInitial}
+                  {user?.avatarUrl ? (
+                    <img
+                      src={user.avatarUrl}
+                      alt={user.fullName || 'Profil'}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    userInitial
+                  )}
                 </button>
 
                 {menuOpen && (

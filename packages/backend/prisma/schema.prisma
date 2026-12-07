@@ -72,6 +72,8 @@ model User {
   purchasedTracks PurchasedTrack[]
   comments        TrackComment[]
   communityPosts  CommunityPost[]
+  communityLikes  CommunityPostLike[]
+  presenceSession PresenceSession?
   affiliations    Affiliation[]    @relation("Referrer")
   referredBy      Affiliation?     @relation("ReferredUser")
 
@@ -299,12 +301,46 @@ model TrackComment {
 }
 
 model CommunityPost {
-  id        String   @id @default(uuid())
+  id        String              @id @default(uuid())
   authorId  String
-  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
-  content   String   @db.Text
+  author    User                @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    CommunityPost?      @relation("CommunityReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies   CommunityPost[]     @relation("CommunityReplies")
+  content   String              @db.Text
   imageUrl  String?
-  createdAt DateTime @default(now())
+  likes     CommunityPostLike[]
+  createdAt DateTime            @default(now())
 
   @@index([createdAt])
+  @@index([parentId])
+}
+
+model CommunityPostLike {
+  id        String        @id @default(uuid())
+  postId    String
+  post      CommunityPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime      @default(now())
+
+  @@unique([postId, userId])
+  @@index([postId])
+}
+
+model SiteMetric {
+  key       String   @id
+  value     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model PresenceSession {
+  userId     String   @id
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   String   @default("web")
+  role       UserRole
+  lastSeenAt DateTime @default(now())
+
+  @@index([lastSeenAt])
+  @@index([platform, lastSeenAt])
 }

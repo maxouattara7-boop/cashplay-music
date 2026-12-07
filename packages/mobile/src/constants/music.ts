@@ -7,6 +7,7 @@ export const OFFICIAL_GENRES = [
   'Reggae',
   'Gospel',
   'Traditionnel',
+  'Tradi-moderne',
   'Zouglou',
   'Amapiano',
   'R&B / Soul',

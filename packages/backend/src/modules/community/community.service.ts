@@ -25,42 +25,179 @@ export function moderateCommunityText(text: string): {
   return { cleanContent, hasPhoneNumber };
 }
 
-export class CommunityService {
-  async listPosts() {
-    const posts = await prisma.communityPost.findMany({
-      include: {
-        author: {
-          select: {
-            id: true,
-            fullName: true,
-            role: true,
-            boostScore: true,
-            avatarUrl: true,
-            artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
-          },
+export function getAccountTitle(role: string, isVerifiedArtist?: boolean): string {
+  switch (role) {
+    case 'ADMIN':
+      return 'Administrateur';
+    case 'LABEL':
+      return 'Label';
+    case 'ARTIST':
+      return isVerifiedArtist ? 'Artiste vérifié' : 'Artiste non vérifié';
+    default:
+      return 'Mélomane';
+  }
+}
+
+function serializePost(p: any, viewerUserId?: string) {
+  const isVerifiedArtist = Boolean(p.author.artistProfile?.isVerifiedArtist);
+  const likes = Array.isArray(p.likes) ? p.likes : [];
+  return {
+    id: p.id,
+    content: p.content,
+    imageUrl: p.imageUrl,
+    parentId: p.parentId || null,
+    parent: p.parent
+      ? {
+          id: p.parent.id,
+          content: p.parent.content,
+          authorName:
+            p.parent.author?.artistProfile?.stageName ||
+            p.parent.author?.labelProfile?.labelName ||
+            p.parent.author?.fullName ||
+            'Membre',
+          accountTitle: getAccountTitle(
+            p.parent.author?.role || 'AUDITOR',
+            Boolean(p.parent.author?.artistProfile?.isVerifiedArtist)
+          ),
+        }
+      : null,
+    likesCount: likes.length,
+    isLikedByMe: viewerUserId ? likes.some((l: any) => l.userId === viewerUserId) : false,
+    createdAt: p.createdAt,
+    author: {
+      id: p.author.id,
+      name:
+        p.author.artistProfile?.stageName ||
+        p.author.labelProfile?.labelName ||
+        p.author.fullName,
+      role: p.author.role,
+      accountTitle: getAccountTitle(p.author.role, isVerifiedArtist),
+      boostScore: p.author.boostScore,
+      isVerifiedArtist,
+      avatarUrl: p.author.avatarUrl || p.author.artistProfile?.photoProUrl || null,
+    },
+  };
+}
+
+const POST_INCLUDE = {
+  author: {
+    select: {
+      id: true,
+      fullName: true,
+      role: true,
+      boostScore: true,
+      avatarUrl: true,
+      artistProfile: { select: { stageName: true, isVerifiedArtist: true, photoProUrl: true } },
+      labelProfile: { select: { labelName: true } },
+    },
+  },
+  likes: {
+    select: { userId: true },
+  },
+  parent: {
+    select: {
+      id: true,
+      content: true,
+      author: {
+        select: {
+          fullName: true,
+          role: true,
+          artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
+          labelProfile: { select: { labelName: true } },
         },
       },
+    },
+  },
+};
+
+export class CommunityService {
+  async checkParticipationEligibility(
+    userId: string
+  ): Promise<{ eligible: boolean; reason?: string }> {
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        role: true,
+        artistProfile: {
+          select: {
+            id: true,
+            _count: { select: { tracks: true, releases: true } },
+          },
+        },
+        labelProfile: {
+          select: { isSubscriptionActive: true },
+        },
+        _count: {
+          select: { purchasedTracks: true },
+        },
+      },
+    });
+
+    if (!user) {
+      return { eligible: false, reason: 'Compte introuvable.' };
+    }
+    if (user.role === 'ADMIN') {
+      return { eligible: true };
+    }
+    if (user.role === 'LABEL') {
+      if (user.labelProfile?.isSubscriptionActive) {
+        return { eligible: true };
+      }
+      return {
+        eligible: false,
+        reason: 'Activez votre abonnement Label pour participer à la communauté.',
+      };
+    }
+    if (user.role === 'ARTIST') {
+      const tracksCount = user.artistProfile?._count?.tracks || 0;
+      const releasesCount = user.artistProfile?._count?.releases || 0;
+      if (tracksCount > 0 || releasesCount > 0) {
+        return { eligible: true };
+      }
+      return {
+        eligible: false,
+        reason: 'Publiez au moins une chanson pour participer à la communauté.',
+      };
+    }
+
+    if ((user._count?.purchasedTracks || 0) > 0) {
+      return { eligible: true };
+    }
+    const completedOrders = await prisma.order.count({
+      where: { userId, status: 'COMPLETED' },
+    });
+    if (completedOrders > 0) {
+      return { eligible: true };
+    }
+    return {
+      eligible: false,
+      reason: 'Achetez au moins une chanson pour participer à la communauté.',
+    };
+  }
+
+  async listPosts(viewerUserId?: string) {
+    const posts = await prisma.communityPost.findMany({
+      include: POST_INCLUDE,
       orderBy: { createdAt: 'desc' },
       take: 60,
     });
 
-    return posts.map((p) => ({
-      id: p.id,
-      content: p.content,
-      imageUrl: p.imageUrl,
-      createdAt: p.createdAt,
-      author: {
-        id: p.author.id,
-        name: p.author.artistProfile?.stageName || p.author.fullName,
-        role: p.author.role,
-        boostScore: p.author.boostScore,
-        isVerifiedArtist: Boolean(p.author.artistProfile?.isVerifiedArtist),
-        avatarUrl: p.author.avatarUrl,
-      },
-    }));
+    return posts.map((p) => serializePost(p, viewerUserId));
   }
 
-  async createPost(userId: string, content: string, imageUrl?: string) {
+  async createPost(
+    userId: string,
+    content: string,
+    imageUrl?: string,
+    parentId?: string
+  ) {
+    const eligibility = await this.checkParticipationEligibility(userId);
+    if (!eligibility.eligible) {
+      throw new Error(
+        eligibility.reason || 'Participation réservée aux membres actifs.'
+      );
+    }
+
     const trimmed = content?.trim();
     if (!trimmed) {
       throw new Error('Le message ne peut pas être vide.');
@@ -73,40 +210,55 @@ export class CommunityService {
       );
     }
 
+    if (parentId) {
+      const parentExists = await prisma.communityPost.findUnique({
+        where: { id: parentId },
+        select: { id: true },
+      });
+      if (!parentExists) {
+        throw new Error('Le message cité est introuvable.');
+      }
+    }
+
     const post = await prisma.communityPost.create({
       data: {
         authorId: userId,
         content: cleanContent,
         imageUrl: imageUrl?.trim() || null,
+        parentId: parentId || null,
       },
-      include: {
-        author: {
-          select: {
-            id: true,
-            fullName: true,
-            role: true,
-            boostScore: true,
-            avatarUrl: true,
-            artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
-          },
-        },
-      },
+      include: POST_INCLUDE,
     });
 
-    return {
-      id: post.id,
-      content: post.content,
-      imageUrl: post.imageUrl,
-      createdAt: post.createdAt,
-      author: {
-        id: post.author.id,
-        name: post.author.artistProfile?.stageName || post.author.fullName,
-        role: post.author.role,
-        boostScore: post.author.boostScore,
-        isVerifiedArtist: Boolean(post.author.artistProfile?.isVerifiedArtist),
-        avatarUrl: post.author.avatarUrl,
-      },
-    };
+    return serializePost(post, userId);
+  }
+
+  async toggleLike(userId: string, postId: string) {
+    const eligibility = await this.checkParticipationEligibility(userId);
+    if (!eligibility.eligible) {
+      throw new Error(
+        eligibility.reason || 'Participation réservée aux membres actifs.'
+      );
+    }
+
+    const existing = await prisma.communityPostLike.findUnique({
+      where: { postId_userId: { postId, userId } },
+    });
+
+    let liked = false;
+    if (existing) {
+      await prisma.communityPostLike.delete({ where: { id: existing.id } });
+      liked = false;
+    } else {
+      await prisma.communityPostLike.create({ data: { postId, userId } });
+      liked = true;
+    }
+
+    const likesCount = await prisma.communityPostLike.count({
+      where: { postId },
+    });
+
+    return { postId, liked, likesCount };
   }
 
   async getMyMelomaneProfile(userId: string) {
@@ -135,11 +287,21 @@ export class CommunityService {
   }
 
   async updateMyAvatar(userId: string, avatarUrl: string) {
-    return prisma.user.update({
+    const cleanUrl = avatarUrl.trim() || null;
+    const updated = await prisma.user.update({
       where: { id: userId },
-      data: { avatarUrl: avatarUrl.trim() || null },
-      select: { id: true, avatarUrl: true, boostScore: true },
+      data: { avatarUrl: cleanUrl },
+      select: { id: true, avatarUrl: true, boostScore: true, role: true },
     });
+    if (updated.role === 'ARTIST') {
+      await prisma.artistProfile
+        .updateMany({
+          where: { userId },
+          data: { photoProUrl: cleanUrl },
+        })
+        .catch(() => null);
+    }
+    return updated;
   }
 }
 

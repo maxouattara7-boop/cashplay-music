@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Play, Pause, ShoppingBag, Heart, Share2 } from 'lucide-react';
+import { Play, Pause, ShoppingBag, Heart, Share2, Headphones } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
 
 export interface CatalogTrackItem {
@@ -111,6 +111,18 @@ export const TrackCard: React.FC<TrackCardProps> = ({
             {track.featuringNames ? ` feat. ${track.featuringNames}` : ''}
           </p>
         )}
+
+        {/* Écoutes & Achats sur chaque miniature */}
+        <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
+          <span className="inline-flex items-center gap-1">
+            <Headphones className="h-3 w-3 text-[#008A3B]" />
+            <span>{track.streamCount ?? 0} écoutes</span>
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ShoppingBag className="h-3 w-3 text-yellow-400" />
+            <span>{track.saleCount ?? 0} achats</span>
+          </span>
+        </div>
 
         {/* Action Achat */}
         <div className="mt-3 flex items-center justify-between pt-2 border-t border-white/5">

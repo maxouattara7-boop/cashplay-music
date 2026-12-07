@@ -127,7 +127,18 @@ export default function App() {
         setAvailableUpdate(update);
       }
     });
+    mobileApi.recordVisit().catch(() => null);
   }, []);
+
+  useEffect(() => {
+    if (!currentUser?.token) return;
+    const sendPing = () => {
+      mobileApi.sendHeartbeat(currentUser.token, 'mobile').catch(() => null);
+    };
+    sendPing();
+    const timer = setInterval(sendPing, 45000);
+    return () => clearInterval(timer);
+  }, [currentUser?.token]);
 
   useEffect(() => {
     if (!currentUser?.token) {

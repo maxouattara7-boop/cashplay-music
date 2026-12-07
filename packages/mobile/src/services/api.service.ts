@@ -314,15 +314,49 @@ export const mobileApi = {
     return mobileFetch(`/api/v1/tracks/${trackId}/view`, { method: 'POST' }).catch(() => null);
   },
 
-  async getCommunityPosts() {
-    return mobileFetch<{ posts: any[] }>('/api/v1/community/posts');
+  async getCommunityPosts(token?: string) {
+    return mobileFetch<{ posts: any[]; eligibility?: { eligible: boolean; reason?: string } }>(
+      '/api/v1/community/posts',
+      { token }
+    );
   },
 
-  async createCommunityPost(token: string, content: string, imageUrl?: string) {
+  async createCommunityPost(
+    token: string,
+    content: string,
+    imageUrl?: string,
+    parentId?: string
+  ) {
     return mobileFetch<{ post: any }>('/api/v1/community/posts', {
       method: 'POST',
       token,
-      body: JSON.stringify({ content, imageUrl }),
+      body: JSON.stringify({ content, imageUrl, parentId }),
+    });
+  },
+
+  async toggleCommunityLike(token: string, postId: string) {
+    return mobileFetch<{ postId: string; liked: boolean; likesCount: number }>(
+      `/api/v1/community/posts/${postId}/like`,
+      {
+        method: 'POST',
+        token,
+      }
+    );
+  },
+
+  async recordStream(trackId: string) {
+    return mobileFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST' });
+  },
+
+  async recordVisit() {
+    return mobileFetch('/api/v1/stats/visit', { method: 'POST' });
+  },
+
+  async sendHeartbeat(token: string, platform: 'mobile' | 'web' = 'mobile') {
+    return mobileFetch('/api/v1/stats/heartbeat', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ platform }),
     });
   },
 

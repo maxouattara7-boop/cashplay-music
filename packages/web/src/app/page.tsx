@@ -10,6 +10,7 @@ import { AudioPlayer } from '../components/player/AudioPlayer';
 import { ConversionPopup } from '../components/auth/ConversionPopup';
 import { AuthModal } from '../components/auth/AuthModal';
 import { PurchaseModal, PurchaseTarget } from '../components/payments/PurchaseModal';
+import { CashPlayersSection } from '../components/community/CashPlayersSection';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -25,6 +26,7 @@ const genresList = [
   'Reggae',
   'Gospel',
   'Traditionnel',
+  'Tradi-moderne',
   'Zouglou',
   'Amapiano',
 ];
@@ -145,6 +147,15 @@ export default function HomePage() {
     [purchasedTrackIds]
   );
 
+  const recordTrackStream = useCallback((trackId: string) => {
+    setCatalog((prev) =>
+      prev.map((item) =>
+        item.id === trackId ? { ...item, streamCount: (item.streamCount ?? 0) + 1 } : item
+      )
+    );
+    apiFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST', token: null }).catch(() => null);
+  }, []);
+
   const filteredCatalog = catalog.filter((t) => {
     const matchesGenre =
       selectedGenre === 'Tous' || t.genre.toLowerCase().includes(selectedGenre.toLowerCase());
@@ -262,7 +273,10 @@ export default function HomePage() {
                 <TrackCard
                   key={track.id}
                   track={track}
-                  onPreviewPlay={(t) => recordTrackView(t.id)}
+                  onPreviewPlay={(t) => {
+              recordTrackView(t.id);
+              recordTrackStream(t.id);
+            }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);
                     setSelectedTrackForDetail(t);
@@ -292,7 +306,10 @@ export default function HomePage() {
                 <TrackCard
                   key={`stream-${track.id}`}
                   track={track}
-                  onPreviewPlay={(t) => recordTrackView(t.id)}
+                  onPreviewPlay={(t) => {
+              recordTrackView(t.id);
+              recordTrackStream(t.id);
+            }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);
                     setSelectedTrackForDetail(t);
@@ -322,7 +339,10 @@ export default function HomePage() {
                 <TrackCard
                   key={`top-${track.id}`}
                   track={track}
-                  onPreviewPlay={(t) => recordTrackView(t.id)}
+                  onPreviewPlay={(t) => {
+                    recordTrackView(t.id);
+                    recordTrackStream(t.id);
+                  }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);
                     setSelectedTrackForDetail(t);
@@ -342,6 +362,30 @@ export default function HomePage() {
             </div>
           </section>
         )}
+
+        {/* Communauté Les CashPlayers en bas de la page d'accueil */}
+        <section className="mt-16">
+          <CashPlayersSection
+            compact
+            user={user}
+            onRequireAuth={() => setAuthModalOpen(true)}
+          />
+        </section>
+
+        {/* Encart publicitaire rectangulaire épuré (Régie directe / Google AdSense) */}
+        <section className="mt-14">
+          <div className="flex min-h-[110px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-zinc-900/50 px-6 py-6 text-center">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500">
+              Espace Partenaire &amp; Régie
+            </span>
+            <p className="mt-1 text-sm sm:text-base font-bold text-gray-300">
+              Votre publicité ici
+            </p>
+            <p className="mt-0.5 text-[11px] text-gray-500">
+              Emplacement réservé (campagne directe ou Google AdSense)
+            </p>
+          </div>
+        </section>
       </main>
 
       {/* Pied de page horizontal Jodala Industry */}
@@ -415,7 +459,13 @@ export default function HomePage() {
         onRequireAuth={() => setAuthModalOpen(true)}
         onSuccess={(t) => {
           setPurchasedTrackIds((prev) => (prev.includes(t.id) ? prev : [...prev, t.id]));
+          setCatalog((prev) =>
+            prev.map((item) =>
+              item.id === t.id ? { ...item, saleCount: (item.saleCount ?? 0) + 1 } : item
+            )
+          );
           loadUserPurchases();
+          loadCatalog();
         }}
       />
     </div>

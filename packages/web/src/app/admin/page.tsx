@@ -39,7 +39,7 @@ export default function AdminDashboardPage() {
   const [userSearch, setUserSearch] = useState('');
   const [userRoleFilter, setUserRoleFilter] = useState<'ALL' | 'AUDITOR' | 'ARTIST' | 'LABEL' | 'ADMIN'>('ALL');
 
-  const [stats, setStats] = useState({
+  const [stats, setStats] = useState<any>({
     totalSalesXOF: 0,
     platformCommissionXOF: 0,
     creatorRoyaltiesXOF: 0,
@@ -300,14 +300,19 @@ export default function AdminDashboardPage() {
         )}
 
         {/* KPIs Financiers & Supervision Globale */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
           <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
             <div className="flex items-center justify-between text-xs text-gray-400">
               <span>Volume des Ventes</span>
               <DollarSign className="h-4 w-4 text-[#008A3B]" />
             </div>
-            <div className="mt-2 text-2xl font-black text-white">{stats.totalSalesXOF.toLocaleString('fr-FR')} F</div>
-            <span className="text-[10px] text-gray-400 mt-1 block">Ventes directes & distributions</span>
+            <div className="mt-2 text-2xl font-black text-white">
+              {stats.totalSalesXOF.toLocaleString('fr-FR')} F CFA
+            </div>
+            <span className="text-[10px] text-gray-400 mt-1 block">
+              {stats.salesBreakdown?.totalCount ?? 0} ventes ({stats.salesBreakdown?.albumsCount ?? 0} Albums,{' '}
+              {stats.salesBreakdown?.epsCount ?? 0} EP, {stats.salesBreakdown?.singlesCount ?? 0} Singles)
+            </span>
           </div>
 
           <div className="rounded-xl bg-zinc-900/90 p-4 border border-[#008A3B]/40 bg-[#008A3B]/5">
@@ -323,13 +328,16 @@ export default function AdminDashboardPage() {
 
           <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
             <div className="flex items-center justify-between text-xs text-gray-400">
-              <span>Reversé Artistes (80%)</span>
+              <span>Part Reversée (80%)</span>
               <Music className="h-4 w-4 text-yellow-400" />
             </div>
             <div className="mt-2 text-2xl font-black text-white">
               {stats.creatorRoyaltiesXOF.toLocaleString('fr-FR')} F CFA
             </div>
-            <span className="text-[10px] text-gray-400 mt-1 block">Droits et parts labels</span>
+            <span className="text-[10px] text-gray-300 mt-1 block">
+              Aux artistes : {(stats.reversedBreakdown?.artistsXOF ?? 0).toLocaleString('fr-FR')} F CFA • Aux Labels :{' '}
+              {(stats.reversedBreakdown?.labelsXOF ?? 0).toLocaleString('fr-FR')} F CFA
+            </span>
           </div>
 
           <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
@@ -341,6 +349,70 @@ export default function AdminDashboardPage() {
             <span className="text-[10px] text-gray-400 mt-1 block">
               {stats.totalArtists} Artistes • {stats.totalLabels} Labels
             </span>
+          </div>
+        </div>
+
+        {/* Cartes Statistiques V2 : Visiteurs, Temps réel, Top Projets, Mécène & Vrai Fan */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
+            <span className="text-xs text-gray-400">Statistique des Visiteurs</span>
+            <div className="mt-2 text-2xl font-black text-white">
+              {(stats.visitorsTotal ?? 0).toLocaleString('fr-FR')}
+            </div>
+            <span className="text-[10px] text-gray-400 mt-1 block">
+              Visiteurs cumulés depuis le lancement
+            </span>
+          </div>
+
+          <div className="rounded-xl bg-zinc-900/90 p-4 border border-[#008A3B]/30">
+            <span className="text-xs text-[#00D05B] font-bold">Profils connectés en temps réel</span>
+            <div className="mt-2 text-2xl font-black text-white">
+              {stats.connectedRealtime?.total ?? 0}{' '}
+              <span className="text-xs font-semibold text-gray-400">
+                (App Mobile : {stats.connectedRealtime?.mobile ?? 0} • Web : {stats.connectedRealtime?.web ?? 0})
+              </span>
+            </div>
+            <span className="text-[10px] text-gray-400 mt-1 block">
+              {stats.connectedRealtime?.byRole?.auditors ?? 0} Mélomanes •{' '}
+              {stats.connectedRealtime?.byRole?.artists ?? 0} Artistes •{' '}
+              {stats.connectedRealtime?.byRole?.labels ?? 0} Labels
+            </span>
+          </div>
+
+          <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
+            <span className="text-xs text-gray-400">Projet le plus vendu &amp; plus écouté</span>
+            <div className="mt-2 text-xs text-white space-y-1">
+              <p className="truncate">
+                <span className="font-bold text-yellow-400">Top Vente :</span>{' '}
+                {stats.bestSellingProject
+                  ? `${stats.bestSellingProject.artistName} — ${stats.bestSellingProject.title} (${stats.bestSellingProject.salesCount} ventes)`
+                  : 'Aucune vente'}
+              </p>
+              <p className="truncate">
+                <span className="font-bold text-[#00D05B]">Plus écouté :</span>{' '}
+                {stats.mostListenedProject
+                  ? `${stats.mostListenedProject.artistName} — ${stats.mostListenedProject.title} (${stats.mostListenedProject.playCount} écoutes • ${stats.mostListenedProject.salesCount} ventes)`
+                  : 'Aucune écoute'}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
+            <span className="text-xs text-gray-400">Meilleur Mécène &amp; Vrai Fan</span>
+            <div className="mt-2 text-xs text-white space-y-1">
+              <p className="truncate">
+                <span className="font-bold text-amber-300">Meilleur mécène :</span>{' '}
+                {stats.topPatron
+                  ? `${stats.topPatron.name} (${stats.topPatron.totalSpentXOF.toLocaleString('fr-FR')} F CFA)`
+                  : '—'}
+              </p>
+              <p className="truncate">
+                <span className="font-bold text-blue-300">Meilleur Vrai Fan :</span>{' '}
+                {stats.topTrueFan
+                  ? `${stats.topTrueFan.name} (${stats.topTrueFan.purchaseCount} achats)`
+                  : '—'}
+              </p>
+            </div>
           </div>
         </div>
 

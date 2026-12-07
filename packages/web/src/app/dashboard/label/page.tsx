@@ -412,7 +412,7 @@ export default function LabelDashboardPage() {
                       <Eye className="h-4 w-4 text-[#008A3B]" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
-                      {(stats.totalViews || 0).toLocaleString('fr-FR')}
+                      {(stats.totalViews || 0).toLocaleString('fr-FR')} vues
                     </div>
                     <p className="mt-3 text-[11px] text-gray-400">
                       {(stats.totalStreams || 0).toLocaleString('fr-FR')} écoutes cumulées
@@ -433,13 +433,12 @@ export default function LabelDashboardPage() {
                           <th className="p-3.5">Email</th>
                           <th className="p-3.5">Part Artiste</th>
                           <th className="p-3.5">Part Label</th>
-                          <th className="p-3.5 text-right">Statut de la Part</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5">
                         {catalogue.length === 0 ? (
                           <tr>
-                            <td colSpan={5} className="p-6 text-center text-gray-400">
+                            <td colSpan={4} className="p-6 text-center text-gray-400">
                               Aucun artiste dans votre catalogue pour le moment.
                             </td>
                           </tr>
@@ -450,12 +449,6 @@ export default function LabelDashboardPage() {
                               <td className="p-3.5 text-gray-400">{rel.artist?.user?.email || '—'}</td>
                               <td className="p-3.5 font-bold text-[#008A3B]">{rel.artistSplitPct}%</td>
                               <td className="p-3.5 font-bold text-yellow-400">{rel.labelSplitPct}%</td>
-                              <td className="p-3.5 text-right text-[11px] text-gray-400">
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-white/5 px-2.5 py-1 border border-white/10">
-                                  <Lock className="h-3 w-3 text-gray-400" />
-                                  Verrouillée (contacter l&apos;assistance)
-                                </span>
-                              </td>
                             </tr>
                           ))
                         )}
@@ -507,6 +500,66 @@ export default function LabelDashboardPage() {
                                   {views} vues • {streams} écoutes • {sales} ventes
                                 </td>
                                 <td className="p-3.5 text-green-400">{r.status || 'PENDING_REVIEW'}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
+
+                {/* Historique des retraits Label */}
+                <section className="mt-10">
+                  <h2 className="text-lg font-bold text-white mb-4">Historique des Retraits</h2>
+                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/50">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
+                        <tr>
+                          <th className="p-3.5">Date</th>
+                          <th className="p-3.5">Heure</th>
+                          <th className="p-3.5">Montant</th>
+                          <th className="p-3.5">Moyen de paiement</th>
+                          <th className="p-3.5">Statut</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {(!data?.payouts || data.payouts.length === 0) ? (
+                          <tr>
+                            <td colSpan={5} className="p-6 text-center text-gray-400">
+                              Aucun retrait enregistré pour le moment.
+                            </td>
+                          </tr>
+                        ) : (
+                          data.payouts.map((payout: any) => {
+                            const dt = new Date(payout.createdAt);
+                            return (
+                              <tr key={payout.id} className="hover:bg-white/5 transition">
+                                <td className="p-3.5 text-white">
+                                  {dt.toLocaleDateString('fr-FR')}
+                                </td>
+                                <td className="p-3.5 text-gray-400">
+                                  {dt.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}
+                                </td>
+                                <td className="p-3.5 font-bold text-[#008A3B]">
+                                  {(payout.amountXOF || 0).toLocaleString('fr-FR')} F CFA
+                                </td>
+                                <td className="p-3.5 text-gray-300">
+                                  {payout.paymentMethod} ({payout.phoneNumber})
+                                </td>
+                                <td className="p-3.5">
+                                  <span
+                                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                      payout.status === 'PAID'
+                                        ? 'bg-green-500/20 text-green-300'
+                                        : payout.status === 'REJECTED'
+                                        ? 'bg-red-500/20 text-red-300'
+                                        : 'bg-yellow-500/20 text-yellow-300'
+                                    }`}
+                                  >
+                                    {payout.status}
+                                  </span>
+                                </td>
                               </tr>
                             );
                           })

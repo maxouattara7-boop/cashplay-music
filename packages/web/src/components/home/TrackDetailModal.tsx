@@ -31,6 +31,8 @@ export interface CommentItem {
   id: string;
   authorName: string;
   avatarText: string;
+  avatarUrl?: string | null;
+  accountTitle?: string;
   date: string;
   content: string;
   role?: string;
@@ -93,6 +95,8 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
               id: c.id,
               authorName: c.author?.name || 'Mélomane',
               avatarText: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
+              avatarUrl: c.author?.avatarUrl || null,
+              accountTitle: c.author?.accountTitle,
               date: new Date(c.createdAt).toLocaleDateString('fr-FR'),
               content: c.content,
               role: c.author?.role,
@@ -464,22 +468,34 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                       className="rounded-xl bg-white/5 p-2.5 border border-white/5 hover:border-white/10 transition"
                     >
                       <div className="flex items-center justify-between text-[11px]">
-                        <div className="flex items-center gap-2">
-                          <div className="flex h-5 w-5 items-center justify-center rounded-full bg-[#008A3B] text-[9px] font-bold text-white">
-                            {comm.avatarText}
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#008A3B] text-[9px] font-bold text-white border border-white/15">
+                            {comm.avatarUrl ? (
+                              <img
+                                src={comm.avatarUrl}
+                                alt={comm.authorName}
+                                className="h-full w-full object-cover"
+                              />
+                            ) : (
+                              comm.avatarText
+                            )}
                           </div>
                           <span className="font-semibold text-white">{comm.authorName}</span>
-                          {comm.role === 'ARTIST' ? (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-amber-500/15 px-1.5 py-0.2 text-[9px] font-bold text-amber-300 border border-amber-500/30">
-                              <CheckCircle className="h-2.5 w-2.5" />
-                              {comm.isVerifiedArtist ? 'Artiste vérifié' : 'Artiste'}
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-0.5 rounded bg-yellow-500/10 px-1.5 py-0.2 text-[9px] font-bold text-yellow-300 border border-yellow-500/20">
-                              <Zap className="h-2.5 w-2.5" />
-                              {comm.boostScore ?? 0} Boosts
-                            </span>
-                          )}
+                          <span className="inline-flex items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.2 text-[9px] font-bold text-gray-200 border border-white/10">
+                            {comm.isVerifiedArtist && <CheckCircle className="h-2.5 w-2.5 text-[#00D05B]" />}
+                            {comm.accountTitle ||
+                              (comm.role === 'LABEL'
+                                ? 'Label'
+                                : comm.role === 'ARTIST'
+                                ? comm.isVerifiedArtist
+                                  ? 'Artiste vérifié'
+                                  : 'Artiste non vérifié'
+                                : 'Mélomane')}
+                          </span>
+                          <span className="inline-flex items-center gap-0.5 rounded bg-yellow-500/10 px-1.5 py-0.2 text-[9px] font-bold text-yellow-300 border border-yellow-500/20">
+                            <Zap className="h-2.5 w-2.5" />
+                            {comm.boostScore ?? 0} Boosts
+                          </span>
                         </div>
                         <span className="text-[10px] text-gray-500">{comm.date}</span>
                       </div>

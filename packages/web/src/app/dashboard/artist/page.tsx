@@ -55,7 +55,7 @@ const ARTIST_STATUS_MAP: Record<string, { label: string; style: string }> = {
 };
 
 export default function ArtistDashboard() {
-  const { user } = useAuth();
+  const { user, updateAvatarUrl } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -184,6 +184,7 @@ export default function ArtistDashboard() {
           youtubeUrl,
         }),
       });
+      updateAvatarUrl(photoProUrl || null);
       setProfileMsg('Profil et carte artiste enregistrés avec succès.');
       await loadArtistData();
     } catch (err: any) {
@@ -353,12 +354,29 @@ export default function ArtistDashboard() {
                     </span>
                   )}
                 </div>
-                <h1 className="text-2xl font-black text-white">
-                  {dashboardData?.profile?.stageName || user.fullName || 'Mon Studio'}
-                </h1>
-                <p className="text-xs text-gray-300 mt-1">
-                  Gérez vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.
-                </p>
+                <div className="flex items-center gap-3.5 mt-1">
+                  <div className="flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-[#008A3B] bg-zinc-800 text-lg font-black text-white">
+                    {dashboardData?.profile?.photoProUrl || user.avatarUrl ? (
+                      <img
+                        src={dashboardData?.profile?.photoProUrl || user.avatarUrl || ''}
+                        alt={dashboardData?.profile?.stageName || user.fullName || 'Artiste'}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      (dashboardData?.profile?.stageName || user.fullName || 'A')
+                        .slice(0, 1)
+                        .toUpperCase()
+                    )}
+                  </div>
+                  <div>
+                    <h1 className="text-2xl font-black text-white">
+                      {dashboardData?.profile?.stageName || user.fullName || 'Mon Studio'}
+                    </h1>
+                    <p className="text-xs text-gray-300 mt-0.5">
+                      Gérez vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div className="flex flex-wrap gap-2">
@@ -406,7 +424,7 @@ export default function ArtistDashboard() {
                     </div>
                     <div className="mt-3 flex items-center justify-between">
                       <span className="text-[11px] text-gray-400">
-                        Total généré : {totalGrossXOF.toLocaleString('fr-FR')} F
+                        Total généré : {totalGrossXOF.toLocaleString('fr-FR')} F CFA
                       </span>
                       <button
                         onClick={() => setPayoutModalOpen(true)}
@@ -419,12 +437,14 @@ export default function ArtistDashboard() {
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Nombre de Paiements Reçus</span>
+                      <span>Montant total retiré</span>
                       <DollarSign className="h-4 w-4 text-amber-400" />
                     </div>
-                    <div className="mt-2 text-2xl font-black text-white">{totalPayments}</div>
+                    <div className="mt-2 text-2xl font-black text-white">
+                      {(dashboardData?.stats?.totalWithdrawnXOF ?? 0).toLocaleString('fr-FR')} F CFA
+                    </div>
                     <p className="mt-3 text-[11px] text-gray-400">
-                      Paiements cumulés sur l’ensemble de vos sons
+                      {totalPayments} paiement{totalPayments > 1 ? 's' : ''} reçu{totalPayments > 1 ? 's' : ''} sur vos sons
                     </p>
                   </div>
 
@@ -451,8 +471,8 @@ export default function ArtistDashboard() {
                           <th className="p-3.5">Pochette &amp; Son</th>
                           <th className="p-3.5">Album / Format</th>
                           <th className="p-3.5">Vues / Écoutes</th>
-                          <th className="p-3.5">Paiements sur ce son</th>
-                          <th className="p-3.5">Montant total</th>
+                          <th className="p-3.5">Montant total payé</th>
+                          <th className="p-3.5">Part Artiste nette</th>
                           <th className="p-3.5">Statut</th>
                         </tr>
                       </thead>
@@ -504,21 +524,26 @@ export default function ArtistDashboard() {
                                     {track.release?.title || track.title}
                                   </div>
                                   <div className="text-[10px] text-gray-500 uppercase">
-                                    {track.release?.type || 'SINGLE'} • {track.priceXOF} F
+                                    {track.release?.type || 'SINGLE'} • {track.priceXOF} F CFA
                                   </div>
                                 </td>
                                 <td className="p-3.5 text-gray-300">
                                   {track.viewCount ?? 0} vues • {track.streamCount ?? 0} écoutes
                                 </td>
-                                <td className="p-3.5 font-bold text-white">
-                                  {payments} paiement{payments > 1 ? 's' : ''}
+                                <td className="p-3.5">
+                                  <div className="font-bold text-white">
+                                    {totalAmount.toLocaleString('fr-FR')} F CFA
+                                  </div>
+                                  <div className="text-[10px] text-gray-400">
+                                    {payments} paiement{payments > 1 ? 's' : ''}
+                                  </div>
                                 </td>
                                 <td className="p-3.5">
                                   <div className="font-black text-[#00D05B]">
-                                    {totalAmount.toLocaleString('fr-FR')} F
+                                    {netAmount.toLocaleString('fr-FR')} F CFA
                                   </div>
                                   <div className="text-[10px] text-gray-400">
-                                    Part artiste : {netAmount.toLocaleString('fr-FR')} F
+                                    Part nette (80%)
                                   </div>
                                 </td>
                                 <td className="p-3.5">
@@ -537,36 +562,60 @@ export default function ArtistDashboard() {
                   </div>
                 </section>
 
-                {/* Historique de mes retraits */}
-                {payouts.length > 0 && (
-                  <section className="mt-10">
-                    <h3 className="text-lg font-bold text-white mb-4">Mes Demandes de Retrait</h3>
-                    <div className="overflow-hidden rounded-xl border border-white/10 bg-zinc-900/50">
-                      <table className="w-full text-left text-xs">
-                        <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
+                {/* Historique des Paiements & Retraits */}
+                <section className="mt-10">
+                  <h3 className="text-lg font-bold text-white mb-4">
+                    Historique des Paiements &amp; Retraits
+                  </h3>
+                  <div className="overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/50">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
+                        <tr>
+                          <th className="p-3.5">Date</th>
+                          <th className="p-3.5">Heure</th>
+                          <th className="p-3.5">Montant</th>
+                          <th className="p-3.5">Moyen de paiement</th>
+                          <th className="p-3.5">Numéro</th>
+                          <th className="p-3.5">Statut</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-white/5">
+                        {(dashboardData?.payouts || payouts || []).length === 0 ? (
                           <tr>
-                            <th className="p-3.5">Montant</th>
-                            <th className="p-3.5">Opérateur</th>
-                            <th className="p-3.5">Numéro</th>
-                            <th className="p-3.5">Statut</th>
+                            <td colSpan={6} className="p-6 text-center text-gray-400">
+                              Aucun retrait enregistré pour le moment.
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/5">
-                          {payouts.map((p) => (
-                            <tr key={p.id}>
-                              <td className="p-3.5 font-bold text-white">
-                                {Number(p.amountXOF).toLocaleString('fr-FR')} F CFA
-                              </td>
-                              <td className="p-3.5 text-gray-300">{p.paymentMethod}</td>
-                              <td className="p-3.5 font-mono text-gray-400">{p.phoneNumber}</td>
-                              <td className="p-3.5 font-bold text-[#008A3B]">{p.status}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </section>
-                )}
+                        ) : (
+                          (dashboardData?.payouts || payouts || []).map((p: any) => {
+                            const dt = p.createdAt ? new Date(p.createdAt) : null;
+                            return (
+                              <tr key={p.id}>
+                                <td className="p-3.5 text-white">
+                                  {dt ? dt.toLocaleDateString('fr-FR') : '—'}
+                                </td>
+                                <td className="p-3.5 text-gray-400">
+                                  {dt
+                                    ? dt.toLocaleTimeString('fr-FR', {
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                      })
+                                    : '—'}
+                                </td>
+                                <td className="p-3.5 font-bold text-[#00D05B]">
+                                  {Number(p.amountXOF).toLocaleString('fr-FR')} F CFA
+                                </td>
+                                <td className="p-3.5 text-gray-300">{p.paymentMethod}</td>
+                                <td className="p-3.5 font-mono text-gray-400">{p.phoneNumber}</td>
+                                <td className="p-3.5 font-bold text-[#008A3B]">{p.status}</td>
+                              </tr>
+                            );
+                          })
+                        )}
+                      </tbody>
+                    </table>
+                  </div>
+                </section>
               </>
             )}
           </>
@@ -897,7 +946,7 @@ export default function ArtistDashboard() {
               Profil Public &amp; Carte d&apos;Artiste (BBDA/BURIDA)
             </h3>
             <p className="text-xs text-gray-400">
-              Votre photo, bio et réseaux sociaux (Facebook, Snapchat, YouTube uniquement) sont visibles sur votre fiche publique.
+              Votre photo, bio et réseaux sociaux (Facebook, Snapchat, YouTube) sont visibles sur votre fiche publique.
             </p>
             {profileMsg && (
               <div className="rounded-lg bg-white/10 p-2.5 text-xs text-amber-300">{profileMsg}</div>

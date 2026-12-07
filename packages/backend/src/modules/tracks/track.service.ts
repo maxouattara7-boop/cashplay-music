@@ -1,4 +1,5 @@
 import { prisma } from '../../database/prisma.service';
+import { getAccountTitle } from '../community/community.service';
 import { ReleaseStatus } from '@prisma/client';
 
 export interface CreateTrackDTO {
@@ -122,6 +123,9 @@ export class TrackService {
           include: { release: true },
           orderBy: { createdAt: 'desc' },
         },
+        payouts: {
+          orderBy: { createdAt: 'desc' },
+        },
       },
     });
 
@@ -133,6 +137,9 @@ export class TrackService {
     const totalGrossXOF = artist.tracks.reduce((sum, t) => sum + t.saleCount * t.priceXOF, 0);
     const totalStreams = artist.tracks.reduce((sum, t) => sum + t.streamCount, 0);
     const totalViews = artist.tracks.reduce((sum, t) => sum + (t.viewCount || 0), 0);
+    const totalWithdrawnXOF = artist.payouts
+      .filter((p) => p.status === 'PAID')
+      .reduce((sum, p) => sum + p.amountXOF, 0);
 
     const enrichedTracks = artist.tracks.map((t) => {
       const grossRevenueXOF = t.saleCount * t.priceXOF;
@@ -166,9 +173,11 @@ export class TrackService {
         totalStreams,
         totalViews,
         withdrawableXOF: artist.withdrawableXOF,
+        totalWithdrawnXOF,
       },
       releases: artist.releases,
       tracks: enrichedTracks,
+      payouts: artist.payouts,
     };
   }
 
@@ -220,28 +229,36 @@ export class TrackService {
             role: true,
             boostScore: true,
             avatarUrl: true,
-            artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
+            artistProfile: { select: { stageName: true, isVerifiedArtist: true, photoProUrl: true } },
+            labelProfile: { select: { labelName: true } },
           },
         },
       },
       orderBy: { createdAt: 'desc' },
     });
 
-    return comments.map((c) => ({
-      id: c.id,
-      trackId: c.trackId,
-      parentId: c.parentId,
-      content: c.content,
-      createdAt: c.createdAt,
-      author: {
-        id: c.user.id,
-        name: c.user.artistProfile?.stageName || c.user.fullName,
-        role: c.user.role,
-        boostScore: c.user.boostScore,
-        isVerifiedArtist: Boolean(c.user.artistProfile?.isVerifiedArtist),
-        avatarUrl: c.user.avatarUrl,
-      },
-    }));
+    return comments.map((c) => {
+      const isVerifiedArtist = Boolean(c.user.artistProfile?.isVerifiedArtist);
+      return {
+        id: c.id,
+        trackId: c.trackId,
+        parentId: c.parentId,
+        content: c.content,
+        createdAt: c.createdAt,
+        author: {
+          id: c.user.id,
+          name:
+            c.user.artistProfile?.stageName ||
+            c.user.labelProfile?.labelName ||
+            c.user.fullName,
+          role: c.user.role,
+          accountTitle: getAccountTitle(c.user.role, isVerifiedArtist),
+          boostScore: c.user.boostScore,
+          isVerifiedArtist,
+          avatarUrl: c.user.avatarUrl || c.user.artistProfile?.photoProUrl || null,
+        },
+      };
+    });
   }
 
   async addComment(trackId: string, userId: string, content: string, parentId?: string) {
@@ -283,7 +300,8 @@ export class TrackService {
             role: true,
             boostScore: true,
             avatarUrl: true,
-            artistProfile: { select: { stageName: true, isVerifiedArtist: true } },
+            artistProfile: { select: { stageName: true, isVerifiedArtist: true, photoProUrl: true } },
+            labelProfile: { select: { labelName: true } },
           },
         },
       },
@@ -297,6 +315,7 @@ export class TrackService {
       });
     }
 
+    const isVerifiedArtist = Boolean(comment.user.artistProfile?.isVerifiedArtist);
     return {
       id: comment.id,
       trackId: comment.trackId,
@@ -305,11 +324,15 @@ export class TrackService {
       createdAt: comment.createdAt,
       author: {
         id: comment.user.id,
-        name: comment.user.artistProfile?.stageName || comment.user.fullName,
+        name:
+          comment.user.artistProfile?.stageName ||
+          comment.user.labelProfile?.labelName ||
+          comment.user.fullName,
         role: comment.user.role,
+        accountTitle: getAccountTitle(comment.user.role, isVerifiedArtist),
         boostScore: comment.user.boostScore + (user.role === 'AUDITOR' ? 5 : 0),
-        isVerifiedArtist: Boolean(comment.user.artistProfile?.isVerifiedArtist),
-        avatarUrl: comment.user.avatarUrl,
+        isVerifiedArtist,
+        avatarUrl: comment.user.avatarUrl || comment.user.artistProfile?.photoProUrl || null,
       },
     };
   }
@@ -392,7 +415,7 @@ export class TrackService {
     const snapchatUrl = validateSocialUrl(payload.snapchatUrl, 'snapchat');
     const youtubeUrl = validateSocialUrl(payload.youtubeUrl, 'youtube');
 
-    return prisma.artistProfile.update({
+    const updated = await prisma.artistProfile.update({
       where: { userId },
       data: {
         bio: payload.bio !== undefined ? payload.bio : artist.bio,
@@ -403,6 +426,15 @@ export class TrackService {
         youtubeUrl: payload.youtubeUrl !== undefined ? youtubeUrl : artist.youtubeUrl,
       },
     });
+
+    if (payload.photoProUrl !== undefined) {
+      await prisma.user.update({
+        where: { id: userId },
+        data: { avatarUrl: payload.photoProUrl || null },
+      });
+    }
+
+    return updated;
   }
 
   async createTrack(artistUserId: string, data: CreateTrackDTO) {

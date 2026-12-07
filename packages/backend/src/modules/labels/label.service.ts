@@ -56,6 +56,9 @@ export class LabelService {
       (acc, r) => acc + r.tracks.reduce((tAcc, t) => tAcc + (t.viewCount || 0), 0),
       0
     );
+    const totalWithdrawnXOF = label.payouts
+      .filter((p) => p.status === 'PAID')
+      .reduce((acc, p) => acc + p.amountXOF, 0);
 
     return {
       profile: {
@@ -73,6 +76,7 @@ export class LabelService {
         totalStreams,
         totalViews,
         withdrawableXOF: label.withdrawableXOF,
+        totalWithdrawnXOF,
       },
       roster: label.artistRelations,
       releases: label.releases,

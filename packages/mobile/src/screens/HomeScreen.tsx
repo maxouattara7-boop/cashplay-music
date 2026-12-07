@@ -63,6 +63,7 @@ const MOBILE_GENRES = [
   'Reggae',
   'Gospel',
   'Traditionnel',
+  'Tradi-moderne',
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
@@ -294,6 +295,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <Image source={{ uri: ex.coverUrl }} style={{ width: '100%', height: 110, borderRadius: 10, marginBottom: 8 }} />
                   <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{ex.title}</Text>
                   <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{ex.artist}</Text>
+                  <Text style={{ color: '#71717A', fontSize: 10, marginTop: 3 }}>
+                    🎧 {ex.streamCount} écoutes • 🛒 {ex.salesCount} achats
+                  </Text>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
                     <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800' }}>{ex.priceXOF}</Text>
                     <Text style={{ color: '#FFF', backgroundColor: CashPlayColors.primary, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, fontSize: 10, fontWeight: '800' }}>Acheter</Text>
@@ -416,7 +420,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <Text style={styles.priceXOFText}>{item.priceXOF}</Text>
                   <View style={styles.salesBadge}>
                     <Text style={styles.salesCountText}>
-                      {item.salesCount} {item.salesCount > 1 ? 'ventes' : 'vente'}
+                      {item.streamCount} écoutes • {item.salesCount} {item.salesCount > 1 ? 'achats' : 'achat'}
                     </Text>
                   </View>
                 </View>
@@ -425,6 +429,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           ))}
         </View>
         )}
+
+        {/* Encart publicitaire rectangulaire épuré */}
+        <View style={{ marginHorizontal: 14, marginTop: 20, padding: 16, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#3F3F46', backgroundColor: '#121316', alignItems: 'center' }}>
+          <Text style={{ color: '#71717A', fontSize: 9, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' }}>
+            Espace Partenaire &amp; Régie
+          </Text>
+          <Text style={{ color: '#D4D4D8', fontSize: 13, fontWeight: '800', marginTop: 4 }}>
+            Votre publicité ici
+          </Text>
+        </View>
 
         {/* Pied de page Jodala Industry */}
         <View style={{ marginTop: 20, paddingVertical: 16, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: '#27272A', alignItems: 'center', gap: 4 }}>

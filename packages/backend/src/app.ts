@@ -11,6 +11,8 @@ import { adminRouter } from './modules/admin/admin.controller';
 import { labelRouter } from './modules/labels/label.controller';
 import { communityRouter } from './modules/community/community.controller';
 import { uploadRouter } from './modules/uploads/upload.controller';
+import { adminService } from './modules/admin/admin.service';
+import { requireAuth, AuthRequest } from './modules/auth/auth.middleware';
 
 export const createApp = (): Express => {
   const app = express();
@@ -43,6 +45,32 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/labels`, labelRouter);
   app.use(`${appConfig.apiPrefix}/community`, communityRouter);
   app.use(`${appConfig.apiPrefix}/uploads`, uploadRouter);
+
+  app.post(`${appConfig.apiPrefix}/stats/visit`, async (_req: Request, res: Response) => {
+    try {
+      const result = await adminService.recordVisit();
+      res.status(200).json(result);
+    } catch {
+      res.status(200).json({ totalVisitors: 0 });
+    }
+  });
+
+  app.post(
+    `${appConfig.apiPrefix}/stats/heartbeat`,
+    requireAuth,
+    async (req: AuthRequest, res: Response) => {
+      try {
+        const result = await adminService.recordHeartbeat(
+          req.user!.userId,
+          req.user!.role as any,
+          req.body?.platform || 'web'
+        );
+        res.status(200).json(result);
+      } catch {
+        res.status(200).json({ ok: false });
+      }
+    }
+  );
 
   return app;
 };
