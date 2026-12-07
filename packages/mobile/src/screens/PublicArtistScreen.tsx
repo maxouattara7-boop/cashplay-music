@@ -12,20 +12,24 @@ import {
 import { CashPlayColors } from '../theme/colors';
 import { mobileApi } from '../services/api.service';
 import { mobileAudio } from '../services/audioManager.service';
+import { SupportArtistModal } from '../components/SupportArtistModal';
 
 interface PublicArtistScreenProps {
   artistId: string;
+  authToken?: string;
   onClose: () => void;
   onSelectTrack: (track: any) => void;
 }
 
 export const PublicArtistScreen: React.FC<PublicArtistScreenProps> = ({
   artistId,
+  authToken,
   onClose,
   onSelectTrack,
 }) => {
   const [loading, setLoading] = useState(true);
   const [artist, setArtist] = useState<any | null>(null);
+  const [supportVisible, setSupportVisible] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -90,6 +94,21 @@ export const PublicArtistScreen: React.FC<PublicArtistScreenProps> = ({
           <Text style={styles.stat}>•</Text>
           <Text style={styles.stat}>{artist.totalFans} fans</Text>
         </View>
+
+        <TouchableOpacity
+          style={{
+            marginTop: 12,
+            backgroundColor: '#F59E0B',
+            paddingHorizontal: 18,
+            paddingVertical: 10,
+            borderRadius: 999,
+          }}
+          onPress={() => setSupportVisible(true)}
+        >
+          <Text style={{ color: '#000', fontWeight: '900', fontSize: 12 }}>
+            ❤️ Soutenir l&apos;artiste
+          </Text>
+        </TouchableOpacity>
 
         <View style={styles.socialRow}>
           {!!artist.facebookUrl && (
@@ -176,6 +195,13 @@ export const PublicArtistScreen: React.FC<PublicArtistScreenProps> = ({
           </TouchableOpacity>
         </TouchableOpacity>
       ))}
+      <SupportArtistModal
+        visible={supportVisible}
+        artistId={artist.id}
+        artistName={artist.stageName}
+        authToken={authToken}
+        onClose={() => setSupportVisible(false)}
+      />
     </ScrollView>
   );
 };

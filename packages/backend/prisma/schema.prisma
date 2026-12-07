@@ -74,6 +74,7 @@ model User {
   communityPosts  CommunityPost[]
   communityLikes  CommunityPostLike[]
   presenceSession PresenceSession?
+  donationsSent   Donation[]
   affiliations    Affiliation[]    @relation("Referrer")
   referredBy      Affiliation?     @relation("ReferredUser")
 
@@ -104,6 +105,7 @@ model ArtistProfile {
 
   labelRelations LabelArtistRelation[]
   payouts        Payout[]
+  donations      Donation[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -343,4 +345,20 @@ model PresenceSession {
 
   @@index([lastSeenAt])
   @@index([platform, lastSeenAt])
+}
+
+model Donation {
+  id            String        @id @default(uuid())
+  donorId       String
+  donor         User          @relation(fields: [donorId], references: [id], onDelete: Cascade)
+  artistId      String
+  artist        ArtistProfile @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  amountXOF     Int
+  message       String?       @db.Text
+  paymentMethod String?
+  status        PaymentStatus @default(COMPLETED)
+  createdAt     DateTime      @default(now())
+
+  @@index([artistId])
+  @@index([donorId])
 }

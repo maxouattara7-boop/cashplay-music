@@ -171,3 +171,18 @@ artistRouter.patch(
     }
   }
 );
+
+artistRouter.post('/:id/support', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await trackService.supportArtist(
+      req.user!.userId,
+      req.params.id as string,
+      Number(req.body.amountXOF),
+      req.body.paymentMethod,
+      req.body.message
+    );
+    res.status(201).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});

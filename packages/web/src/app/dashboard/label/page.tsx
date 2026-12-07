@@ -6,7 +6,7 @@ import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
 import { useAuth } from '../../../context/AuthContext';
-import { apiFetch } from '../../../lib/api';
+import { apiFetch, uploadAudioFile } from '../../../lib/api';
 import { OFFICIAL_GENRES } from '../../../lib/music';
 import {
   ArrowLeft,
@@ -65,6 +65,8 @@ export default function LabelDashboardPage() {
   const [releaseGenre, setReleaseGenre] = useState<string>(OFFICIAL_GENRES[0]);
   const [trackPrice, setTrackPrice] = useState('500');
   const [audioUrl, setAudioUrl] = useState(DEFAULT_AUDIO);
+  const [audioFileName, setAudioFileName] = useState('');
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
   const [featuringNames, setFeaturingNames] = useState('');
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
@@ -832,14 +834,35 @@ export default function LabelDashboardPage() {
                     placeholder="Prix du titre (FCFA)"
                     className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
                   />
-                  <input
-                    type="url"
-                    required
-                    value={audioUrl}
-                    onChange={(e) => setAudioUrl(e.target.value)}
-                    placeholder="URL Audio MP3 / WAV (HTTPS)"
-                    className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
-                  />
+                  <label className="flex cursor-pointer items-center justify-between rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white hover:bg-white/15 transition">
+                    <span className="truncate">
+                      {uploadingAudio
+                        ? 'Upload audio en cours...'
+                        : audioFileName
+                        ? `${audioFileName} ✓`
+                        : 'Choisir un fichier audio MP3 / WAV'}
+                    </span>
+                    <input
+                      type="file"
+                      accept=".mp3,.wav,audio/mpeg,audio/wav"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const file = e.target.files?.[0];
+                        if (!file || !user?.token) return;
+                        setUploadingAudio(true);
+                        setError(null);
+                        try {
+                          const uploaded = await uploadAudioFile(user.token, file);
+                          setAudioUrl(uploaded.url);
+                          setAudioFileName(file.name);
+                        } catch (err: any) {
+                          setError(err.message || "Erreur d'upload audio");
+                        } finally {
+                          setUploadingAudio(false);
+                        }
+                      }}
+                    />
+                  </label>
                   <label className="flex items-center gap-2 text-xs text-gray-300 cursor-pointer">
                     <input
                       type="checkbox"
@@ -932,19 +955,36 @@ export default function LabelDashboardPage() {
                           className="rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
                         />
                       </div>
-                      <input
-                        type="url"
-                        placeholder="Lien Audio MP3/WAV"
-                        value={tr.audioUrl}
-                        onChange={(e) =>
-                          setAlbumTracks((prev) =>
-                            prev.map((item, i) =>
-                              i === idx ? { ...item, audioUrl: e.target.value } : item
-                            )
-                          )
-                        }
-                        className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
-                      />
+                      <label className="flex cursor-pointer items-center justify-between rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-gray-200 hover:bg-white/10 transition">
+                        <span className="truncate">
+                          {tr.audioUrl && tr.audioUrl !== DEFAULT_AUDIO
+                            ? 'Fichier audio MP3 / WAV ajouté ✓'
+                            : 'Choisir un fichier audio MP3 / WAV'}
+                        </span>
+                        <input
+                          type="file"
+                          accept=".mp3,.wav,audio/mpeg,audio/wav"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file || !user?.token) return;
+                            setUploadingAudio(true);
+                            setError(null);
+                            try {
+                              const uploaded = await uploadAudioFile(user.token, file);
+                              setAlbumTracks((prev) =>
+                                prev.map((item, i) =>
+                                  i === idx ? { ...item, audioUrl: uploaded.url } : item
+                                )
+                              );
+                            } catch (err: any) {
+                              setError(err.message || "Erreur d'upload audio");
+                            } finally {
+                              setUploadingAudio(false);
+                            }
+                          }}
+                        />
+                      </label>
                       <label className="flex items-center gap-2 text-[11px] text-gray-300 cursor-pointer">
                         <input
                           type="checkbox"

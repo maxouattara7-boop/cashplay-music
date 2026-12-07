@@ -8,10 +8,11 @@ import { AuthModal } from '../../../components/auth/AuthModal';
 import { TrackCard, CatalogTrackItem } from '../../../components/home/TrackCard';
 import { TrackDetailModal } from '../../../components/home/TrackDetailModal';
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
+import { SupportArtistModal } from '../../../components/payments/SupportArtistModal';
 import { AudioPlayer } from '../../../components/player/AudioPlayer';
 import { useAuth } from '../../../context/AuthContext';
 import { apiFetch } from '../../../lib/api';
-import { ArrowLeft, CheckCircle, Disc, ExternalLink, Headphones, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, CheckCircle, Disc, ExternalLink, Headphones, Heart, ShoppingBag } from 'lucide-react';
 
 export default function PublicArtistPage() {
   const params = useParams<{ id: string }>();
@@ -25,6 +26,7 @@ export default function PublicArtistPage() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [selectedTrack, setSelectedTrack] = useState<CatalogTrackItem | null>(null);
   const [purchaseTarget, setPurchaseTarget] = useState<PurchaseTarget | null>(null);
+  const [supportModalOpen, setSupportModalOpen] = useState(false);
 
   useEffect(() => {
     if (!artistId) return;
@@ -113,6 +115,14 @@ export default function PublicArtistPage() {
                         Label : {artist.labelName}
                       </span>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setSupportModalOpen(true)}
+                      className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-1.5 text-xs font-black text-black hover:bg-amber-400 transition shadow-md shadow-amber-500/20"
+                    >
+                      <Heart className="h-3.5 w-3.5 fill-black" />
+                      <span>Soutenir l&apos;artiste</span>
+                    </button>
                   </div>
 
                   {artist.bio && (
@@ -236,6 +246,13 @@ export default function PublicArtistPage() {
             )
           );
         }}
+      />
+      <SupportArtistModal
+        artistId={artist?.id || null}
+        artistName={artist?.stageName || 'Artiste'}
+        isOpen={supportModalOpen}
+        onClose={() => setSupportModalOpen(false)}
+        onRequireAuth={() => setAuthModalOpen(true)}
       />
     </div>
   );

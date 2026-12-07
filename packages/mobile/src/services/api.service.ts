@@ -360,6 +360,32 @@ export const mobileApi = {
     });
   },
 
+  async supportArtist(
+    token: string,
+    artistId: string,
+    amountXOF: number,
+    paymentMethod?: string,
+    message?: string
+  ) {
+    return mobileFetch(`/api/v1/artists/${artistId}/support`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ amountXOF, paymentMethod, message }),
+    });
+  },
+
+  async uploadAudioDataUri(token: string, dataUri: string) {
+    return mobileFetch<{ url: string; previewUrl?: string }>('/api/v1/uploads', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({
+        dataUri,
+        resourceType: 'video',
+        folder: 'cashplay/audio',
+      }),
+    });
+  },
+
   async getTrackComments(trackId: string) {
     return mobileFetch<{ comments: any[] }>(`/api/v1/tracks/${trackId}/comments`);
   },

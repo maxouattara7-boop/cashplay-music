@@ -161,25 +161,47 @@ export class AdminService {
         };
       }
 
-      const completedOrders = await prisma.order.findMany({
-        where: { status: 'COMPLETED' },
-        select: {
-          userId: true,
-          amountXOF: true,
-          user: { select: { id: true, fullName: true } },
-        },
-      });
-      const spendMap = new Map<string, { id: string; name: string; totalSpentXOF: number }>();
-      for (const ord of completedOrders) {
-        const cur = spendMap.get(ord.userId) || {
-          id: ord.userId,
-          name: ord.user?.fullName || 'Membre',
+      const donations = prisma.donation
+        ? await prisma.donation.findMany({
+            where: { status: 'COMPLETED' },
+            select: {
+              donorId: true,
+              amountXOF: true,
+              donor: { select: { id: true, fullName: true } },
+            },
+          })
+        : [];
+      const patronMap = new Map<string, { id: string; name: string; totalSpentXOF: number }>();
+      for (const don of donations) {
+        const cur = patronMap.get(don.donorId) || {
+          id: don.donorId,
+          name: don.donor?.fullName || 'Mécène',
           totalSpentXOF: 0,
         };
-        cur.totalSpentXOF += ord.amountXOF;
-        spendMap.set(ord.userId, cur);
+        cur.totalSpentXOF += don.amountXOF;
+        patronMap.set(don.donorId, cur);
       }
-      for (const entry of spendMap.values()) {
+
+      if (patronMap.size === 0) {
+        const completedOrders = await prisma.order.findMany({
+          where: { status: 'COMPLETED' },
+          select: {
+            userId: true,
+            amountXOF: true,
+            user: { select: { id: true, fullName: true } },
+          },
+        });
+        for (const ord of completedOrders) {
+          const cur = patronMap.get(ord.userId) || {
+            id: ord.userId,
+            name: ord.user?.fullName || 'Membre',
+            totalSpentXOF: 0,
+          };
+          cur.totalSpentXOF += ord.amountXOF;
+          patronMap.set(ord.userId, cur);
+        }
+      }
+      for (const entry of patronMap.values()) {
         if (!topPatron || entry.totalSpentXOF > topPatron.totalSpentXOF) {
           topPatron = entry;
         }

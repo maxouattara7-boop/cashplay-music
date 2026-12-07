@@ -498,6 +498,48 @@ export class TrackService {
 
     return track;
   }
+
+  async supportArtist(
+    donorId: string,
+    artistId: string,
+    amountXOF: number,
+    paymentMethod?: string,
+    message?: string
+  ) {
+    if (!Number.isFinite(amountXOF) || amountXOF < 100) {
+      throw new Error('Le montant minimum de soutien est de 100 F CFA.');
+    }
+
+    const artist = await prisma.artistProfile.findUnique({ where: { id: artistId } });
+    if (!artist) {
+      throw new Error('Artiste introuvable');
+    }
+
+    const artistNetXOF = Math.floor(amountXOF * 0.8);
+
+    const [donation] = await prisma.$transaction([
+      prisma.donation.create({
+        data: {
+          donorId,
+          artistId,
+          amountXOF: Math.round(amountXOF),
+          paymentMethod: paymentMethod || 'MOBILE_MONEY',
+          message: message?.trim() || null,
+          status: 'COMPLETED',
+        },
+      }),
+      prisma.artistProfile.update({
+        where: { id: artistId },
+        data: { withdrawableXOF: { increment: artistNetXOF } },
+      }),
+      prisma.user.update({
+        where: { id: donorId },
+        data: { boostScore: { increment: 50 } },
+      }),
+    ]);
+
+    return { donation, artistNetXOF, boostEarned: 50 };
+  }
 }
 
 export const trackService = new TrackService();

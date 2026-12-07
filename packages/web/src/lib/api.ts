@@ -67,3 +67,28 @@ export async function apiFetch<T = any>(
 
   return data as T;
 }
+
+export async function uploadAudioFile(
+  token: string,
+  file: File
+): Promise<{ url: string; previewUrl?: string }> {
+  const dataUri = await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') resolve(reader.result);
+      else reject(new Error('Lecture du fichier audio impossible'));
+    };
+    reader.onerror = () => reject(new Error('Erreur de lecture du fichier audio'));
+    reader.readAsDataURL(file);
+  });
+
+  return apiFetch<{ url: string; previewUrl?: string }>('/api/v1/uploads', {
+    method: 'POST',
+    token,
+    body: JSON.stringify({
+      dataUri,
+      resourceType: 'video',
+      folder: 'cashplay/audio',
+    }),
+  });
+}

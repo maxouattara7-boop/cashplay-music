@@ -214,6 +214,7 @@ export default function App() {
       ) : selectedArtistId ? (
         <PublicArtistScreen
           artistId={selectedArtistId}
+          authToken={currentUser.token}
           onClose={() => setSelectedArtistId(null)}
           onSelectTrack={(track) => {
             setSelectedArtistId(null);

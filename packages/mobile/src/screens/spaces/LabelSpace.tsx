@@ -15,6 +15,7 @@ import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
 import { OFFICIAL_GENRES } from '../../constants/music';
+import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
 
 interface LabelSpaceProps {
@@ -59,6 +60,8 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
   const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
   const [trackPrice, setTrackPrice] = useState('500');
   const [audioUrl, setAudioUrl] = useState(DEFAULT_AUDIO);
+  const [audioFileName, setAudioFileName] = useState('');
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [featuringNames, setFeaturingNames] = useState('');
   const [isExplicit, setIsExplicit] = useState(false);
   const [publishing, setPublishing] = useState(false);
@@ -476,14 +479,32 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
                 value={trackPrice}
                 onChangeText={setTrackPrice}
               />
-              <TextInput
-                style={styles.input}
-                placeholder="URL Audio MP3/WAV"
-                placeholderTextColor="#6B7280"
-                autoCapitalize="none"
-                value={audioUrl}
-                onChangeText={setAudioUrl}
-              />
+              <TouchableOpacity
+                style={[styles.input, { justifyContent: 'center' }]}
+                onPress={async () => {
+                  if (!user?.token) return;
+                  setUploadingAudio(true);
+                  try {
+                    const picked = await pickAndUploadAudioFile(user.token);
+                    if (picked) {
+                      setAudioUrl(picked.url);
+                      setAudioFileName(picked.fileName);
+                    }
+                  } catch (e: any) {
+                    Alert.alert('Upload audio', e?.message || 'Erreur lors de la lecture du fichier');
+                  } finally {
+                    setUploadingAudio(false);
+                  }
+                }}
+              >
+                <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+                  {uploadingAudio
+                    ? 'Upload audio en cours...'
+                    : audioFileName
+                    ? `🎵 ${audioFileName} ✓`
+                    : '🎵 Choisir un fichier MP3 / WAV'}
+                </Text>
+              </TouchableOpacity>
               <TouchableOpacity
                 style={{ marginBottom: 12 }}
                 onPress={() => setIsExplicit((prev) => !prev)}

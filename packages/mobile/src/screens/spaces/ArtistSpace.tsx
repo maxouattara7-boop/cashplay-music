@@ -15,6 +15,7 @@ import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
 import { OFFICIAL_GENRES, hasForbiddenStreamingLink } from '../../constants/music';
+import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
 
 interface ArtistSpaceProps {
@@ -66,6 +67,8 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
   const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
   const [singlePriceXOF, setSinglePriceXOF] = useState('500');
   const [singleAudioUrl, setSingleAudioUrl] = useState(DEFAULT_AUDIO);
+  const [singleAudioName, setSingleAudioName] = useState('');
+  const [uploadingAudio, setUploadingAudio] = useState(false);
   const [singleFeaturing, setSingleFeaturing] = useState('');
   const [singleExplicit, setSingleExplicit] = useState(false);
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
@@ -503,14 +506,32 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                     value={singlePriceXOF}
                     onChangeText={setSinglePriceXOF}
                   />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Lien fichier audio MP3/WAV (HTTPS)"
-                    placeholderTextColor="#6B7280"
-                    autoCapitalize="none"
-                    value={singleAudioUrl}
-                    onChangeText={setSingleAudioUrl}
-                  />
+                  <TouchableOpacity
+                    style={[styles.input, { justifyContent: 'center' }]}
+                    onPress={async () => {
+                      if (!user?.token) return;
+                      setUploadingAudio(true);
+                      try {
+                        const picked = await pickAndUploadAudioFile(user.token);
+                        if (picked) {
+                          setSingleAudioUrl(picked.url);
+                          setSingleAudioName(picked.fileName);
+                        }
+                      } catch (e: any) {
+                        Alert.alert('Upload audio', e?.message || 'Erreur lors de la lecture du fichier');
+                      } finally {
+                        setUploadingAudio(false);
+                      }
+                    }}
+                  >
+                    <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }} numberOfLines={1}>
+                      {uploadingAudio
+                        ? 'Upload audio en cours...'
+                        : singleAudioName
+                        ? `🎵 ${singleAudioName} ✓`
+                        : '🎵 Choisir un fichier MP3 / WAV'}
+                    </Text>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.explicitRow}
                     onPress={() => setSingleExplicit((prev) => !prev)}
