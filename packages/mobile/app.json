@@ -30,7 +30,8 @@
         "WAKE_LOCK",
         "FOREGROUND_SERVICE",
         "INTERNET",
-        "ACCESS_NETWORK_STATE"
+        "ACCESS_NETWORK_STATE",
+        "REQUEST_INSTALL_PACKAGES"
       ]
     },
     "plugins": [],

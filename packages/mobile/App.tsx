@@ -24,6 +24,8 @@ import { MobileTopHeader, MobileTab } from './src/components/MobileTopHeader';
 import { AuthScreen, UserAuthData } from './src/screens/AuthScreen';
 import { AnimatedSplashScreen } from './src/screens/SplashScreen';
 import { loadMobileSession, saveMobileSession, mobileApi } from './src/services/api.service';
+import { UpdateModal } from './src/components/UpdateModal';
+import { AppUpdateManifest, checkForAppUpdate } from './src/services/update.service';
 
 export default function App() {
   const [isSplashFinished, setIsSplashFinished] = useState(false);
@@ -36,6 +38,7 @@ export default function App() {
   const [selectedTrack, setSelectedTrack] = useState<TrackDetailData | null>(null);
   const [selectedArtistId, setSelectedArtistId] = useState<string | null>(null);
   const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
+  const [availableUpdate, setAvailableUpdate] = useState<AppUpdateManifest | null>(null);
   const lastBackPressRef = useRef<number>(0);
 
   const navigateToTab = useCallback(
@@ -119,6 +122,14 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    checkForAppUpdate().then((update) => {
+      if (update) {
+        setAvailableUpdate(update);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
     if (!currentUser?.token) {
       setPurchasedTrackIds([]);
       return;
@@ -149,6 +160,10 @@ export default function App() {
             setShowHomeSearch(false);
             setCurrentUser(user);
           }}
+        />
+        <UpdateModal
+          updateInfo={availableUpdate}
+          onDismiss={() => setAvailableUpdate(null)}
         />
       </SafeAreaView>
     );
@@ -265,6 +280,11 @@ export default function App() {
           <MiniPlayer onNavigateToLibrary={() => navigateToTab('library')} />
         </>
       )}
+
+      <UpdateModal
+        updateInfo={availableUpdate}
+        onDismiss={() => setAvailableUpdate(null)}
+      />
     </SafeAreaView>
   );
 }
