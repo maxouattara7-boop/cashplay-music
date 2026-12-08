@@ -88,7 +88,7 @@ export const CashPlayersScreen: React.FC<CashPlayersScreenProps> = ({ user, onOp
       <View style={styles.banner}>
         <Text style={styles.title}>Communauté « Les CashPlayers »</Text>
         <Text style={styles.subtitle}>
-          Discutez des sorties, likez, citez les messages et soutenez vos artistes. Numéros de téléphone et propos haineux interdits.
+          Discutez des sorties, likez, citez les messages et soutenez vos artistes.
         </Text>
         {!eligibility.eligible && (
           <View style={styles.eligibilityBox}>

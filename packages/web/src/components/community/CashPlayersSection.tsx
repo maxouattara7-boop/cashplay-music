@@ -7,7 +7,6 @@ import {
   MessageCircle,
   Send,
   Zap,
-  ShieldAlert,
   Image as ImageIcon,
   CheckCircle,
   Heart,
@@ -154,12 +153,8 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
         <p className="mt-1.5 text-xs text-gray-300 leading-relaxed">
           Échangez sur les nouvelles sorties, likez, citez les messages et soutenez vos artistes africains favoris.
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 rounded-lg bg-yellow-500/10 border border-yellow-500/25 px-3 py-1.5 text-[11px] text-yellow-200">
-            <ShieldAlert className="h-3.5 w-3.5 text-yellow-400" />
-            <span>Modération active : les propos haineux et numéros de téléphone sont bloqués.</span>
-          </div>
-          {!eligibility.eligible && (
+        {!eligibility.eligible && (
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             <div className="inline-flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/15 px-3 py-1.5 text-[11px] text-gray-300">
               <Lock className="h-3.5 w-3.5 text-[#00D05B]" />
               <span>
@@ -167,8 +162,8 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
                   'Réservé aux membres actifs (1 achat pour mélomane, 1 son pour artiste, abonnement actif pour label).'}
               </span>
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* Formulaire de publication */}
