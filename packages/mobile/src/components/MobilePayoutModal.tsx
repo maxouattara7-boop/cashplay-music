@@ -37,7 +37,7 @@ export const MobilePayoutModal: React.FC<MobilePayoutModalProps> = ({
   onSubmit,
 }) => {
   const [amount, setAmount] = useState(
-    maxWithdrawableXOF >= 500 ? String(maxWithdrawableXOF) : '500'
+    maxWithdrawableXOF >= 2000 ? String(maxWithdrawableXOF) : '2000'
   );
   const [phone, setPhone] = useState(defaultPhone || '+226 70000000');
   const [operator, setOperator] = useState('ORANGE_BURKINA');
@@ -45,15 +45,15 @@ export const MobilePayoutModal: React.FC<MobilePayoutModalProps> = ({
 
   useEffect(() => {
     if (visible) {
-      setAmount(maxWithdrawableXOF >= 500 ? String(maxWithdrawableXOF) : '500');
+      setAmount(maxWithdrawableXOF >= 2000 ? String(maxWithdrawableXOF) : '2000');
       if (defaultPhone) setPhone(defaultPhone);
     }
   }, [visible, maxWithdrawableXOF, defaultPhone]);
 
   const handleConfirm = async () => {
     const parsedAmount = Number(amount);
-    if (!Number.isFinite(parsedAmount) || parsedAmount < 500) {
-      Alert.alert('Montant invalide', 'Le seuil minimum de retrait est de 500 FCFA.');
+    if (!Number.isFinite(parsedAmount) || parsedAmount < 2000) {
+      Alert.alert('Montant invalide', 'Le seuil minimum de retrait est de 2 000 FCFA.');
       return;
     }
     if (parsedAmount > maxWithdrawableXOF) {
@@ -89,7 +89,7 @@ export const MobilePayoutModal: React.FC<MobilePayoutModalProps> = ({
         <View style={styles.card}>
           <Text style={styles.title}>Retrait Mobile Money</Text>
           <Text style={styles.subtitle}>
-            Disponible : {maxWithdrawableXOF.toLocaleString('fr-FR')} FCFA (Seuil min. 500 F)
+            Disponible : {maxWithdrawableXOF.toLocaleString('fr-FR')} FCFA (Seuil min. 2 000 F CFA)
           </Text>
 
           <Text style={styles.label}>Opérateur</Text>

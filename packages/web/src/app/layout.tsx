@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { AuthProvider } from '../context/AuthContext';
 import { AudioProvider } from '../context/AudioContext';
+import { GlobalAdFooter } from '../components/navigation/GlobalAdFooter';
 
 export const metadata: Metadata = {
   title: 'CashPlay Music — Distribuer, Vendre, Écouter',
@@ -30,6 +31,7 @@ export default function RootLayout({
         <AuthProvider>
           <AudioProvider>
             {children}
+            <GlobalAdFooter />
           </AudioProvider>
         </AuthProvider>
       </body>

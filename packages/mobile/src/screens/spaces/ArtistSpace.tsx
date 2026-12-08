@@ -71,6 +71,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [singleFeaturing, setSingleFeaturing] = useState('');
   const [singleExplicit, setSingleExplicit] = useState(false);
+  const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
     { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
@@ -214,7 +215,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         type: releaseType,
         genre,
         coverUrl: coverUrl.trim(),
-        isGlobalDistribution: false,
+        isGlobalDistribution,
       });
 
       for (let i = 0; i < items.length; i++) {
@@ -637,6 +638,30 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                 </View>
               )}
 
+              <TouchableOpacity
+                style={{
+                  backgroundColor: 'rgba(0, 138, 59, 0.12)',
+                  borderColor: 'rgba(0, 138, 59, 0.4)',
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  padding: 12,
+                }}
+                onPress={() => setIsGlobalDistribution((prev) => !prev)}
+              >
+                <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
+                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) — +150%
+                </Text>
+                <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
+                  Total à payer ({releaseType}) :{' '}
+                  {(() => {
+                    const base = releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
+                    const total = isGlobalDistribution ? base + Math.round(base * 1.5) : base;
+                    return `${total.toLocaleString('fr-FR')} F CFA`;
+                  })()}
+                  {isGlobalDistribution ? ' • Délai min. : 14 jours ouvrables' : ''}
+                </Text>
+              </TouchableOpacity>
+
               <View style={styles.modalActions}>
                 <TouchableOpacity
                   style={styles.cancelBtn}
@@ -721,6 +746,30 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                 value={cardPhotoUrl}
                 onChangeText={setCardPhotoUrl}
               />
+              <TouchableOpacity
+                style={{
+                  backgroundColor: 'rgba(0, 138, 59, 0.12)',
+                  borderColor: 'rgba(0, 138, 59, 0.4)',
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  padding: 12,
+                }}
+                onPress={() => setIsGlobalDistribution((prev) => !prev)}
+              >
+                <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
+                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) — +150%
+                </Text>
+                <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
+                  Total à payer ({releaseType}) :{' '}
+                  {(() => {
+                    const base = releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
+                    const total = isGlobalDistribution ? base + Math.round(base * 1.5) : base;
+                    return `${total.toLocaleString('fr-FR')} F CFA`;
+                  })()}
+                  {isGlobalDistribution ? ' • Délai min. : 14 jours ouvrables' : ''}
+                </Text>
+              </TouchableOpacity>
+
               <View style={styles.modalActions}>
                 <TouchableOpacity
                   style={styles.cancelBtn}

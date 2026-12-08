@@ -53,6 +53,15 @@ communityRouter.post('/posts/:id/like', requireAuth, async (req: AuthRequest, re
   }
 });
 
+communityRouter.delete('/posts/:id', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await communityService.deletePost(req.user!.userId, String(req.params.id));
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(403).json({ error: error.message });
+  }
+});
+
 communityRouter.get('/profile/me', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
     const profile = await communityService.getMyMelomaneProfile(req.user!.userId);

@@ -77,6 +77,7 @@ export default function ArtistDashboard() {
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [singleFeaturing, setSingleFeaturing] = useState('');
   const [singleExplicit, setSingleExplicit] = useState(false);
+  const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
     { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
@@ -244,7 +245,7 @@ export default function ArtistDashboard() {
           type: releaseType,
           genre,
           coverUrl: coverUrl.trim(),
-          isGlobalDistribution: false,
+          isGlobalDistribution,
           isPreOrder: false,
         }),
       });
@@ -954,6 +955,48 @@ export default function ArtistDashboard() {
                   </div>
                 )}
 
+                {/* Option Distribution intégrale (+150 plateformes) */}
+                {(() => {
+                  const baseFee =
+                    releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
+                  const totalFee = isGlobalDistribution
+                    ? baseFee + Math.round(baseFee * 1.5)
+                    : baseFee;
+                  return (
+                    <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-2">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                        <input
+                          type="checkbox"
+                          checked={isGlobalDistribution}
+                          onChange={(e) => setIsGlobalDistribution(e.target.checked)}
+                          className="mt-0.5 rounded accent-[#008A3B]"
+                        />
+                        <span>
+                          <span className="font-bold text-[#00D05B]">
+                            Distribution intégrale (+150 plateformes)
+                          </span>{' '}
+                          <span className="text-gray-300">
+                            (+150% sur le tarif initial pour diffuser sur Spotify, Deezer, iTunes, YouTube Music…)
+                          </span>
+                        </span>
+                      </label>
+                      <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/10">
+                        <span className="text-gray-300">
+                          Total à payer ({releaseType}) :{' '}
+                          <strong className="text-white">
+                            {totalFee.toLocaleString('fr-FR')} F CFA
+                          </strong>
+                        </span>
+                        {isGlobalDistribution && (
+                          <span className="text-amber-300 font-semibold">
+                            Délai min. : 14 jours ouvrables
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })()}
+
                 <div className="flex gap-2 pt-2 border-t border-white/10">
                   <button
                     type="button"
@@ -1086,7 +1129,7 @@ export default function ArtistDashboard() {
           <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl">
             <h3 className="text-lg font-black text-white">Demander un Retrait</h3>
             <p className="text-xs text-gray-400 mt-1">
-              Disponible : <strong>{withdrawable.toLocaleString('fr-FR')} F CFA</strong> (min. 500 F)
+              Disponible : <strong>{withdrawable.toLocaleString('fr-FR')} F CFA</strong> (min. 2 000 F CFA)
             </p>
             {payoutSuccess ? (
               <div className="py-6 text-center">
@@ -1111,7 +1154,7 @@ export default function ArtistDashboard() {
                 )}
                 <input
                   type="number"
-                  min={500}
+                  min={2000}
                   value={payoutAmount}
                   onChange={(e) => setPayoutAmount(e.target.value)}
                   className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"

@@ -26,7 +26,7 @@ describe('Module de Retraits Mobile Money (Seuil 500 FCFA)', () => {
       });
 
     expect(response.status).toBe(400);
-    expect(response.body.error).toContain('500');
+    expect(response.body.error).toContain('2000');
   });
 
   it('doit accepter une demande de retrait valide de 500 FCFA ou plus', async () => {

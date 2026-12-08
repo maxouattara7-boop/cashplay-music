@@ -56,6 +56,7 @@ export default function HomePage() {
 
   const [preOrders, setPreOrders] = useState<PreOrderItem[]>([]);
   const [catalog, setCatalog] = useState<CatalogTrackItem[]>([]);
+  const [recommendations, setRecommendations] = useState<CatalogTrackItem[]>([]);
   const [purchasedTrackIds, setPurchasedTrackIds] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState('Tous');
   const [searchQuery, setSearchQuery] = useState('');
@@ -97,11 +98,17 @@ export default function HomePage() {
           return {
             id: leadTrack.id,
             title: r.title,
+            artistId: r.artist?.id,
             artistName: r.artist?.stageName || r.label?.labelName || 'Artiste CashPlay',
             coverUrl: r.coverUrl || '/cashplay-logo.jpg',
             genre: r.genre || 'Afrobeats',
             priceXOF: leadTrack.priceXOF,
             previewUrl: leadTrack.audioPreviewUrl,
+            streamCount: leadTrack.streamCount ?? 0,
+            saleCount: leadTrack.saleCount ?? 0,
+            viewCount: leadTrack.viewCount ?? 0,
+            isExplicit: Boolean(leadTrack.isExplicit),
+            featuringNames: leadTrack.featuringNames || null,
             daysRemaining: days,
             officialDateFormatted: formatted,
           };
@@ -138,6 +145,34 @@ export default function HomePage() {
   useEffect(() => {
     loadUserPurchases();
   }, [loadUserPurchases]);
+
+  useEffect(() => {
+    if (!user?.token) {
+      setRecommendations([]);
+      return;
+    }
+    apiFetch<{ tracks: any[] }>('/api/v1/tracks/recommendations', { token: user.token })
+      .then((res) => {
+        const mapped: CatalogTrackItem[] = (res.tracks || []).map((t) => ({
+          id: t.id,
+          title: t.title,
+          artistId: t.artist?.id,
+          artistName: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
+          isVerifiedArtist: Boolean(t.artist?.isVerifiedArtist),
+          coverUrl: t.release?.coverUrl || '/cashplay-logo.jpg',
+          genre: t.release?.genre || 'Afrobeats',
+          priceXOF: t.priceXOF,
+          previewUrl: t.audioPreviewUrl,
+          streamCount: t.streamCount ?? 0,
+          saleCount: t.saleCount ?? 0,
+          viewCount: t.viewCount ?? 0,
+          isExplicit: Boolean(t.isExplicit),
+          featuringNames: t.featuringNames || null,
+        }));
+        setRecommendations(mapped.slice(0, 10));
+      })
+      .catch(() => setRecommendations([]));
+  }, [user?.token, purchasedTrackIds.length]);
 
   const recordTrackView = useCallback(
     (trackId: string) => {
@@ -187,6 +222,56 @@ export default function HomePage() {
       />
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-6">
+        {/* Résultats de recherche synchronisés en temps réel */}
+        {searchQuery.trim().length > 0 && (
+          <section className="mb-10 rounded-2xl border border-[#008A3B]/40 bg-zinc-900/90 p-5 sm:p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg sm:text-xl font-black text-white">
+                Résultats pour « {searchQuery.trim()} » ({filteredCatalog.length})
+              </h2>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="text-xs font-semibold text-[#00D05B] hover:underline"
+              >
+                Effacer la recherche
+              </button>
+            </div>
+            {filteredCatalog.length === 0 ? (
+              <p className="text-xs text-gray-400">
+                Aucun titre ou artiste trouvé pour cette recherche.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
+                {filteredCatalog.map((track) => (
+                  <TrackCard
+                    key={`search-${track.id}`}
+                    track={track}
+                    onPreviewPlay={(t) => {
+                      recordTrackView(t.id);
+                      recordTrackStream(t.id);
+                    }}
+                    onOpenDetail={(t) => {
+                      recordTrackView(t.id);
+                      setSelectedTrackForDetail(t);
+                    }}
+                    onBuyClick={(t) =>
+                      setPurchaseTarget({
+                        id: t.id,
+                        title: t.title,
+                        artistName: t.artistName,
+                        coverUrl: t.coverUrl,
+                        priceXOF: t.priceXOF,
+                        targetType: 'TRACK',
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
         {/* Hero Section */}
         <HeroBanner
           onExploreClick={() => {
@@ -201,6 +286,24 @@ export default function HomePage() {
           <PreOrderSection
             items={preOrders}
             onTrackPreview={(id) => recordTrackView(id)}
+            onOpenDetail={(item) => {
+              recordTrackView(item.id);
+              setSelectedTrackForDetail({
+                id: item.id,
+                title: item.title,
+                artistId: item.artistId,
+                artistName: item.artistName,
+                coverUrl: item.coverUrl,
+                genre: item.genre,
+                priceXOF: item.priceXOF,
+                previewUrl: item.previewUrl,
+                streamCount: item.streamCount ?? 0,
+                saleCount: item.saleCount ?? 0,
+                viewCount: item.viewCount ?? 0,
+                isExplicit: item.isExplicit,
+                featuringNames: item.featuringNames,
+              });
+            }}
             onPreOrderClick={(item) =>
               setPurchaseTarget({
                 id: item.id,
@@ -213,6 +316,41 @@ export default function HomePage() {
             }
           />
         </div>
+
+        {/* Selon vos achats précédents (algorithme de recommandation) */}
+        {recommendations.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">
+              Selon vos achats précédents
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+              {recommendations.map((track) => (
+                <TrackCard
+                  key={`rec-${track.id}`}
+                  track={track}
+                  onPreviewPlay={(t) => {
+                    recordTrackView(t.id);
+                    recordTrackStream(t.id);
+                  }}
+                  onOpenDetail={(t) => {
+                    recordTrackView(t.id);
+                    setSelectedTrackForDetail(t);
+                  }}
+                  onBuyClick={(t) =>
+                    setPurchaseTarget({
+                      id: t.id,
+                      title: t.title,
+                      artistName: t.artistName,
+                      coverUrl: t.coverUrl,
+                      priceXOF: t.priceXOF,
+                      targetType: 'TRACK',
+                    })
+                  }
+                />
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* Toute la musique disponible */}
         <section id="catalog-section" className="mt-14">
@@ -371,40 +509,7 @@ export default function HomePage() {
             onRequireAuth={() => setAuthModalOpen(true)}
           />
         </section>
-
-        {/* Encart publicitaire rectangulaire épuré (Régie directe / Google AdSense) */}
-        <section className="mt-14">
-          <div className="flex min-h-[110px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-zinc-900/50 px-6 py-6 text-center">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500">
-              Espace Partenaire &amp; Régie
-            </span>
-            <p className="mt-1 text-sm sm:text-base font-bold text-gray-300">
-              Votre publicité ici
-            </p>
-            <p className="mt-0.5 text-[11px] text-gray-500">
-              Emplacement réservé (campagne directe ou Google AdSense)
-            </p>
-          </div>
-        </section>
       </main>
-
-      {/* Pied de page horizontal Jodala Industry */}
-      <footer className="mt-16 border-t border-white/10 bg-black/50 py-6">
-        <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-gray-400">
-          <span className="font-semibold text-gray-300">
-            © Jodala Industry 2026-2027 • Tous droits réservés
-          </span>
-          <div className="flex flex-wrap items-center gap-4">
-            <a href="mailto:overlandgroupbf@gmail.com" className="hover:text-white transition">
-              overlandgroupbf@gmail.com
-            </a>
-            <span>•</span>
-            <a href="tel:+22656196345" className="hover:text-white transition">
-              +226 56196345
-            </a>
-          </div>
-        </div>
-      </footer>
 
       {/* Lecteur Audio Persistant en bas d'écran */}
       <AudioPlayer

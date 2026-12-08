@@ -21,6 +21,7 @@ import {
   Volume2,
   Zap,
   CheckCircle,
+  Trash2,
 } from 'lucide-react';
 import { CatalogTrackItem } from './TrackCard';
 import { useAudio } from '../../context/AudioContext';
@@ -29,6 +30,8 @@ import { apiFetch } from '../../lib/api';
 
 export interface CommentItem {
   id: string;
+  authorId?: string;
+  artistId?: string | null;
   authorName: string;
   avatarText: string;
   avatarUrl?: string | null;
@@ -93,6 +96,8 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
           setComments(
             res.comments.map((c) => ({
               id: c.id,
+              authorId: c.author?.id,
+              artistId: c.author?.artistId || null,
               authorName: c.author?.name || 'Mélomane',
               avatarText: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
               avatarUrl: c.author?.avatarUrl || null,
@@ -480,7 +485,17 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                               comm.avatarText
                             )}
                           </div>
-                          <span className="font-semibold text-white">{comm.authorName}</span>
+                          {comm.artistId ? (
+                            <Link
+                              href={`/artists/${comm.artistId}`}
+                              onClick={onClose}
+                              className="font-semibold text-white hover:text-[#00D05B] hover:underline"
+                            >
+                              {comm.authorName}
+                            </Link>
+                          ) : (
+                            <span className="font-semibold text-white">{comm.authorName}</span>
+                          )}
                           <span className="inline-flex items-center gap-0.5 rounded bg-white/10 px-1.5 py-0.2 text-[9px] font-bold text-gray-200 border border-white/10">
                             {comm.isVerifiedArtist && <CheckCircle className="h-2.5 w-2.5 text-[#00D05B]" />}
                             {comm.accountTitle ||
@@ -497,7 +512,29 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                             {comm.boostScore ?? 0} Boosts
                           </span>
                         </div>
-                        <span className="text-[10px] text-gray-500">{comm.date}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="text-[10px] text-gray-500">{comm.date}</span>
+                          {user?.id && comm.authorId === user.id && (
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                try {
+                                  await apiFetch(`/api/v1/tracks/comments/${comm.id}`, {
+                                    method: 'DELETE',
+                                    token: user.token,
+                                  });
+                                  setComments((prev) => prev.filter((item) => item.id !== comm.id));
+                                } catch {
+                                  // ignore
+                                }
+                              }}
+                              className="text-red-400 hover:text-red-300"
+                              title="Supprimer mon commentaire"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </button>
+                          )}
+                        </div>
                       </div>
                       <p className="mt-1 text-xs text-gray-300 pl-7 leading-relaxed">{comm.content}</p>
                     </div>

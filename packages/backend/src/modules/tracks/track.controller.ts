@@ -33,6 +33,28 @@ trackRouter.get('/library/me', requireAuth, async (req: AuthRequest, res: Respon
   }
 });
 
+// Recommandations personnalisées selon achats précédents
+trackRouter.get('/recommendations', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const tracks = await trackService.getRecommendations(req.user!.userId);
+    res.status(200).json({ tracks });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+trackRouter.delete('/comments/:commentId', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await trackService.deleteComment(
+      req.user!.userId,
+      req.params.commentId as string
+    );
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(403).json({ error: error.message });
+  }
+});
+
 // Tableau de bord Artiste connecté
 trackRouter.get('/artist/me', requireAuth, requireRole(UserRole.ARTIST), async (req: AuthRequest, res: Response) => {
   try {

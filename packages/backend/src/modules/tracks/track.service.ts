@@ -229,7 +229,7 @@ export class TrackService {
             role: true,
             boostScore: true,
             avatarUrl: true,
-            artistProfile: { select: { stageName: true, isVerifiedArtist: true, photoProUrl: true } },
+            artistProfile: { select: { id: true, stageName: true, isVerifiedArtist: true, photoProUrl: true } },
             labelProfile: { select: { labelName: true } },
           },
         },
@@ -247,6 +247,7 @@ export class TrackService {
         createdAt: c.createdAt,
         author: {
           id: c.user.id,
+          artistId: c.user.artistProfile?.id || null,
           name:
             c.user.artistProfile?.stageName ||
             c.user.labelProfile?.labelName ||
@@ -300,7 +301,7 @@ export class TrackService {
             role: true,
             boostScore: true,
             avatarUrl: true,
-            artistProfile: { select: { stageName: true, isVerifiedArtist: true, photoProUrl: true } },
+            artistProfile: { select: { id: true, stageName: true, isVerifiedArtist: true, photoProUrl: true } },
             labelProfile: { select: { labelName: true } },
           },
         },
@@ -324,6 +325,7 @@ export class TrackService {
       createdAt: comment.createdAt,
       author: {
         id: comment.user.id,
+        artistId: comment.user.artistProfile?.id || null,
         name:
           comment.user.artistProfile?.stageName ||
           comment.user.labelProfile?.labelName ||
@@ -539,6 +541,67 @@ export class TrackService {
     ]);
 
     return { donation, artistNetXOF, boostEarned: 50 };
+  }
+
+  async deleteComment(userId: string, commentId: string) {
+    const comment = await prisma.trackComment.findUnique({
+      where: { id: commentId },
+      select: { id: true, userId: true },
+    });
+    if (!comment) throw new Error('Commentaire introuvable');
+    if (comment.userId !== userId) {
+      throw new Error('Vous ne pouvez supprimer que vos propres commentaires.');
+    }
+    await prisma.trackComment.delete({ where: { id: commentId } });
+    return { deleted: true, commentId };
+  }
+
+  async getRecommendations(userId: string) {
+    const purchases = await prisma.purchasedTrack.findMany({
+      where: { userId },
+      include: {
+        track: {
+          select: {
+            id: true,
+            artistId: true,
+            release: { select: { genre: true } },
+          },
+        },
+      },
+    });
+
+    if (purchases.length === 0) {
+      return [];
+    }
+
+    const purchasedIds = purchases.map((p) => p.trackId);
+    const genreCounts = new Map<string, number>();
+    for (const p of purchases) {
+      const g = p.track?.release?.genre;
+      if (g) genreCounts.set(g, (genreCounts.get(g) || 0) + 1);
+    }
+
+    const topGenres = [...genreCounts.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .map(([g]) => g);
+
+    const candidates = await prisma.track.findMany({
+      where: {
+        id: { notIn: purchasedIds },
+        release: {
+          status: ReleaseStatus.APPROVED,
+          ...(topGenres.length > 0 ? { genre: { in: topGenres } } : {}),
+        },
+      },
+      include: {
+        artist: { select: { id: true, stageName: true, photoProUrl: true, isVerifiedArtist: true } },
+        release: { select: { id: true, title: true, coverUrl: true, type: true, genre: true, label: { select: { labelName: true } } } },
+      },
+      orderBy: [{ saleCount: 'desc' }, { streamCount: 'desc' }],
+      take: 10,
+    });
+
+    return candidates;
   }
 }
 

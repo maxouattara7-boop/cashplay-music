@@ -40,7 +40,10 @@ export default function PartenariatPage() {
           <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
             Monétisez votre musique directement avec <span className="text-[#008A3B]">CashPlay Music</span>
           </h1>
-          <p className="mt-4 max-w-2xl text-sm sm:text-base text-gray-300 leading-relaxed">
+          <p className="mt-4 max-w-3xl text-sm sm:text-base text-white font-semibold leading-relaxed">
+            Publiez votre chanson/album/EP sur CashPlay Music avant sa sortie, mobilisez vos fans, et faites un maximum de profits avec votre musique. Vivez enfin de votre art ! Ensuite nous faisons en sorte que votre single/EP/Album soit disponible sur toutes les plateformes de streaming après la sortie officielle.
+          </p>
+          <p className="mt-3 max-w-2xl text-xs sm:text-sm text-gray-300 leading-relaxed">
             La plateforme conçue pour l’industrie musicale africaine : vendez vos Singles, EPs et Albums en direct par Mobile Money (Orange Money, Moov Money, Wave) et cartes bancaires, avec des statistiques en temps réel et une protection hors-ligne chiffrée.
           </p>
 
@@ -89,7 +92,7 @@ export default function PartenariatPage() {
               </li>
               <li className="flex items-start gap-2">
                 <CheckCircle className="h-4 w-4 text-[#008A3B] flex-shrink-0 mt-0.5" />
-                <span>Retrait Mobile Money dès 500 FCFA sur votre numéro.</span>
+                <span>Retrait Mobile Money dès 2 000 FCFA sur votre numéro.</span>
               </li>
             </ul>
           </div>
@@ -123,6 +126,19 @@ export default function PartenariatPage() {
               </li>
             </ul>
           </div>
+        </section>
+
+        {/* Encart Distribution Globale (+150 plateformes) */}
+        <section className="mt-8 rounded-2xl border border-[#008A3B]/40 bg-gradient-to-r from-[#006B2E]/25 via-zinc-900 to-zinc-950 p-7">
+          <h2 className="text-lg sm:text-xl font-black text-white">
+            Offre de distribution globale (+150 plateformes musicales)
+          </h2>
+          <p className="mt-2.5 text-xs sm:text-sm text-gray-200 leading-relaxed">
+            Vous pouvez décider qu&apos;à la fin de la prévente CashPlay Music se charge de rendre disponible votre musique sur les autres plateformes de streaming célèbres comme Spotify, Deezer, iTunes, YouTube Music et plus de 140 autres. Recevez des notifications périodiques par mail du nombre de streams que vous avez faits sur ces plateformes et effectuez des demandes de retrait quand le seuil de retrait de vos royalties stream internationales est atteint.
+          </p>
+          <p className="mt-3 text-xs sm:text-sm font-bold text-[#00D05B]">
+            Avec CashPlay Music optez pour une distribution musicale qui monétise votre musique avant, pendant et après sa sortie.
+          </p>
         </section>
 
         {/* Piliers de confiance */}

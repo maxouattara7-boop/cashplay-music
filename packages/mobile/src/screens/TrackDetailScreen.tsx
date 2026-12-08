@@ -42,6 +42,7 @@ export interface TrackDetailData {
 interface TrackDetailScreenProps {
   track: TrackDetailData | null;
   authToken?: string;
+  userId?: string;
   isInitiallyPurchased?: boolean;
   onClose: () => void;
   onOpenArtist?: (artistId: string) => void;
@@ -51,6 +52,7 @@ interface TrackDetailScreenProps {
 export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
   track,
   authToken,
+  userId,
   isInitiallyPurchased = false,
   onClose,
   onOpenArtist,
@@ -86,6 +88,8 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
           setCommentsList(
             res.comments.map((c: any) => ({
               id: c.id,
+              authorId: c.author?.id,
+              artistId: c.author?.artistId || null,
               author: c.author?.name || 'Mélomane',
               avatar: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
               avatarUrl: c.author?.avatarUrl || null,
@@ -372,7 +376,12 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
                 )}
                 <View style={styles.commentContent}>
                   <View style={styles.commentAuthorRow}>
-                    <Text style={styles.commentAuthor}>{c.author}</Text>
+                    <TouchableOpacity
+                      disabled={!c.artistId || !onOpenArtist}
+                      onPress={() => c.artistId && onOpenArtist?.(c.artistId)}
+                    >
+                      <Text style={styles.commentAuthor}>{c.author}</Text>
+                    </TouchableOpacity>
                     <View style={styles.verifiedBadge}>
                       <Text style={styles.verifiedText}>
                         {c.accountTitle ||
@@ -387,6 +396,20 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
                       </Text>
                     </View>
                     <Text style={styles.commentTime}>{c.time}</Text>
+                    {userId && c.authorId === userId && authToken && (
+                      <TouchableOpacity
+                        onPress={async () => {
+                          try {
+                            await mobileApi.deleteTrackComment(authToken, c.id);
+                            setCommentsList((prev) => prev.filter((item: any) => item.id !== c.id));
+                          } catch {
+                            // ignore
+                          }
+                        }}
+                      >
+                        <Text style={{ color: '#F87171', fontSize: 11, fontWeight: '700' }}>🗑️</Text>
+                      </TouchableOpacity>
+                    )}
                   </View>
                   <Text style={styles.commentBody}>{c.content}</Text>
                 </View>

@@ -71,6 +71,7 @@ export default function LabelDashboardPage() {
   const [featuringNames, setFeaturingNames] = useState('');
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [isExplicit, setIsExplicit] = useState(false);
+  const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
     { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
   ]);
@@ -208,7 +209,7 @@ export default function LabelDashboardPage() {
           genre: releaseGenre,
           coverUrl: coverUrl.trim(),
           artistId: selectedArtistId || undefined,
-          isGlobalDistribution: false,
+          isGlobalDistribution,
         }),
       });
 
@@ -664,11 +665,11 @@ export default function LabelDashboardPage() {
               <div className="mt-4 space-y-3">
                 <input
                   type="number"
-                  min={500}
+                  min={2000}
                   value={payoutAmount}
                   onChange={(e) => setPayoutAmount(e.target.value)}
                   className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
-                  placeholder="Montant (>= 500 F CFA)"
+                  placeholder="Montant (>= 2 000 F CFA)"
                 />
                 <div className="grid grid-cols-3 gap-2">
                   {['ORANGE_MONEY', 'MOOV_MONEY', 'WAVE'].map((m) => (
@@ -693,7 +694,36 @@ export default function LabelDashboardPage() {
                   className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
                   placeholder="Numéro Mobile Money"
                 />
-                <div className="flex gap-2 pt-2">
+                {/* Option Distribution globale (+150 plateformes) pour Label */}
+              <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-1.5">
+                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                  <input
+                    type="checkbox"
+                    checked={isGlobalDistribution}
+                    onChange={(e) => setIsGlobalDistribution(e.target.checked)}
+                    className="mt-0.5 rounded accent-[#008A3B]"
+                  />
+                  <span>
+                    <span className="font-bold text-[#00D05B]">
+                      Distribution intégrale (+150 plateformes) —{' '}
+                      {releaseType === 'SINGLE' ? '5 000 F CFA' : '10 000 F CFA'}
+                    </span>
+                    <span className="block text-[11px] text-gray-300 mt-0.5">
+                      Publication sur CashPlay Music incluse gratuitement dans votre licence Label. Cochez pour diffuser également sur Spotify, Deezer, iTunes, YouTube Music… (délai minimum : 14 jours ouvrables).
+                    </span>
+                  </span>
+                </label>
+                <p className="text-[11px] font-bold text-white pt-1 border-t border-white/10">
+                  Total à payer pour cette sortie :{' '}
+                  {isGlobalDistribution
+                    ? releaseType === 'SINGLE'
+                      ? '5 000 F CFA'
+                      : '10 000 F CFA'
+                    : '0 F CFA (inclus)'}
+                </p>
+              </div>
+
+              <div className="flex gap-2 pt-2">
                   <button
                     type="button"
                     onClick={() => setPayoutModalOpen(false)}
@@ -1003,6 +1033,35 @@ export default function LabelDashboardPage() {
                   ))}
                 </div>
               )}
+
+              {/* Option Distribution globale (+150 plateformes) pour Label */}
+              <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-1.5">
+                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                  <input
+                    type="checkbox"
+                    checked={isGlobalDistribution}
+                    onChange={(e) => setIsGlobalDistribution(e.target.checked)}
+                    className="mt-0.5 rounded accent-[#008A3B]"
+                  />
+                  <span>
+                    <span className="font-bold text-[#00D05B]">
+                      Distribution intégrale (+150 plateformes) —{' '}
+                      {releaseType === 'SINGLE' ? '5 000 F CFA' : '10 000 F CFA'}
+                    </span>
+                    <span className="block text-[11px] text-gray-300 mt-0.5">
+                      Publication sur CashPlay Music incluse gratuitement dans votre licence Label. Cochez pour diffuser également sur Spotify, Deezer, iTunes, YouTube Music… (délai minimum : 14 jours ouvrables).
+                    </span>
+                  </span>
+                </label>
+                <p className="text-[11px] font-bold text-white pt-1 border-t border-white/10">
+                  Total à payer pour cette sortie :{' '}
+                  {isGlobalDistribution
+                    ? releaseType === 'SINGLE'
+                      ? '5 000 F CFA'
+                      : '10 000 F CFA'
+                    : '0 F CFA (inclus)'}
+                </p>
+              </div>
 
               <div className="flex gap-2 pt-2">
                 <button

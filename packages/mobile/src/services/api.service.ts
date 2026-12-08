@@ -344,6 +344,24 @@ export const mobileApi = {
     );
   },
 
+  async deleteCommunityPost(token: string, postId: string) {
+    return mobileFetch<{ deleted: boolean }>(`/api/v1/community/posts/${postId}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  async deleteTrackComment(token: string, commentId: string) {
+    return mobileFetch<{ deleted: boolean }>(`/api/v1/tracks/comments/${commentId}`, {
+      method: 'DELETE',
+      token,
+    });
+  },
+
+  async getRecommendations(token: string) {
+    return mobileFetch<{ tracks: any[] }>('/api/v1/tracks/recommendations', { token });
+  },
+
   async recordStream(trackId: string) {
     return mobileFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST' });
   },

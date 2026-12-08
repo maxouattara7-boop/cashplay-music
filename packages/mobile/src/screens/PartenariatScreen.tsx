@@ -25,6 +25,9 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
           <Text style={styles.badgeText}>PARTENAIRES • ARTISTES & LABELS</Text>
         </View>
         <Text style={styles.title}>Monétisez votre musique avec CashPlay Music</Text>
+        <Text style={[styles.subtitle, { color: '#FFF', fontWeight: '700' }]}>
+          Publiez votre chanson/album/EP sur CashPlay Music avant sa sortie, mobilisez vos fans, et faites un maximum de profits avec votre musique. Vivez enfin de votre art ! Ensuite nous faisons en sorte que votre single/EP/Album soit disponible sur toutes les plateformes de streaming après la sortie officielle.
+        </Text>
         <Text style={styles.subtitle}>
           Vendez vos Singles, EPs et Albums en direct par Mobile Money (Orange Money, Moov Money, Wave) et cartes bancaires, avec statistiques temps réel et lecture hors-ligne chiffrée.
         </Text>
@@ -52,16 +55,26 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
         <Text style={styles.offerBullet}>• Mise en ligne directe de Singles, EPs et Albums</Text>
         <Text style={styles.offerBullet}>• Suivi des vues, écoutes et paiements reçus</Text>
         <Text style={styles.offerBullet}>• Badge « Artiste vérifié » via carte BBDA/BURIDA</Text>
-        <Text style={styles.offerBullet}>• Retrait Mobile Money dès 500 FCFA</Text>
+        <Text style={styles.offerBullet}>• Retrait Mobile Money dès 2 000 FCFA</Text>
       </View>
 
       <View style={styles.offerCard}>
-        <Text style={styles.offerTitle}>Offre Label & Maison de Production</Text>
+        <Text style={styles.offerTitle}>Offre Label &amp; Maison de Production</Text>
         <Text style={styles.offerHighlight}>Licence annuelle 15 000 FCFA / an</Text>
         <Text style={styles.offerBullet}>• Gestion centralisée de votre Catalogue d’artistes</Text>
-        <Text style={styles.offerBullet}>• Publication multi-pistes avec attribution & featuring</Text>
+        <Text style={styles.offerBullet}>• Publication multi-pistes avec attribution &amp; featuring</Text>
         <Text style={styles.offerBullet}>• Tableau de bord consolidé (vues, ventes, écoutes)</Text>
         <Text style={styles.offerBullet}>• Protection anti-piratage hors-ligne (.cpm)</Text>
+      </View>
+
+      <View style={[styles.offerCard, { borderColor: 'rgba(0, 138, 59, 0.45)', backgroundColor: '#0E1912' }]}>
+        <Text style={styles.offerTitle}>Offre de distribution globale (+150 plateformes)</Text>
+        <Text style={styles.offerBullet}>
+          À la fin de la prévente, CashPlay Music se charge de rendre disponible votre musique sur Spotify, Deezer, iTunes, YouTube Music et plus de 140 autres plateformes. Recevez des notifications périodiques par mail et demandez le retrait de vos royalties stream internationales.
+        </Text>
+        <Text style={[styles.offerHighlight, { marginTop: 6 }]}>
+          Avec CashPlay Music optez pour une distribution musicale qui monétise votre musique avant, pendant et après sa sortie.
+        </Text>
       </View>
 
       <View style={styles.footer}>

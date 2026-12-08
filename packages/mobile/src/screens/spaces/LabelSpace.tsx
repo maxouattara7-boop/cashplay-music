@@ -64,6 +64,7 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [featuringNames, setFeaturingNames] = useState('');
   const [isExplicit, setIsExplicit] = useState(false);
+  const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
   const [publishing, setPublishing] = useState(false);
 
   const loadLabel = useCallback(async () => {
@@ -149,7 +150,7 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
         genre,
         coverUrl: coverUrl.trim() || DEFAULT_COVER,
         artistId: selectedArtistId || undefined,
-        isGlobalDistribution: false,
+        isGlobalDistribution,
       });
 
       await mobileApi.createTrack(user.token, {
@@ -511,6 +512,26 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
               >
                 <Text style={{ color: '#D4D4D8', fontSize: 12, fontWeight: '700' }}>
                   {isExplicit ? '☑' : '☐'} Contenu Explicite (E)
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{
+                  backgroundColor: 'rgba(0, 138, 59, 0.12)',
+                  borderColor: 'rgba(0, 138, 59, 0.4)',
+                  borderWidth: 1,
+                  borderRadius: 12,
+                  padding: 12,
+                  marginBottom: 12,
+                }}
+                onPress={() => setIsGlobalDistribution((prev) => !prev)}
+              >
+                <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
+                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) —{' '}
+                  {releaseType === 'SINGLE' ? '5 000 F CFA' : '10 000 F CFA'}
+                </Text>
+                <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
+                  Publication CashPlay incluse. Délai effectif : minimum 14 jours ouvrables.
                 </Text>
               </TouchableOpacity>
 

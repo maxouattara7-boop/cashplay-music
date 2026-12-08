@@ -199,6 +199,7 @@ export default function App() {
         <TrackDetailScreen
           track={selectedTrack}
           authToken={currentUser.token}
+          userId={currentUser.id}
           isInitiallyPurchased={purchasedTrackIds.includes(selectedTrack.id)}
           onClose={() => setSelectedTrack(null)}
           onOpenArtist={(artistId) => {
@@ -260,16 +261,23 @@ export default function App() {
           <View style={styles.screenContainer}>
             {activeTab === 'home' && (
               <HomeScreen
+                authToken={currentUser.token}
                 onOpenDrawer={() => setIsDrawerOpen(true)}
                 onNavigateToLibrary={() => navigateToTab('library')}
                 onNavigateToProfile={() => navigateToTab('profile')}
+                onNavigateToCashPlayers={() => navigateToTab('cashplayers')}
                 onSelectTrack={(track) => setSelectedTrack(track)}
                 onOpenArtist={(artistId) => setSelectedArtistId(artistId)}
                 showSearch={showHomeSearch}
               />
             )}
             {activeTab === 'library' && <LibraryScreen authToken={currentUser.token} />}
-            {activeTab === 'cashplayers' && <CashPlayersScreen user={currentUser} />}
+            {activeTab === 'cashplayers' && (
+              <CashPlayersScreen
+                user={currentUser}
+                onOpenArtist={(artistId) => setSelectedArtistId(artistId)}
+              />
+            )}
             {activeTab === 'partenariat' && (
               <PartenariatScreen onOpenCatalog={() => navigateToTab('home')} />
             )}

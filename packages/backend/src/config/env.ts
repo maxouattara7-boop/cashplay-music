@@ -11,7 +11,7 @@ export const appConfig = {
   currency: 'XOF',
   
   // Seuil minimal de retrait pour artistes et labels (en FCFA)
-  minPayoutAmount: 500,
+  minPayoutAmount: 2000,
 
   // Modèle économique officiel CashPlay Music
   commission: {

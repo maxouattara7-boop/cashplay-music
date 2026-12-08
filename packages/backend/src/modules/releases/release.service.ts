@@ -18,10 +18,15 @@ export interface CreateReleaseDTO {
 export class ReleaseService {
   /**
    * Calcul du tarif de distribution officiel
-   * Single : 2 000 FCFA | EP : 5 000 FCFA | Album : 7 000 FCFA
-   * Option distribution globale (+150 plateformes) : +30%
+   * Artiste — Single : 2 000 FCFA | EP : 5 000 FCFA | Album : 7 000 FCFA (+150% si distribution intégrale +150 plateformes)
+   * Label — Publication CashPlay gratuite | Distribution globale : 5 000 FCFA (Single) / 10 000 FCFA (EP ou Album)
    */
-  calculateDistributionFee(type: ReleaseType, isGlobal: boolean): number {
+  calculateDistributionFee(type: ReleaseType, isGlobal: boolean, role?: UserRole): number {
+    if (role === UserRole.LABEL) {
+      if (!isGlobal) return 0;
+      return type === ReleaseType.SINGLE ? 5000 : 10000;
+    }
+
     let baseFee = appConfig.pricing.single;
     if (type === ReleaseType.EP) {
       baseFee = appConfig.pricing.ep;
@@ -30,7 +35,7 @@ export class ReleaseService {
     }
 
     if (isGlobal) {
-      const surplus = (baseFee * appConfig.pricing.globalDistributionSurplusPercent) / 100;
+      const surplus = Math.round(baseFee * 1.5);
       return baseFee + surplus;
     }
 
@@ -66,7 +71,7 @@ export class ReleaseService {
       }
     }
 
-    const fee = this.calculateDistributionFee(data.type, Boolean(data.isGlobalDistribution));
+    const fee = this.calculateDistributionFee(data.type, Boolean(data.isGlobalDistribution), role);
 
     const release = await prisma.release.create({
       data: {

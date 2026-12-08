@@ -16,9 +16,10 @@ import type { UserAuthData } from './AuthScreen';
 
 interface CashPlayersScreenProps {
   user: UserAuthData;
+  onOpenArtist?: (artistId: string) => void;
 }
 
-export const CashPlayersScreen: React.FC<CashPlayersScreenProps> = ({ user }) => {
+export const CashPlayersScreen: React.FC<CashPlayersScreenProps> = ({ user, onOpenArtist }) => {
   const [posts, setPosts] = useState<any[]>([]);
   const [eligibility, setEligibility] = useState<{ eligible: boolean; reason?: string }>({
     eligible: true,
@@ -154,7 +155,12 @@ export const CashPlayersScreen: React.FC<CashPlayersScreenProps> = ({ user }) =>
               )}
               <View style={{ flex: 1 }}>
                 <View style={styles.authorRow}>
-                  <Text style={styles.authorName}>{p.author?.name}</Text>
+                  <TouchableOpacity
+                    disabled={!p.author?.artistId || !onOpenArtist}
+                    onPress={() => p.author?.artistId && onOpenArtist?.(p.author.artistId)}
+                  >
+                    <Text style={styles.authorName}>{p.author?.name}</Text>
+                  </TouchableOpacity>
                   <Text style={styles.roleBadge}>
                     {p.author?.accountTitle ||
                       (p.author?.role === 'LABEL'
@@ -211,6 +217,22 @@ export const CashPlayersScreen: React.FC<CashPlayersScreenProps> = ({ user }) =>
               >
                 <Text style={styles.actionText}>↩️ Répondre / Citer</Text>
               </TouchableOpacity>
+
+              {p.author?.id === user.id && (
+                <TouchableOpacity
+                  style={[styles.actionBtn, { marginLeft: 'auto' }]}
+                  onPress={async () => {
+                    try {
+                      await mobileApi.deleteCommunityPost(user.token, p.id);
+                      setPosts((prev) => prev.filter((item) => item.id !== p.id));
+                    } catch (e: any) {
+                      Alert.alert('Erreur', e?.message || 'Suppression impossible.');
+                    }
+                  }}
+                >
+                  <Text style={[styles.actionText, { color: '#F87171' }]}>🗑️ Supprimer</Text>
+                </TouchableOpacity>
+              )}
             </View>
           </View>
         ))

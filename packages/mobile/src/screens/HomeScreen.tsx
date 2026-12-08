@@ -19,9 +19,11 @@ const { width } = Dimensions.get('window');
 const cardWidth = (width - 40) / 2;
 
 interface HomeScreenProps {
+  authToken?: string;
   onOpenDrawer: () => void;
   onNavigateToLibrary: () => void;
   onNavigateToProfile: () => void;
+  onNavigateToCashPlayers?: () => void;
   onSelectTrack?: (track: any) => void;
   onOpenArtist?: (artistId: string) => void;
   showSearch?: boolean;
@@ -67,9 +69,11 @@ const MOBILE_GENRES = [
 ];
 
 export const HomeScreen: React.FC<HomeScreenProps> = ({
+  authToken,
   onOpenDrawer,
   onNavigateToLibrary,
   onNavigateToProfile,
+  onNavigateToCashPlayers,
   onSelectTrack,
   onOpenArtist,
   showSearch = false,
@@ -80,6 +84,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [activeBannerIdx, setActiveBannerIdx] = useState(0);
   const [catalogTracks, setCatalogTracks] = useState<CatalogTrackCard[]>([]);
   const [exclusives, setExclusives] = useState<CatalogTrackCard[]>([]);
+  const [recommendations, setRecommendations] = useState<CatalogTrackCard[]>([]);
+  const [communityPosts, setCommunityPosts] = useState<any[]>([]);
+  const [communityVisibleCount, setCommunityVisibleCount] = useState(5);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -150,7 +157,38 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   useEffect(() => {
     loadCatalog();
-  }, [loadCatalog]);
+    mobileApi
+      .getCommunityPosts(authToken)
+      .then((res) => setCommunityPosts(res.posts || []))
+      .catch(() => null);
+    if (authToken) {
+      mobileApi
+        .getRecommendations(authToken)
+        .then((res) => {
+          const mapped: CatalogTrackCard[] = (res.tracks || []).map((t: any) => ({
+            id: t.id,
+            title: t.title,
+            artistId: t.artist?.id,
+            artist: t.artist?.stageName || t.release?.label?.labelName || 'Artiste CashPlay',
+            genre: t.release?.genre || 'Afrobeats',
+            priceNumber: t.priceXOF,
+            priceXOF: `${t.priceXOF} FCFA`,
+            salesCount: t.saleCount ?? 0,
+            streamCount: t.streamCount ?? 0,
+            isExplicit: Boolean(t.isExplicit),
+            featuringNames: t.featuringNames || null,
+            coverUrl:
+              t.release?.coverUrl ||
+              'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400',
+            audioUri: t.audioPreviewUrl,
+            previewUrl: t.audioPreviewUrl,
+            isPreOrder: Boolean(t.release?.isPreOrder),
+          }));
+          setRecommendations(mapped.slice(0, 10));
+        })
+        .catch(() => null);
+    }
+  }, [loadCatalog, authToken]);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -294,7 +332,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 >
                   <Image source={{ uri: ex.coverUrl }} style={{ width: '100%', height: 110, borderRadius: 10, marginBottom: 8 }} />
                   <Text style={{ color: '#FFF', fontSize: 13, fontWeight: '800' }} numberOfLines={1}>{ex.title}</Text>
-                  <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{ex.artist}</Text>
+                  <TouchableOpacity
+                    disabled={!ex.artistId || !onOpenArtist}
+                    onPress={() => ex.artistId && onOpenArtist?.(ex.artistId)}
+                  >
+                    <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{ex.artist}</Text>
+                  </TouchableOpacity>
                   <Text style={{ color: '#71717A', fontSize: 10, marginTop: 3 }}>
                     🎧 {ex.streamCount} écoutes • 🛒 {ex.salesCount} achats
                   </Text>
@@ -302,6 +345,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800' }}>{ex.priceXOF}</Text>
                     <Text style={{ color: '#FFF', backgroundColor: CashPlayColors.primary, paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6, fontSize: 10, fontWeight: '800' }}>Acheter</Text>
                   </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* SELON VOS ACHATS PRÉCÉDENTS */}
+        {recommendations.length > 0 && (
+          <View style={{ marginBottom: 14 }}>
+            <Text style={{ color: '#FFF', fontSize: 16, fontWeight: '900', paddingHorizontal: 16, marginBottom: 8 }}>
+              🎯 Selon vos achats précédents
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
+              {recommendations.map((rec) => (
+                <TouchableOpacity
+                  key={`rec-${rec.id}`}
+                  style={{ width: 145, backgroundColor: '#121316', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: '#27272A' }}
+                  onPress={() => {
+                    mobileApi.recordTrackView(rec.id);
+                    onSelectTrack?.({ ...rec, priceXOF: rec.priceNumber });
+                  }}
+                >
+                  <Image source={{ uri: rec.coverUrl }} style={{ width: '100%', height: 105, borderRadius: 10, marginBottom: 8 }} />
+                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{rec.title}</Text>
+                  <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{rec.artist}</Text>
+                  <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800', marginTop: 4 }}>{rec.priceXOF}</Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -428,6 +497,54 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </TouchableOpacity>
           ))}
         </View>
+        )}
+
+        {/* Communauté Les CashPlayers en bas de l'accueil (5 messages + Voir plus + Page de la communauté) */}
+        {communityPosts.length > 0 && (
+          <View style={{ marginHorizontal: 14, marginTop: 22, gap: 10 }}>
+            <Text style={{ color: '#FFF', fontSize: 16, fontWeight: '900' }}>
+              💬 Communauté « Les CashPlayers »
+            </Text>
+            {communityPosts.slice(0, communityVisibleCount).map((p) => (
+              <View
+                key={`home-cp-${p.id}`}
+                style={{ backgroundColor: '#121316', borderRadius: 12, padding: 12, borderWidth: 1, borderColor: '#27272A' }}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                  <TouchableOpacity
+                    disabled={!p.author?.artistId || !onOpenArtist}
+                    onPress={() => p.author?.artistId && onOpenArtist?.(p.author.artistId)}
+                  >
+                    <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>{p.author?.name}</Text>
+                  </TouchableOpacity>
+                  <Text style={{ color: '#6EE7B7', fontSize: 10, fontWeight: '700' }}>
+                    • {p.author?.accountTitle || 'Mélomane'} • ⚡ {p.author?.boostScore ?? 0}
+                  </Text>
+                </View>
+                <Text style={{ color: '#D4D4D8', fontSize: 12 }} numberOfLines={3}>
+                  {p.content}
+                </Text>
+              </View>
+            ))}
+            <View style={{ flexDirection: 'row', gap: 10, justifyContent: 'center', marginTop: 4 }}>
+              {communityVisibleCount < communityPosts.length && (
+                <TouchableOpacity
+                  style={{ borderWidth: 1, borderColor: '#3F3F46', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 }}
+                  onPress={() => setCommunityVisibleCount((v) => v + 5)}
+                >
+                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '700' }}>Voir plus</Text>
+                </TouchableOpacity>
+              )}
+              {onNavigateToCashPlayers && (
+                <TouchableOpacity
+                  style={{ backgroundColor: CashPlayColors.primary, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 8 }}
+                  onPress={onNavigateToCashPlayers}
+                >
+                  <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>Page de la communauté →</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
         )}
 
         {/* Encart publicitaire rectangulaire épuré */}

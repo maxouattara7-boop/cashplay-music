@@ -66,6 +66,7 @@ function serializePost(p: any, viewerUserId?: string) {
     createdAt: p.createdAt,
     author: {
       id: p.author.id,
+      artistId: p.author.artistProfile?.id || null,
       name:
         p.author.artistProfile?.stageName ||
         p.author.labelProfile?.labelName ||
@@ -87,7 +88,7 @@ const POST_INCLUDE = {
       role: true,
       boostScore: true,
       avatarUrl: true,
-      artistProfile: { select: { stageName: true, isVerifiedArtist: true, photoProUrl: true } },
+      artistProfile: { select: { id: true, stageName: true, isVerifiedArtist: true, photoProUrl: true } },
       labelProfile: { select: { labelName: true } },
     },
   },
@@ -176,13 +177,34 @@ export class CommunityService {
   }
 
   async listPosts(viewerUserId?: string) {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    await prisma.communityPost
+      .deleteMany({ where: { createdAt: { lt: sevenDaysAgo } } })
+      .catch(() => null);
+
     const posts = await prisma.communityPost.findMany({
+      where: { createdAt: { gte: sevenDaysAgo } },
       include: POST_INCLUDE,
       orderBy: { createdAt: 'desc' },
-      take: 60,
+      take: 100,
     });
 
     return posts.map((p) => serializePost(p, viewerUserId));
+  }
+
+  async deletePost(userId: string, postId: string) {
+    const post = await prisma.communityPost.findUnique({
+      where: { id: postId },
+      select: { id: true, authorId: true },
+    });
+    if (!post) {
+      throw new Error('Message introuvable.');
+    }
+    if (post.authorId !== userId) {
+      throw new Error('Vous ne pouvez supprimer que vos propres messages.');
+    }
+    await prisma.communityPost.delete({ where: { id: postId } });
+    return { deleted: true, postId };
   }
 
   async createPost(

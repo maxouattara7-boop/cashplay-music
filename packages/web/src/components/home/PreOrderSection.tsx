@@ -2,17 +2,24 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { Sparkles, Play, ShoppingBag } from 'lucide-react';
+import Link from 'next/link';
+import { Sparkles, Play, ShoppingBag, Headphones } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
 
 export interface PreOrderItem {
   id: string;
   title: string;
+  artistId?: string;
   artistName: string;
   coverUrl: string;
   genre: string;
   priceXOF: number;
   previewUrl: string;
+  streamCount?: number;
+  saleCount?: number;
+  viewCount?: number;
+  isExplicit?: boolean;
+  featuringNames?: string | null;
   daysRemaining?: number;
   officialDateFormatted?: string;
 }
@@ -20,12 +27,14 @@ export interface PreOrderItem {
 interface PreOrderSectionProps {
   items: PreOrderItem[];
   onPreOrderClick: (item: PreOrderItem) => void;
+  onOpenDetail?: (item: PreOrderItem) => void;
   onTrackPreview?: (trackId: string) => void;
 }
 
 export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
   items,
   onPreOrderClick,
+  onOpenDetail,
   onTrackPreview,
 }) => {
   const { playTrack, currentTrack, isPlaying } = useAudio();
@@ -52,7 +61,8 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
           return (
             <div
               key={item.id}
-              className="group relative overflow-hidden rounded-2xl bg-zinc-900 border border-white/10 p-4 transition-all duration-300 hover:border-[#008A3B]/50 hover:shadow-xl hover:shadow-[#008A3B]/10"
+              onClick={() => onOpenDetail?.(item)}
+              className="group relative cursor-pointer overflow-hidden rounded-2xl bg-zinc-900 border border-white/10 p-4 transition-all duration-300 hover:border-[#008A3B]/50 hover:shadow-xl hover:shadow-[#008A3B]/10"
             >
               <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-zinc-800">
                 <Image
@@ -64,7 +74,9 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
 
                 {/* Bouton Play Extrait 30s */}
                 <button
-                  onClick={() => {
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
                     onTrackPreview?.(item.id);
                     playTrack({
                       id: item.id,
@@ -93,12 +105,33 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
                   <span className="font-semibold text-[#008A3B]">{item.genre}</span>
                 </div>
 
-                <h3 className="mt-1 truncate text-base font-extrabold text-white">
+                <h3 className="mt-1 truncate text-base font-extrabold text-white group-hover:text-[#008A3B] transition">
                   {item.title}
                 </h3>
-                <p className="truncate text-xs text-gray-300">{item.artistName}</p>
+                {item.artistId ? (
+                  <Link
+                    href={`/artists/${item.artistId}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="block truncate text-xs text-gray-300 hover:text-white transition"
+                  >
+                    {item.artistName}
+                  </Link>
+                ) : (
+                  <p className="truncate text-xs text-gray-300">{item.artistName}</p>
+                )}
 
-                <div className="mt-4 flex items-center justify-between border-t border-white/10 pt-3">
+                <div className="mt-2 flex items-center justify-between text-[11px] text-gray-400">
+                  <span className="inline-flex items-center gap-1">
+                    <Headphones className="h-3 w-3 text-[#008A3B]" />
+                    <span>{item.streamCount ?? 0} écoutes</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <ShoppingBag className="h-3 w-3 text-yellow-400" />
+                    <span>{item.saleCount ?? 0} achats</span>
+                  </span>
+                </div>
+
+                <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
                   <div>
                     <span className="text-[10px] uppercase text-gray-400 font-semibold block">
                       Prix
@@ -107,7 +140,11 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
                   </div>
 
                   <button
-                    onClick={() => onPreOrderClick(item)}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onPreOrderClick(item);
+                    }}
                     className="flex items-center gap-1.5 rounded-full bg-[#008A3B] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#006B2E] transition"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useState, useCallback } from 'react';
+import Link from 'next/link';
 import { apiFetch } from '../../lib/api';
 import {
   MessageCircle,
@@ -13,6 +14,9 @@ import {
   Reply,
   X,
   Lock,
+  Trash2,
+  ChevronDown,
+  ArrowRight,
 } from 'lucide-react';
 
 interface CashPlayersSectionProps {
@@ -36,6 +40,7 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(compact ? 5 : 60);
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -122,7 +127,20 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
     }
   };
 
-  const visiblePosts = compact ? posts.slice(0, 8) : posts;
+  const handleDeletePost = async (postId: string) => {
+    if (!user?.token) return;
+    try {
+      await apiFetch(`/api/v1/community/posts/${postId}`, {
+        method: 'DELETE',
+        token: user.token,
+      });
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+    } catch (err: any) {
+      setError(err.message || 'Suppression impossible');
+    }
+  };
+
+  const visiblePosts = compact ? posts.slice(0, visibleCount) : posts;
 
   return (
     <div className="space-y-6">
@@ -243,7 +261,16 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
                   </div>
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-sm font-bold text-white">{post.author?.name}</span>
+                      {post.author?.artistId ? (
+                        <Link
+                          href={`/artists/${post.author.artistId}`}
+                          className="text-sm font-bold text-white hover:text-[#00D05B] underline-offset-2 hover:underline transition"
+                        >
+                          {post.author?.name}
+                        </Link>
+                      ) : (
+                        <span className="text-sm font-bold text-white">{post.author?.name}</span>
+                      )}
                       <span className="inline-flex items-center gap-1 rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-gray-200 border border-white/10">
                         {post.author?.isVerifiedArtist && (
                           <CheckCircle className="h-2.5 w-2.5 text-[#00D05B]" />
@@ -322,11 +349,45 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
                   <Reply className="h-3.5 w-3.5" />
                   <span>Répondre / Citer</span>
                 </button>
+
+                {user?.id && post.author?.id === user.id && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePost(post.id)}
+                    className="ml-auto inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-red-400 hover:bg-red-500/15 transition"
+                    title="Supprimer mon message"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Supprimer</span>
+                  </button>
+                )}
               </div>
             </article>
           ))
         )}
       </div>
+
+      {compact && posts.length > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          {visibleCount < posts.length && (
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => prev + 5)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-5 py-2.5 text-xs font-bold text-white hover:bg-white/10 transition"
+            >
+              <ChevronDown className="h-4 w-4" />
+              <span>Voir plus</span>
+            </button>
+          )}
+          <Link
+            href="/cashplayers"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
+          >
+            <span>Page de la communauté</span>
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+      )}
     </div>
   );
 };
