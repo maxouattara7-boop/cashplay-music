@@ -67,6 +67,7 @@ export default function LabelDashboardPage() {
   const [audioUrl, setAudioUrl] = useState(DEFAULT_AUDIO);
   const [audioFileName, setAudioFileName] = useState('');
   const [uploadingAudio, setUploadingAudio] = useState(false);
+  const [selectedArtistProfile, setSelectedArtistProfile] = useState<any | null>(null);
   const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
   const [featuringNames, setFeaturingNames] = useState('');
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
@@ -436,12 +437,13 @@ export default function LabelDashboardPage() {
                           <th className="p-3.5">Email</th>
                           <th className="p-3.5">Part Artiste</th>
                           <th className="p-3.5">Part Label</th>
+                          <th className="p-3.5 text-right">Profil &amp; Carte BBDA</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5">
                         {catalogue.length === 0 ? (
                           <tr>
-                            <td colSpan={4} className="p-6 text-center text-gray-400">
+                            <td colSpan={5} className="p-6 text-center text-gray-400">
                               Aucun artiste dans votre catalogue pour le moment.
                             </td>
                           </tr>
@@ -452,6 +454,15 @@ export default function LabelDashboardPage() {
                               <td className="p-3.5 text-gray-400">{rel.artist?.user?.email || '—'}</td>
                               <td className="p-3.5 font-bold text-[#008A3B]">{rel.artistSplitPct}%</td>
                               <td className="p-3.5 font-bold text-yellow-400">{rel.labelSplitPct}%</td>
+                              <td className="p-3.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedArtistProfile(rel.artist)}
+                                  className="rounded-lg bg-white/10 border border-white/15 px-3 py-1 text-[11px] font-bold text-white hover:bg-white/20 transition"
+                                >
+                                  Voir profil &amp; BBDA
+                                </button>
+                              </td>
                             </tr>
                           ))
                         )}
@@ -694,34 +705,6 @@ export default function LabelDashboardPage() {
                   className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
                   placeholder="Numéro Mobile Money"
                 />
-                {/* Option Distribution globale (+150 plateformes) pour Label */}
-              <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-1.5">
-                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
-                  <input
-                    type="checkbox"
-                    checked={isGlobalDistribution}
-                    onChange={(e) => setIsGlobalDistribution(e.target.checked)}
-                    className="mt-0.5 rounded accent-[#008A3B]"
-                  />
-                  <span>
-                    <span className="font-bold text-[#00D05B]">
-                      Distribution intégrale (+150 plateformes) —{' '}
-                      {releaseType === 'SINGLE' ? '5 000 F CFA' : '10 000 F CFA'}
-                    </span>
-                    <span className="block text-[11px] text-gray-300 mt-0.5">
-                      Publication sur CashPlay Music incluse gratuitement dans votre licence Label. Cochez pour diffuser également sur Spotify, Deezer, iTunes, YouTube Music… (délai minimum : 14 jours ouvrables).
-                    </span>
-                  </span>
-                </label>
-                <p className="text-[11px] font-bold text-white pt-1 border-t border-white/10">
-                  Total à payer pour cette sortie :{' '}
-                  {isGlobalDistribution
-                    ? releaseType === 'SINGLE'
-                      ? '5 000 F CFA'
-                      : '10 000 F CFA'
-                    : '0 F CFA (inclus)'}
-                </p>
-              </div>
 
               <div className="flex gap-2 pt-2">
                   <button
@@ -1046,7 +1029,11 @@ export default function LabelDashboardPage() {
                   <span>
                     <span className="font-bold text-[#00D05B]">
                       Distribution intégrale (+150 plateformes) —{' '}
-                      {releaseType === 'SINGLE' ? '5 000 F CFA' : '10 000 F CFA'}
+                      {releaseType === 'ALBUM'
+                        ? '15 000 F CFA'
+                        : releaseType === 'EP'
+                        ? '10 000 F CFA'
+                        : '5 000 F CFA'}
                     </span>
                     <span className="block text-[11px] text-gray-300 mt-0.5">
                       Publication sur CashPlay Music incluse gratuitement dans votre licence Label. Cochez pour diffuser également sur Spotify, Deezer, iTunes, YouTube Music… (délai minimum : 14 jours ouvrables).
@@ -1056,9 +1043,11 @@ export default function LabelDashboardPage() {
                 <p className="text-[11px] font-bold text-white pt-1 border-t border-white/10">
                   Total à payer pour cette sortie :{' '}
                   {isGlobalDistribution
-                    ? releaseType === 'SINGLE'
-                      ? '5 000 F CFA'
-                      : '10 000 F CFA'
+                    ? releaseType === 'ALBUM'
+                      ? '15 000 F CFA'
+                      : releaseType === 'EP'
+                      ? '10 000 F CFA'
+                      : '5 000 F CFA'
                     : '0 F CFA (inclus)'}
                 </p>
               </div>
@@ -1080,6 +1069,84 @@ export default function LabelDashboardPage() {
                 </button>
               </div>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Profil & Carte BBDA/BURIDA de l'artiste */}
+      {selectedArtistProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-white">
+                Profil de {selectedArtistProfile.stageName}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setSelectedArtistProfile(null)}
+                className="text-xs font-bold text-gray-400 hover:text-white"
+              >
+                Fermer ✕
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="h-14 w-14 overflow-hidden rounded-full border border-[#008A3B] bg-zinc-800 flex items-center justify-center font-black text-white">
+                {selectedArtistProfile.photoProUrl ? (
+                  <img
+                    src={selectedArtistProfile.photoProUrl}
+                    alt={selectedArtistProfile.stageName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  (selectedArtistProfile.stageName || 'A').slice(0, 1).toUpperCase()
+                )}
+              </div>
+              <div className="text-xs space-y-1">
+                <p className="font-bold text-white">{selectedArtistProfile.stageName}</p>
+                <p className="text-gray-400">
+                  {selectedArtistProfile.user?.email || selectedArtistProfile.user?.phone || '—'}
+                </p>
+                <span className="inline-block rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-gray-200">
+                  {selectedArtistProfile.isVerifiedArtist ? '✓ Artiste vérifié' : 'En attente de vérification'}
+                </span>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-gray-300 mb-1">Biographie</p>
+              <p className="text-xs text-gray-400 bg-black/40 rounded-xl p-3 border border-white/10">
+                {selectedArtistProfile.bio || 'Aucune biographie renseignée.'}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-gray-300 mb-1">Réseaux sociaux</p>
+              <div className="text-xs text-gray-400 space-y-1 bg-black/40 rounded-xl p-3 border border-white/10">
+                <p>Facebook : {selectedArtistProfile.facebookUrl || '—'}</p>
+                <p>Snapchat : {selectedArtistProfile.snapchatUrl || '—'}</p>
+                <p>YouTube : {selectedArtistProfile.youtubeUrl || '—'}</p>
+              </div>
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-gray-300 mb-1.5">
+                Aperçu Carte BBDA / BURIDA
+              </p>
+              {selectedArtistProfile.cardPhotoUrl ? (
+                <div className="overflow-hidden rounded-xl border border-[#008A3B]/40 bg-black">
+                  <img
+                    src={selectedArtistProfile.cardPhotoUrl}
+                    alt="Carte BBDA/BURIDA"
+                    className="max-h-64 w-full object-contain"
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-amber-300 bg-amber-500/10 rounded-xl p-3 border border-amber-500/30">
+                  Aucune carte BBDA/BURIDA déposée par cet artiste pour le moment.
+                </p>
+              )}
+            </div>
           </div>
         </div>
       )}

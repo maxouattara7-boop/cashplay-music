@@ -25,7 +25,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'audit';
+type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'audit';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -52,32 +52,64 @@ export default function AdminDashboardPage() {
   const [ordersList, setOrdersList] = useState<any[]>([]);
   const [usersList, setUsersList] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
+  const [modMessages, setModMessages] = useState<{ posts: any[]; comments: any[] }>({
+    posts: [],
+    comments: [],
+  });
+  const [adImageUrl, setAdImageUrl] = useState('');
+  const [adTargetUrl, setAdTargetUrl] = useState('');
+  const [savingAd, setSavingAd] = useState(false);
+
+  // Modales création gratuite Artiste / Label / Œuvre
+  const [creatorModalOpen, setCreatorModalOpen] = useState(false);
+  const [creatorRole, setCreatorRole] = useState<'ARTIST' | 'LABEL'>('ARTIST');
+  const [creatorFullName, setCreatorFullName] = useState('');
+  const [creatorStageName, setCreatorStageName] = useState('');
+  const [creatorIdentifier, setCreatorIdentifier] = useState('');
+  const [creatorPassword, setCreatorPassword] = useState('CashPlay2026!');
+
+  const [adminPublishOpen, setAdminPublishOpen] = useState(false);
+  const [pubArtistId, setPubArtistId] = useState('');
+  const [pubTitle, setPubTitle] = useState('');
+  const [pubType, setPubType] = useState<'SINGLE' | 'EP' | 'ALBUM'>('SINGLE');
+  const [pubGenre, setPubGenre] = useState('Afrobeats');
+  const [pubCoverUrl, setPubCoverUrl] = useState(
+    'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600'
+  );
+  const [pubAudioUrl, setPubAudioUrl] = useState(
+    'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
+  );
+  const [pubPrice, setPubPrice] = useState('500');
+  const [pubGlobal, setPubGlobal] = useState(false);
 
   const loadAdminData = useCallback(async () => {
     if (!user?.token || user.role !== 'ADMIN') return;
     setLoading(true);
     setError(null);
     try {
-      const [statsRes, releasesRes, payoutsRes, ordersRes, usersRes, auditRes] = await Promise.all([
-        apiFetch<any>('/api/v1/admin/stats', { token: user.token }),
-        apiFetch<{ releases: any[] }>('/api/v1/admin/releases', { token: user.token }),
-        apiFetch<{ payouts: any[] }>('/api/v1/admin/payouts', { token: user.token }),
-        apiFetch<{ orders: any[] }>('/api/v1/admin/orders', { token: user.token }).catch(() => ({ orders: [] })),
-        apiFetch<{ users: any[] }>('/api/v1/admin/users', { token: user.token }).catch(() => ({ users: [] })),
-        apiFetch<{ logs: any[] }>('/api/v1/admin/audit-logs', { token: user.token }).catch(() => ({ logs: [] })),
-      ]);
-      setStats({
-        totalSalesXOF: statsRes.totalSalesXOF || 0,
-        platformCommissionXOF: statsRes.platformCommissionXOF || 0,
-        creatorRoyaltiesXOF: statsRes.creatorRoyaltiesXOF || 0,
-        totalUsers: statsRes.totalUsers || 0,
-        totalArtists: statsRes.totalArtists || 0,
-        totalLabels: statsRes.totalLabels || 0,
-      });
+      const [statsRes, releasesRes, payoutsRes, ordersRes, usersRes, auditRes, modRes, adRes] =
+        await Promise.all([
+          apiFetch<any>('/api/v1/admin/stats', { token: user.token }),
+          apiFetch<{ releases: any[] }>('/api/v1/admin/releases', { token: user.token }),
+          apiFetch<{ payouts: any[] }>('/api/v1/admin/payouts', { token: user.token }),
+          apiFetch<{ orders: any[] }>('/api/v1/admin/orders', { token: user.token }).catch(() => ({ orders: [] })),
+          apiFetch<{ users: any[] }>('/api/v1/admin/users', { token: user.token }).catch(() => ({ users: [] })),
+          apiFetch<{ logs: any[] }>('/api/v1/admin/audit-logs', { token: user.token }).catch(() => ({ logs: [] })),
+          apiFetch<{ posts: any[]; comments: any[] }>('/api/v1/admin/moderation/messages', {
+            token: user.token,
+          }).catch(() => ({ posts: [], comments: [] })),
+          apiFetch<{ ad: any }>('/api/v1/ads/active', { token: null }).catch(() => ({ ad: null })),
+        ]);
+      setStats(statsRes);
       setReleases(releasesRes.releases || []);
       setPayoutsList(payoutsRes.payouts || []);
       setOrdersList(ordersRes.orders || []);
       setUsersList(usersRes.users || []);
+      setModMessages({ posts: modRes.posts || [], comments: modRes.comments || [] });
+      if (adRes.ad) {
+        setAdImageUrl(adRes.ad.imageUrl || '');
+        setAdTargetUrl(adRes.ad.targetUrl || '');
+      }
       setAuditLogs(auditRes.logs || []);
     } catch (err: any) {
       setError(err.message || 'Erreur lors du chargement des données admin');
@@ -423,6 +455,8 @@ export default function AdminDashboardPage() {
             { id: 'payouts', label: 'Retraits Mobile Money' },
             { id: 'orders', label: 'Transactions SasPay' },
             { id: 'users', label: 'Utilisateurs & Labels' },
+            { id: 'moderation', label: 'Communauté & Commentaires' },
+            { id: 'ads', label: 'Publicité' },
             { id: 'audit', label: "Journal d'Audit" },
           ].map((t) => (
             <button
@@ -747,6 +781,20 @@ export default function AdminDashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
               <h3 className="text-base font-black text-white">Utilisateurs, Artistes & Labels</h3>
               <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setCreatorModalOpen(true)}
+                  className="rounded-lg bg-[#008A3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E]"
+                >
+                  + Créer Artiste / Label
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAdminPublishOpen(true)}
+                  className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-black hover:bg-amber-400"
+                >
+                  + Publier Œuvre (Gratuit)
+                </button>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400" />
                   <input
@@ -853,12 +901,187 @@ export default function AdminDashboardPage() {
                             {u.labelProfile.isSubscriptionActive ? 'Geler Label' : 'Activer Label'}
                           </button>
                         )}
+                        {u.role !== 'ADMIN' && (
+                          <button
+                            onClick={async () => {
+                              if (!user?.token) return;
+                              if (!confirm(`Supprimer définitivement le compte "${u.fullName}" ?`)) return;
+                              await apiFetch(`/api/v1/admin/users/${u.id}`, {
+                                method: 'DELETE',
+                                token: user.token,
+                              });
+                              await loadAdminData();
+                            }}
+                            className="rounded-lg bg-red-500/20 px-2.5 py-1 text-[11px] font-semibold text-red-300 hover:bg-red-500/30"
+                          >
+                            Supprimer
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
+          </section>
+        )}
+
+        {/* Onglet Communauté & Commentaires (Suppression modération Admin) */}
+        {activeTab === 'moderation' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-6">
+            <div>
+              <h3 className="text-base font-black text-white mb-3">
+                Messages Communauté « Les CashPlayers » ({modMessages.posts.length})
+              </h3>
+              <div className="space-y-2 max-h-72 overflow-y-auto">
+                {modMessages.posts.map((p: any) => (
+                  <div
+                    key={p.id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-white">{p.author?.fullName}</span>{' '}
+                      <span className="text-[10px] text-gray-400">({p.author?.role})</span>
+                      <p className="mt-1 text-gray-300">{p.content}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!user?.token) return;
+                        await apiFetch(`/api/v1/admin/moderation/posts/${p.id}`, {
+                          method: 'DELETE',
+                          token: user.token,
+                        });
+                        setModMessages((prev) => ({
+                          ...prev,
+                          posts: prev.posts.filter((x) => x.id !== p.id),
+                        }));
+                      }}
+                      className="rounded-lg bg-red-500/20 px-2.5 py-1 text-[11px] font-bold text-red-300 hover:bg-red-500/30"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <h3 className="text-base font-black text-white mb-3">
+                Commentaires sur les titres ({modMessages.comments.length})
+              </h3>
+              <div className="space-y-2 max-h-72 overflow-y-auto">
+                {modMessages.comments.map((c: any) => (
+                  <div
+                    key={c.id}
+                    className="flex items-start justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-3 text-xs"
+                  >
+                    <div>
+                      <span className="font-bold text-white">{c.user?.fullName}</span>{' '}
+                      <span className="text-[10px] text-[#00D05B]">sur {c.track?.title}</span>
+                      <p className="mt-1 text-gray-300">{c.content}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!user?.token) return;
+                        await apiFetch(`/api/v1/admin/moderation/comments/${c.id}`, {
+                          method: 'DELETE',
+                          token: user.token,
+                        });
+                        setModMessages((prev) => ({
+                          ...prev,
+                          comments: prev.comments.filter((x) => x.id !== c.id),
+                        }));
+                      }}
+                      className="rounded-lg bg-red-500/20 px-2.5 py-1 text-[11px] font-bold text-red-300 hover:bg-red-500/30"
+                    >
+                      Supprimer
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Onglet Publicité (Bannière Admin Web + Mobile) */}
+        {activeTab === 'ads' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-4">
+            <h3 className="text-base font-black text-white">
+              Gestion de l&apos;Espace Publicitaire (Web &amp; Mobile)
+            </h3>
+            <p className="text-xs text-gray-400">
+              Uploadez une bannière publicitaire (format paysage recommandé) ou collez un lien image HTTPS.
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  Image publicitaire (Upload ou URL)
+                </label>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    const reader = new FileReader();
+                    reader.onload = () => {
+                      if (typeof reader.result === 'string') setAdImageUrl(reader.result);
+                    };
+                    reader.readAsDataURL(file);
+                  }}
+                  className="mb-2 block w-full text-xs text-gray-300 file:mr-2 file:rounded-lg file:border-0 file:bg-[#008A3B] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-white"
+                />
+                <input
+                  type="url"
+                  value={adImageUrl}
+                  onChange={(e) => setAdImageUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  Lien de redirection au clic (optionnel)
+                </label>
+                <input
+                  type="url"
+                  value={adTargetUrl}
+                  onChange={(e) => setAdTargetUrl(e.target.value)}
+                  placeholder="https://partenaire.com"
+                  className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+                />
+              </div>
+            </div>
+            {adImageUrl && (
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-black">
+                <img src={adImageUrl} alt="Aperçu pub" className="h-[210px] w-full object-cover" />
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={savingAd || !adImageUrl.trim()}
+              onClick={async () => {
+                if (!user?.token) return;
+                setSavingAd(true);
+                try {
+                  await apiFetch('/api/v1/admin/ads', {
+                    method: 'PUT',
+                    token: user.token,
+                    body: JSON.stringify({ imageUrl: adImageUrl, targetUrl: adTargetUrl }),
+                  });
+                  alert('Bannière publicitaire mise à jour sur le site et l’application.');
+                } catch (err: any) {
+                  setError(err.message);
+                } finally {
+                  setSavingAd(false);
+                }
+              }}
+              className="rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
+            >
+              {savingAd ? 'Enregistrement...' : 'Publier la publicité'}
+            </button>
           </section>
         )}
 
@@ -898,6 +1121,227 @@ export default function AdminDashboardPage() {
         release={selectedExportRelease}
         onClose={() => setSelectedExportRelease(null)}
       />
+
+      {/* Modal Admin : Créer un Artiste ou Label gratuitement (paiement externe) */}
+      {creatorModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!user?.token) return;
+              try {
+                await apiFetch('/api/v1/admin/creators', {
+                  method: 'POST',
+                  token: user.token,
+                  body: JSON.stringify({
+                    role: creatorRole,
+                    fullName: creatorFullName,
+                    stageOrLabelName: creatorStageName,
+                    identifier: creatorIdentifier,
+                    password: creatorPassword,
+                    activateSubscription: true,
+                  }),
+                });
+                setCreatorModalOpen(false);
+                setCreatorFullName('');
+                setCreatorStageName('');
+                setCreatorIdentifier('');
+                await loadAdminData();
+              } catch (err: any) {
+                setError(err.message);
+              }
+            }}
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 space-y-3"
+          >
+            <h3 className="text-lg font-black text-white">Créer Artiste / Label (Gratuit)</h3>
+            <select
+              value={creatorRole}
+              onChange={(e) => setCreatorRole(e.target.value as any)}
+              className="w-full rounded-xl bg-zinc-900 border border-white/15 py-2.5 px-3 text-xs text-white"
+            >
+              <option value="ARTIST">Artiste</option>
+              <option value="LABEL">Label (licence activée)</option>
+            </select>
+            <input
+              type="text"
+              required
+              value={creatorFullName}
+              onChange={(e) => setCreatorFullName(e.target.value)}
+              placeholder="Nom complet"
+              className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              value={creatorStageName}
+              onChange={(e) => setCreatorStageName(e.target.value)}
+              placeholder={creatorRole === 'LABEL' ? 'Nom du Label' : "Nom d'artiste / scène"}
+              className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              value={creatorIdentifier}
+              onChange={(e) => setCreatorIdentifier(e.target.value)}
+              placeholder="Email ou Téléphone"
+              className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+            />
+            <input
+              type="text"
+              required
+              value={creatorPassword}
+              onChange={(e) => setCreatorPassword(e.target.value)}
+              placeholder="Mot de passe initial"
+              className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+            />
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setCreatorModalOpen(false)}
+                className="flex-1 rounded-xl bg-white/10 py-2 text-xs font-semibold text-gray-300"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-[#008A3B] py-2 text-xs font-bold text-white"
+              >
+                Créer le compte
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Modal Admin : Publier une œuvre gratuitement (paiement externe) */}
+      {adminPublishOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!user?.token) return;
+              try {
+                await apiFetch('/api/v1/admin/releases', {
+                  method: 'POST',
+                  token: user.token,
+                  body: JSON.stringify({
+                    artistId: pubArtistId || undefined,
+                    title: pubTitle,
+                    type: pubType,
+                    genre: pubGenre,
+                    coverUrl: pubCoverUrl,
+                    isGlobalDistribution: pubGlobal,
+                    tracks: [
+                      {
+                        title: pubTitle,
+                        priceXOF: Number(pubPrice) || 500,
+                        audioUrl: pubAudioUrl,
+                      },
+                    ],
+                  }),
+                });
+                setAdminPublishOpen(false);
+                setPubTitle('');
+                await loadAdminData();
+              } catch (err: any) {
+                setError(err.message);
+              }
+            }}
+            className="w-full max-w-md rounded-2xl border border-white/10 bg-zinc-950 p-6 space-y-3"
+          >
+            <h3 className="text-lg font-black text-white">
+              Publier une œuvre (Paiement externe)
+            </h3>
+            <select
+              required
+              value={pubArtistId}
+              onChange={(e) => setPubArtistId(e.target.value)}
+              className="w-full rounded-xl bg-zinc-900 border border-white/15 py-2.5 px-3 text-xs text-white"
+            >
+              <option value="">-- Choisir l&apos;artiste --</option>
+              {usersList
+                .filter((u) => u.artistProfile)
+                .map((u) => (
+                  <option key={u.artistProfile.id} value={u.artistProfile.id}>
+                    {u.artistProfile.stageName} ({u.fullName})
+                  </option>
+                ))}
+            </select>
+            <input
+              type="text"
+              required
+              value={pubTitle}
+              onChange={(e) => setPubTitle(e.target.value)}
+              placeholder="Titre du morceau / projet"
+              className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+            />
+            <div className="grid grid-cols-2 gap-2">
+              <select
+                value={pubType}
+                onChange={(e) => setPubType(e.target.value as any)}
+                className="rounded-xl bg-zinc-900 border border-white/15 py-2 px-3 text-xs text-white"
+              >
+                <option value="SINGLE">SINGLE</option>
+                <option value="EP">EP</option>
+                <option value="ALBUM">ALBUM</option>
+              </select>
+              <input
+                type="text"
+                value={pubGenre}
+                onChange={(e) => setPubGenre(e.target.value)}
+                placeholder="Genre (ex: Afrobeats)"
+                className="rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+            </div>
+            <input
+              type="number"
+              min={100}
+              value={pubPrice}
+              onChange={(e) => setPubPrice(e.target.value)}
+              placeholder="Prix de vente (FCFA)"
+              className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+            />
+            <input
+              type="url"
+              value={pubCoverUrl}
+              onChange={(e) => setPubCoverUrl(e.target.value)}
+              placeholder="URL Pochette"
+              className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+            />
+            <input
+              type="url"
+              value={pubAudioUrl}
+              onChange={(e) => setPubAudioUrl(e.target.value)}
+              placeholder="URL Audio MP3/WAV"
+              className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+            />
+            <label className="flex items-center gap-2 text-xs text-gray-300">
+              <input
+                type="checkbox"
+                checked={pubGlobal}
+                onChange={(e) => setPubGlobal(e.target.checked)}
+              />
+              <span>Inclure Distribution Intégrale (+150 plateformes)</span>
+            </label>
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setAdminPublishOpen(false)}
+                className="flex-1 rounded-xl bg-white/10 py-2 text-xs font-semibold text-gray-300"
+              >
+                Annuler
+              </button>
+              <button
+                type="submit"
+                className="flex-1 rounded-xl bg-amber-500 py-2 text-xs font-bold text-black"
+              >
+                Publier (0 F CFA)
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   );

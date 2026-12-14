@@ -10,6 +10,7 @@ import {
   TextInput,
   ActivityIndicator,
   RefreshControl,
+  Linking,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { mobileAudio } from '../services/audioManager.service';
@@ -87,6 +88,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [recommendations, setRecommendations] = useState<CatalogTrackCard[]>([]);
   const [communityPosts, setCommunityPosts] = useState<any[]>([]);
   const [communityVisibleCount, setCommunityVisibleCount] = useState(5);
+  const [activeAd, setActiveAd] = useState<{ imageUrl: string; targetUrl?: string | null } | null>(
+    null
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
@@ -160,6 +164,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     mobileApi
       .getCommunityPosts(authToken)
       .then((res) => setCommunityPosts(res.posts || []))
+      .catch(() => null);
+    mobileApi
+      .getActiveAd()
+      .then((res) => {
+        if (res.ad?.imageUrl) setActiveAd(res.ad);
+      })
       .catch(() => null);
     if (authToken) {
       mobileApi
@@ -369,7 +379,12 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 >
                   <Image source={{ uri: rec.coverUrl }} style={{ width: '100%', height: 105, borderRadius: 10, marginBottom: 8 }} />
                   <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }} numberOfLines={1}>{rec.title}</Text>
-                  <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{rec.artist}</Text>
+                  <TouchableOpacity
+                    disabled={!rec.artistId || !onOpenArtist}
+                    onPress={() => rec.artistId && onOpenArtist?.(rec.artistId)}
+                  >
+                    <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{rec.artist}</Text>
+                  </TouchableOpacity>
                   <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800', marginTop: 4 }}>{rec.priceXOF}</Text>
                 </TouchableOpacity>
               ))}
@@ -547,15 +562,29 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </View>
         )}
 
-        {/* Encart publicitaire rectangulaire épuré */}
-        <View style={{ marginHorizontal: 14, marginTop: 20, padding: 16, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#3F3F46', backgroundColor: '#121316', alignItems: 'center' }}>
-          <Text style={{ color: '#71717A', fontSize: 9, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' }}>
-            Espace Partenaire &amp; Régie
-          </Text>
-          <Text style={{ color: '#D4D4D8', fontSize: 13, fontWeight: '800', marginTop: 4 }}>
-            Votre publicité ici
-          </Text>
-        </View>
+        {/* Encart publicitaire rectangulaire agrandi (2x hauteur) */}
+        {activeAd ? (
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() => activeAd.targetUrl && Linking.openURL(activeAd.targetUrl)}
+            style={{ marginHorizontal: 14, marginTop: 20, borderRadius: 14, overflow: 'hidden', borderWidth: 1, borderColor: '#3F3F46', backgroundColor: '#121316' }}
+          >
+            <Image
+              source={{ uri: activeAd.imageUrl }}
+              style={{ width: '100%', height: 160 }}
+              resizeMode="cover"
+            />
+          </TouchableOpacity>
+        ) : (
+          <View style={{ marginHorizontal: 14, marginTop: 20, minHeight: 160, justifyContent: 'center', padding: 20, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#3F3F46', backgroundColor: '#121316', alignItems: 'center' }}>
+            <Text style={{ color: '#71717A', fontSize: 10, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' }}>
+              Espace Partenaire &amp; Régie
+            </Text>
+            <Text style={{ color: '#D4D4D8', fontSize: 15, fontWeight: '800', marginTop: 6 }}>
+              Votre publicité ici
+            </Text>
+          </View>
+        )}
 
         {/* Pied de page Jodala Industry */}
         <View style={{ marginTop: 20, paddingVertical: 16, paddingHorizontal: 16, borderTopWidth: 1, borderTopColor: '#27272A', alignItems: 'center', gap: 4 }}>

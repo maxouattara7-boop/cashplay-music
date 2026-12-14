@@ -46,6 +46,15 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/community`, communityRouter);
   app.use(`${appConfig.apiPrefix}/uploads`, uploadRouter);
 
+  app.get(`${appConfig.apiPrefix}/ads/active`, async (_req: Request, res: Response) => {
+    try {
+      const ad = await adminService.getActiveAd();
+      res.status(200).json({ ad });
+    } catch {
+      res.status(200).json({ ad: null });
+    }
+  });
+
   app.post(`${appConfig.apiPrefix}/stats/visit`, async (_req: Request, res: Response) => {
     try {
       const result = await adminService.recordVisit();

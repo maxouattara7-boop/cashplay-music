@@ -528,7 +528,11 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
               >
                 <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
                   {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) —{' '}
-                  {releaseType === 'SINGLE' ? '5 000 F CFA' : '10 000 F CFA'}
+                  {releaseType === 'ALBUM'
+                    ? '15 000 F CFA'
+                    : releaseType === 'EP'
+                    ? '10 000 F CFA'
+                    : '5 000 F CFA'}
                 </Text>
                 <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
                   Publication CashPlay incluse. Délai effectif : minimum 14 jours ouvrables.

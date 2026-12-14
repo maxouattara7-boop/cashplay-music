@@ -959,9 +959,9 @@ export default function ArtistDashboard() {
                 {(() => {
                   const baseFee =
                     releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
-                  const totalFee = isGlobalDistribution
-                    ? baseFee + Math.round(baseFee * 1.5)
-                    : baseFee;
+                  const globalSurplus =
+                    releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
+                  const totalFee = isGlobalDistribution ? baseFee + globalSurplus : baseFee;
                   return (
                     <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-2">
                       <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
@@ -973,10 +973,10 @@ export default function ArtistDashboard() {
                         />
                         <span>
                           <span className="font-bold text-[#00D05B]">
-                            Distribution intégrale (+150 plateformes)
+                            Distribution intégrale (+150 plateformes) — +{globalSurplus.toLocaleString('fr-FR')} F CFA
                           </span>{' '}
                           <span className="text-gray-300">
-                            (+150% sur le tarif initial pour diffuser sur Spotify, Deezer, iTunes, YouTube Music…)
+                            (Single : +5 000 F CFA • EP : +10 000 F CFA • Album : +15 000 F CFA pour diffuser sur Spotify, Deezer, iTunes, YouTube Music…)
                           </span>
                         </span>
                       </label>

@@ -167,3 +167,72 @@ adminRouter.get('/audit-logs', async (_req: AuthRequest, res: Response) => {
     res.status(500).json({ error: error.message });
   }
 });
+
+adminRouter.put('/ads', async (req: AuthRequest, res: Response) => {
+  try {
+    const ad = await adminService.updateActiveAd(req.user!.userId, req.body);
+    res.status(200).json({ ad });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.post('/creators', async (req: AuthRequest, res: Response) => {
+  try {
+    const user = await adminService.adminCreateCreator(req.user!.userId, req.body);
+    res.status(201).json({ user });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.post('/releases', async (req: AuthRequest, res: Response) => {
+  try {
+    const release = await adminService.adminPublishRelease(req.user!.userId, req.body);
+    res.status(201).json({ release });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/moderation/messages', async (_req: AuthRequest, res: Response) => {
+  try {
+    const data = await adminService.getCommunityAndCommentsForAdmin();
+    res.status(200).json(data);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.delete('/moderation/posts/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await adminService.adminDeleteCommunityPost(
+      req.user!.userId,
+      req.params.id as string
+    );
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.delete('/moderation/comments/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await adminService.adminDeleteTrackComment(
+      req.user!.userId,
+      req.params.id as string
+    );
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.delete('/users/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await adminService.adminDeleteUser(req.user!.userId, req.params.id as string);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});

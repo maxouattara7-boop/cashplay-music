@@ -366,6 +366,12 @@ export const mobileApi = {
     return mobileFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST' });
   },
 
+  async getActiveAd() {
+    return mobileFetch<{ ad: { imageUrl: string; targetUrl?: string | null } | null }>(
+      '/api/v1/ads/active'
+    );
+  },
+
   async recordVisit() {
     return mobileFetch('/api/v1/stats/visit', { method: 'POST' });
   },

@@ -18,8 +18,17 @@ export class LabelService {
         artistRelations: {
           include: {
             artist: {
-              include: {
-                user: { select: { email: true, fullName: true } },
+              select: {
+                id: true,
+                stageName: true,
+                bio: true,
+                photoProUrl: true,
+                cardPhotoUrl: true,
+                isVerifiedArtist: true,
+                facebookUrl: true,
+                snapchatUrl: true,
+                youtubeUrl: true,
+                user: { select: { email: true, phone: true, fullName: true } },
                 tracks: { select: { saleCount: true, streamCount: true, priceXOF: true } },
               },
             },

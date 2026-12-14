@@ -90,6 +90,11 @@ export const CashPlayersScreen: React.FC<CashPlayersScreenProps> = ({ user, onOp
         <Text style={styles.subtitle}>
           Discutez des sorties, likez, citez les messages et soutenez vos artistes.
         </Text>
+        <View style={styles.moderationBox}>
+          <Text style={styles.moderationText}>
+            🛡️ Modération active : les propos haineux et numéros de téléphone sont bloqués.
+          </Text>
+        </View>
         {!eligibility.eligible && (
           <View style={styles.eligibilityBox}>
             <Text style={styles.eligibilityText}>
@@ -253,6 +258,16 @@ const styles = StyleSheet.create({
   },
   title: { color: '#FFF', fontSize: 18, fontWeight: '900' },
   subtitle: { color: '#A1A1AA', fontSize: 12, marginTop: 4 },
+  moderationBox: {
+    marginTop: 8,
+    backgroundColor: 'rgba(234, 179, 8, 0.12)',
+    borderColor: 'rgba(234, 179, 8, 0.3)',
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  moderationText: { color: '#FDE68A', fontSize: 11, fontWeight: '600' },
   eligibilityBox: {
     marginTop: 10,
     backgroundColor: 'rgba(255,255,255,0.06)',

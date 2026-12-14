@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   Image,
   ScrollView,
+  Modal,
 } from 'react-native';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
@@ -43,6 +44,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [acceptedCgu, setAcceptedCgu] = useState(false);
+  const [cguModalVisible, setCguModalVisible] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -345,23 +348,57 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
             </View>
 
             {tab === 'register' && (
-              <View style={styles.fieldGroup}>
-                <Text style={styles.fieldLabel}>Code de parrainage (Optionnel)</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Code de votre parrain"
-                  placeholderTextColor="#9CA3AF"
-                  value={referralCode}
-                  onChangeText={setReferralCode}
-                  autoCapitalize="characters"
-                />
-              </View>
+              <>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Code de parrainage (Optionnel)</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Code de votre parrain"
+                    placeholderTextColor="#9CA3AF"
+                    value={referralCode}
+                    onChangeText={setReferralCode}
+                    autoCapitalize="characters"
+                  />
+                </View>
+
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10, marginTop: 4 }}>
+                  <TouchableOpacity
+                    onPress={() => setAcceptedCgu((prev) => !prev)}
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: 5,
+                      borderWidth: 1.5,
+                      borderColor: acceptedCgu ? CashPlayColors.primary : '#52525B',
+                      backgroundColor: acceptedCgu ? CashPlayColors.primary : 'transparent',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      marginTop: 2,
+                    }}
+                  >
+                    {acceptedCgu && <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '900' }}>✓</Text>}
+                  </TouchableOpacity>
+                  <Text style={{ flex: 1, color: '#D4D4D8', fontSize: 11, lineHeight: 16 }}>
+                    En créant votre compte sur CashPlay Music vous déclarez avoir lu et accepté nos{' '}
+                    <Text
+                      onPress={() => setCguModalVisible(true)}
+                      style={{ color: '#00D05B', fontWeight: '800', textDecorationLine: 'underline' }}
+                    >
+                      conditions générales d&apos;utilisation
+                    </Text>
+                    .
+                  </Text>
+                </View>
+              </>
             )}
 
             <TouchableOpacity
-              style={[styles.submitButton, isLoading && { opacity: 0.6 }]}
+              style={[
+                styles.submitButton,
+                (isLoading || (tab === 'register' && !acceptedCgu)) && { opacity: 0.55 },
+              ]}
               onPress={handleSubmit}
-              disabled={isLoading}
+              disabled={isLoading || (tab === 'register' && !acceptedCgu)}
               activeOpacity={0.85}
             >
               {isLoading ? (
@@ -375,6 +412,50 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={cguModalVisible}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setCguModalVisible(false)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#121316', borderRadius: 18, padding: 18, maxHeight: '80%', borderWidth: 1, borderColor: '#27272A' }}>
+            <Text style={{ color: '#FFF', fontSize: 17, fontWeight: '900', marginBottom: 8 }}>
+              Conditions Générales d&apos;Utilisation
+            </Text>
+            <ScrollView style={{ marginBottom: 12 }} showsVerticalScrollIndicator={false}>
+              <Text style={{ color: '#6EE7B7', fontWeight: '800', fontSize: 12, marginTop: 6 }}>
+                1. Utilisateurs &amp; Mélomanes
+              </Text>
+              <Text style={{ color: '#D4D4D8', fontSize: 12, lineHeight: 18, marginTop: 2 }}>
+                Aperçus gratuits limités à 30s. Les achats sont réservés à un usage personnel hors-ligne chiffré. Les propos haineux et numéros de téléphone sont interdits dans Les CashPlayers.
+              </Text>
+              <Text style={{ color: '#FBBF24', fontWeight: '800', fontSize: 12, marginTop: 10 }}>
+                2. Artistes Créateurs
+              </Text>
+              <Text style={{ color: '#D4D4D8', fontSize: 12, lineHeight: 18, marginTop: 2 }}>
+                L&apos;artiste garantit détenir 100% des droits. Répartition : 80% ayant droit / 20% CashPlay. Retraits Mobile Money dès 2 000 F CFA. Distribution intégrale (+150 plateformes) : +5 000 / +10 000 / +15 000 F CFA (délai min. 14 jours ouvrables).
+              </Text>
+              <Text style={{ color: '#60A5FA', fontWeight: '800', fontSize: 12, marginTop: 10 }}>
+                3. Labels &amp; Maisons de Production
+              </Text>
+              <Text style={{ color: '#D4D4D8', fontSize: 12, lineHeight: 18, marginTop: 2 }}>
+                Licence annuelle de 15 000 F CFA/an incluant la publication sur CashPlay Music. Distribution globale optionnelle : 5 000 / 10 000 / 15 000 F CFA.
+              </Text>
+            </ScrollView>
+            <TouchableOpacity
+              style={styles.submitButton}
+              onPress={() => {
+                setAcceptedCgu(true);
+                setCguModalVisible(false);
+              }}
+            >
+              <Text style={styles.submitButtonText}>J&apos;accepte les CGU</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </KeyboardAvoidingView>
   );
 };

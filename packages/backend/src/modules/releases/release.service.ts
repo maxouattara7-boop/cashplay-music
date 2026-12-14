@@ -18,13 +18,16 @@ export interface CreateReleaseDTO {
 export class ReleaseService {
   /**
    * Calcul du tarif de distribution officiel
-   * Artiste — Single : 2 000 FCFA | EP : 5 000 FCFA | Album : 7 000 FCFA (+150% si distribution intégrale +150 plateformes)
-   * Label — Publication CashPlay gratuite | Distribution globale : 5 000 FCFA (Single) / 10 000 FCFA (EP ou Album)
+   * Distribution intégrale (+150 plateformes) : Single +5 000 FCFA | EP +10 000 FCFA | Album +15 000 FCFA
+   * Artiste — Base CashPlay : 2 000 / 5 000 / 7 000 FCFA (+ supplément si distribution intégrale => 7 000 / 15 000 / 22 000 FCFA)
+   * Label — Base CashPlay gratuite | Supplément distribution intégrale : 5 000 / 10 000 / 15 000 FCFA
    */
   calculateDistributionFee(type: ReleaseType, isGlobal: boolean, role?: UserRole): number {
+    const globalSurplus =
+      type === ReleaseType.ALBUM ? 15000 : type === ReleaseType.EP ? 10000 : 5000;
+
     if (role === UserRole.LABEL) {
-      if (!isGlobal) return 0;
-      return type === ReleaseType.SINGLE ? 5000 : 10000;
+      return isGlobal ? globalSurplus : 0;
     }
 
     let baseFee = appConfig.pricing.single;
@@ -34,12 +37,7 @@ export class ReleaseService {
       baseFee = appConfig.pricing.album;
     }
 
-    if (isGlobal) {
-      const surplus = Math.round(baseFee * 1.5);
-      return baseFee + surplus;
-    }
-
-    return baseFee;
+    return isGlobal ? baseFee + globalSurplus : baseFee;
   }
 
   async createRelease(userId: string, role: UserRole, data: CreateReleaseDTO) {

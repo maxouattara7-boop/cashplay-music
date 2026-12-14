@@ -649,13 +649,15 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                 onPress={() => setIsGlobalDistribution((prev) => !prev)}
               >
                 <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
-                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) — +150%
+                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) — +
+                  {(releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000).toLocaleString('fr-FR')} F CFA
                 </Text>
                 <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
                   Total à payer ({releaseType}) :{' '}
                   {(() => {
                     const base = releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
-                    const total = isGlobalDistribution ? base + Math.round(base * 1.5) : base;
+                    const surplus = releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
+                    const total = isGlobalDistribution ? base + surplus : base;
                     return `${total.toLocaleString('fr-FR')} F CFA`;
                   })()}
                   {isGlobalDistribution ? ' • Délai min. : 14 jours ouvrables' : ''}
@@ -757,13 +759,15 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                 onPress={() => setIsGlobalDistribution((prev) => !prev)}
               >
                 <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>
-                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) — +150%
+                  {isGlobalDistribution ? '☑' : '☐'} Distribution intégrale (+150 plateformes) — +
+                  {(releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000).toLocaleString('fr-FR')} F CFA
                 </Text>
                 <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
                   Total à payer ({releaseType}) :{' '}
                   {(() => {
                     const base = releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
-                    const total = isGlobalDistribution ? base + Math.round(base * 1.5) : base;
+                    const surplus = releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
+                    const total = isGlobalDistribution ? base + surplus : base;
                     return `${total.toLocaleString('fr-FR')} F CFA`;
                   })()}
                   {isGlobalDistribution ? ' • Délai min. : 14 jours ouvrables' : ''}

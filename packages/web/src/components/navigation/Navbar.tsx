@@ -22,7 +22,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [localSearch, setLocalSearch] = useState(searchQuery ?? '');
   const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (searchQuery !== undefined) {
+      setLocalSearch(searchQuery);
+    }
+  }, [searchQuery]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -64,19 +71,33 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         </Link>
 
-        {/* Barre de Recherche */}
-        <div className="hidden md:flex flex-1 max-w-md mx-8">
+        {/* Barre de Recherche (fonctionnelle sur toutes les pages & écrans) */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            const q = localSearch.trim();
+            if (onSearchChange) {
+              onSearchChange(localSearch);
+            } else if (typeof window !== 'undefined') {
+              window.location.href = q ? `/?q=${encodeURIComponent(q)}` : '/';
+            }
+          }}
+          className="flex flex-1 max-w-[190px] sm:max-w-md mx-2 sm:mx-8"
+        >
           <div className="relative w-full">
-            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
             <input
               type="text"
-              value={searchQuery ?? ''}
-              onChange={(e) => onSearchChange?.(e.target.value)}
-              placeholder="Rechercher artistes, titres, albums, afrobeats..."
-              className="w-full rounded-full bg-white/10 py-2 pl-10 pr-4 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+              value={onSearchChange ? (searchQuery ?? '') : localSearch}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                onSearchChange?.(e.target.value);
+              }}
+              placeholder="Rechercher artistes, titres, genres..."
+              className="w-full rounded-full bg-white/10 py-1.5 sm:py-2 pl-9 sm:pl-10 pr-3 sm:pr-4 text-xs sm:text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
             />
           </div>
-        </div>
+        </form>
 
         {/* Liens & Navigation */}
         <nav className="flex items-center gap-3 sm:gap-4">

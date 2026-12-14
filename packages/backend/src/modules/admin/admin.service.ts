@@ -1,6 +1,7 @@
 import { prisma } from '../../database/prisma.service';
 import { appConfig } from '../../config/env';
-import { PayoutStatus, ReleaseStatus, DspDeliveryStatus, UserRole } from '@prisma/client';
+import bcrypt from 'bcryptjs';
+import { PayoutStatus, ReleaseStatus, ReleaseType, DspDeliveryStatus, UserRole } from '@prisma/client';
 
 export class AdminService {
   async logAudit(
@@ -587,6 +588,212 @@ export class AdminService {
       orderBy: { createdAt: 'desc' },
       take: 60,
     });
+  }
+
+  async getActiveAd() {
+    if (!prisma.adBanner) return null;
+    return prisma.adBanner.findFirst({
+      where: { isActive: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+  }
+
+  async updateActiveAd(
+    adminId: string,
+    payload: { imageUrl: string; targetUrl?: string; isActive?: boolean }
+  ) {
+    if (!payload.imageUrl?.trim()) {
+      throw new Error("L'image publicitaire est requise.");
+    }
+    await prisma.adBanner.updateMany({
+      where: { isActive: true },
+      data: { isActive: false },
+    });
+    const ad = await prisma.adBanner.create({
+      data: {
+        imageUrl: payload.imageUrl.trim(),
+        targetUrl: payload.targetUrl?.trim() || null,
+        isActive: payload.isActive ?? true,
+      },
+    });
+    await this.logAudit(adminId, 'AD_BANNER_UPDATED', 'AD_BANNER', ad.id, ad.targetUrl || 'Bannière');
+    return ad;
+  }
+
+  async adminCreateCreator(
+    adminId: string,
+    payload: {
+      role: 'ARTIST' | 'LABEL';
+      fullName: string;
+      stageOrLabelName: string;
+      identifier: string;
+      password: string;
+      activateSubscription?: boolean;
+    }
+  ) {
+    const cleanId = payload.identifier.trim().toLowerCase();
+    const isEmail = cleanId.includes('@');
+    const passwordHash = await bcrypt.hash(payload.password, 10);
+
+    const existing = await prisma.user.findFirst({
+      where: isEmail ? { email: cleanId } : { phone: cleanId },
+    });
+    if (existing) {
+      throw new Error('Un compte existe déjà avec cet identifiant.');
+    }
+
+    const nextYear = new Date();
+    nextYear.setFullYear(nextYear.getFullYear() + 1);
+
+    const created = await prisma.user.create({
+      data: {
+        fullName: payload.fullName.trim(),
+        email: isEmail ? cleanId : null,
+        phone: !isEmail ? cleanId : null,
+        passwordHash,
+        role: payload.role === 'LABEL' ? UserRole.LABEL : UserRole.ARTIST,
+        isVerified: true,
+        ...(payload.role === 'LABEL'
+          ? {
+              labelProfile: {
+                create: {
+                  labelName: payload.stageOrLabelName.trim(),
+                  isSubscriptionActive: Boolean(payload.activateSubscription ?? true),
+                  subscriptionExpiresAt:
+                    (payload.activateSubscription ?? true) ? nextYear : null,
+                },
+              },
+            }
+          : {
+              artistProfile: {
+                create: {
+                  stageName: payload.stageOrLabelName.trim(),
+                  isVerifiedArtist: false,
+                  isClaimed: true,
+                },
+              },
+            }),
+      },
+      include: {
+        artistProfile: true,
+        labelProfile: true,
+      },
+    });
+
+    await this.logAudit(
+      adminId,
+      `ADMIN_CREATE_${payload.role}`,
+      'USER',
+      created.id,
+      payload.stageOrLabelName
+    );
+    return created;
+  }
+
+  async adminPublishRelease(
+    adminId: string,
+    payload: {
+      artistId?: string;
+      labelId?: string;
+      title: string;
+      type: ReleaseType;
+      genre: string;
+      coverUrl: string;
+      isGlobalDistribution?: boolean;
+      tracks: Array<{
+        title: string;
+        priceXOF?: number;
+        audioUrl: string;
+        featuringNames?: string;
+        isExplicit?: boolean;
+      }>;
+    }
+  ) {
+    if (!payload.title?.trim() || !payload.tracks || payload.tracks.length === 0) {
+      throw new Error('Titre et au moins une piste audio requis.');
+    }
+    const release = await prisma.release.create({
+      data: {
+        title: payload.title.trim(),
+        type: payload.type || ReleaseType.SINGLE,
+        genre: payload.genre || 'Afrobeats',
+        coverUrl: payload.coverUrl,
+        artistId: payload.artistId || null,
+        labelId: payload.labelId || null,
+        isGlobalDistribution: Boolean(payload.isGlobalDistribution),
+        distributionFeeXOF: 0,
+        isDistributionPaid: true,
+        status: ReleaseStatus.APPROVED,
+        dspStatus: payload.isGlobalDistribution
+          ? DspDeliveryStatus.PENDING_DELIVERY
+          : DspDeliveryStatus.NOT_APPLICABLE,
+        tracks: {
+          create: payload.tracks.map((tr, idx) => ({
+            title: tr.title.trim(),
+            priceXOF: tr.priceXOF || 500,
+            durationSeconds: 180,
+            trackNumber: idx + 1,
+            artistId: payload.artistId || null,
+            featuringNames: tr.featuringNames?.trim() || null,
+            isExplicit: Boolean(tr.isExplicit),
+            audioMasterUrl: tr.audioUrl,
+            audioPreviewUrl: tr.audioUrl,
+          })),
+        },
+      },
+      include: { artist: true, label: true, tracks: true },
+    });
+
+    await this.logAudit(
+      adminId,
+      'ADMIN_FREE_PUBLISH',
+      'RELEASE',
+      release.id,
+      `${release.title} (paiement externe)`
+    );
+    return release;
+  }
+
+  async getCommunityAndCommentsForAdmin() {
+    const [posts, comments] = await Promise.all([
+      prisma.communityPost.findMany({
+        include: {
+          author: { select: { id: true, fullName: true, role: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+      prisma.trackComment.findMany({
+        include: {
+          user: { select: { id: true, fullName: true, role: true } },
+          track: { select: { id: true, title: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 100,
+      }),
+    ]);
+    return { posts, comments };
+  }
+
+  async adminDeleteCommunityPost(adminId: string, postId: string) {
+    await prisma.communityPost.delete({ where: { id: postId } });
+    await this.logAudit(adminId, 'ADMIN_DELETE_POST', 'COMMUNITY_POST', postId);
+    return { deleted: true, postId };
+  }
+
+  async adminDeleteTrackComment(adminId: string, commentId: string) {
+    await prisma.trackComment.delete({ where: { id: commentId } });
+    await this.logAudit(adminId, 'ADMIN_DELETE_COMMENT', 'TRACK_COMMENT', commentId);
+    return { deleted: true, commentId };
+  }
+
+  async adminDeleteUser(adminId: string, targetUserId: string) {
+    if (adminId === targetUserId) {
+      throw new Error('Impossible de supprimer votre propre compte administrateur.');
+    }
+    const user = await prisma.user.delete({ where: { id: targetUserId } });
+    await this.logAudit(adminId, 'ADMIN_DELETE_USER', 'USER', targetUserId, user.fullName);
+    return { deleted: true, userId: targetUserId };
   }
 }
 

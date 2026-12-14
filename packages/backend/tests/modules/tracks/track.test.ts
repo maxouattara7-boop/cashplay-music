@@ -65,7 +65,7 @@ describe('Module Catalogue & Gestion des Titres', () => {
       });
 
     expect(response.status).toBe(201);
-    expect(response.body.release.distributionFeeXOF).toBe(5000); // 2000 + 150% = 5000 FCFA
+    expect(response.body.release.distributionFeeXOF).toBe(7000); // 2000 + 5000 = 7000 FCFA
     expect(response.body.release.isGlobalDistribution).toBe(true);
   });
 

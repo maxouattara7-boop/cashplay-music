@@ -362,3 +362,12 @@ model Donation {
   @@index([artistId])
   @@index([donorId])
 }
+
+model AdBanner {
+  id        String   @id @default(uuid())
+  imageUrl  String   @db.Text
+  targetUrl String?
+  isActive  Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+  createdAt DateTime @default(now())
+}

@@ -139,6 +139,10 @@ export default function HomePage() {
   }, [user?.token]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const q = new URLSearchParams(window.location.search).get('q');
+      if (q) setSearchQuery(q);
+    }
     loadCatalog();
   }, [loadCatalog]);
 
