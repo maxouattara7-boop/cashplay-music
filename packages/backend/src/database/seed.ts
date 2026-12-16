@@ -145,6 +145,20 @@ export async function purgeDemoData(): Promise<{ ok: boolean }> {
   await prisma.adminAuditLog.deleteMany({});
   await prisma.siteMetric.deleteMany({});
   await prisma.presenceSession.deleteMany({});
+  await prisma.labelArtistRelation.deleteMany({});
+
+  const keepEmails = [
+    'admin@cashplay.africa',
+    'jodala@cashplay.africa',
+    'label@cashplay.africa',
+    'auditeur@cashplay.africa',
+  ];
+
+  await prisma.user.deleteMany({
+    where: {
+      OR: [{ email: null }, { email: { notIn: keepEmails } }],
+    },
+  });
 
   await prisma.user.updateMany({ data: { boostScore: 0 } });
   await prisma.artistProfile.updateMany({ data: { withdrawableXOF: 0 } });
