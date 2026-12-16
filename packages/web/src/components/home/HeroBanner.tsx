@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Play, Sparkles, Smartphone } from 'lucide-react';
+import { Play, Smartphone } from 'lucide-react';
 import { getAndroidApkDownloadUrl } from '../../lib/api';
 
 interface HeroBannerProps {
@@ -52,7 +52,6 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
 
       <div className="relative z-10 max-w-3xl">
         <div className="inline-flex items-center gap-2 rounded-full bg-[#008A3B]/25 px-3.5 py-1.5 text-xs font-bold text-[#00D05B] border border-[#008A3B]/40 mb-4">
-          <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
           <span>La plateforme musicale africaine</span>
         </div>
 

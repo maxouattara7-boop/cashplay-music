@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Sparkles, Play, ShoppingBag, Headphones } from 'lucide-react';
+import { Play, ShoppingBag, Headphones } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
 
 export interface PreOrderItem {
@@ -45,9 +45,6 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
     <section className="mt-12">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
-          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-yellow-400/20 text-yellow-400">
-            <Sparkles className="h-3.5 w-3.5" />
-          </span>
           <h2 className="text-xl sm:text-2xl font-black text-white">
             Exclus &amp; nouveautés
           </h2>

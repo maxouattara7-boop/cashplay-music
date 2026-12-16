@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Music, Sparkles, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Sun, Moon } from 'lucide-react';
+import { Search, Music, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
 import { getAndroidApkDownloadUrl } from '../../lib/api';
@@ -116,7 +116,6 @@ export const Navbar: React.FC<NavbarProps> = ({
             href="/partenariat"
             className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
           >
-            <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
             <span>Partenariat</span>
           </Link>
 

@@ -17,7 +17,6 @@ import {
   Send,
   Video,
   Music2,
-  Sparkles,
   Volume2,
   Zap,
   CheckCircle,
@@ -257,7 +256,6 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
 
                     <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
-                      <Sparkles className="h-3 w-3 text-[#F59E0B]" />
                       <span className="text-[10px] font-bold text-gray-200">CashPlay Master</span>
                     </div>
 

@@ -328,7 +328,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         {exclusives.length > 0 && (
           <View style={{ marginBottom: 14 }}>
             <Text style={{ color: '#FFF', fontSize: 16, fontWeight: '900', paddingHorizontal: 16, marginBottom: 8 }}>
-              ✨ Exclus &amp; nouveautés
+              Exclus &amp; nouveautés
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: 14, gap: 10 }}>
               {exclusives.map((ex) => (

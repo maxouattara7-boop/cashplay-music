@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { X, Sparkles, Music, ShieldCheck, ArrowRight } from 'lucide-react';
+import { X, Music, ShieldCheck, ArrowRight } from 'lucide-react';
 
 interface ConversionPopupProps {
   isOpen: boolean;
@@ -36,7 +36,6 @@ export const ConversionPopup: React.FC<ConversionPopupProps> = ({ isOpen, onClos
           </div>
 
           <div className="inline-flex items-center gap-1.5 rounded-full bg-[#008A3B]/20 px-3 py-1 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 mb-3">
-            <Sparkles className="h-3.5 w-3.5 text-yellow-400" />
             <span>Votre extrait se termine</span>
           </div>
 
@@ -59,7 +58,7 @@ export const ConversionPopup: React.FC<ConversionPopupProps> = ({ isOpen, onClos
             <span>Paiement direct sécurisé : 80% reversés à l'artiste</span>
           </div>
           <div className="flex items-center gap-2.5 text-gray-200">
-            <Sparkles className="h-4 w-4 text-yellow-400 flex-shrink-0" />
+            <ShieldCheck className="h-4 w-4 text-[#008A3B] flex-shrink-0" />
             <span>Parrainez 5 amis et recevez 1 titre gratuit</span>
           </div>
         </div>
