@@ -52,25 +52,17 @@ export const MiniPlayer: React.FC<MiniPlayerProps> = ({ onPress, onNavigateToLib
     return () => clearInterval(interval);
   }, []);
 
-  // Démo fallback (Yam Wêmdé - Smarty ou Moms Loup)
-  const track = currentTrack || {
-    id: 'demo-1',
-    title: 'Yam Wêmdé',
-    artistName: 'Smarty',
-    coverUrl: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300&auto=format&fit=crop&q=80',
-    audioUri: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3',
-    durationSeconds: 30,
-    isPreview: true,
-  };
+  if (!currentTrack) {
+    return null;
+  }
+
+  const track = currentTrack;
 
   const handleTogglePlay = () => {
     if (isPlaying) {
       mobileAudio.pause();
       setIsPlaying(false);
     } else {
-      if (!currentTrack) {
-        mobileAudio.loadTrack(track);
-      }
       mobileAudio.play();
       setIsPlaying(true);
     }

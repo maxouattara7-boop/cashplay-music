@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../database/prisma.service';
+import { purgeDemoData } from '../../database/seed';
 import { adminService } from './admin.service';
 import { distributionExportService } from './distribution-export.service';
 import { releaseService } from '../releases/release.service';
@@ -15,6 +16,15 @@ adminRouter.get('/stats', async (_req: AuthRequest, res: Response) => {
   try {
     const stats = await adminService.getGlobalStats();
     res.status(200).json(stats);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.post('/purge-demo-data', async (_req: AuthRequest, res: Response) => {
+  try {
+    const result = await purgeDemoData();
+    res.status(200).json(result);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
   }

@@ -55,27 +55,6 @@ interface TrackDetailModalProps {
   isPurchased?: boolean;
 }
 
-const fallbackComments: CommentItem[] = [
-  {
-    id: 'cd1',
-    authorName: 'Mamadou K.',
-    avatarText: 'MK',
-    date: 'Hier',
-    content: 'Morceau exceptionnel ! Fier de soutenir directement la culture africaine sur CashPlay.',
-    role: 'AUDITOR',
-    boostScore: 305,
-  },
-  {
-    id: 'cd2',
-    authorName: 'Fatimata D.',
-    avatarText: 'FD',
-    date: 'Il y a 1 jour',
-    content: 'Les paroles sont profondes, merci pour cette œuvre magistrale.',
-    role: 'AUDITOR',
-    boostScore: 105,
-  },
-];
-
 export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
   track,
   isOpen,
@@ -88,7 +67,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
 
   const [activeMediaTab, setActiveMediaTab] = useState<'cover' | 'teaser'>('cover');
   const [commentText, setCommentText] = useState('');
-  const [comments, setComments] = useState<CommentItem[]>(fallbackComments);
+  const [comments, setComments] = useState<CommentItem[]>([]);
   const [copiedLink, setCopiedLink] = useState(false);
   const [hasLiked, setHasLiked] = useState(false);
   const [replyToComment, setReplyToComment] = useState<CommentItem | null>(null);
@@ -120,11 +99,11 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
             }))
           );
         } else {
-          setComments(fallbackComments);
+          setComments([]);
         }
       })
       .catch(() => {
-        setComments(fallbackComments);
+        setComments([]);
       });
   }, [isOpen, track?.id, user?.token]);
 
