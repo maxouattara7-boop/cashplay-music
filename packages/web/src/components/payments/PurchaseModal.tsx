@@ -31,10 +31,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   onRequireAuth,
 }) => {
   const { user } = useAuth();
-  const [paymentMethod, setPaymentMethod] = useState<'ORANGE_MONEY' | 'MOOV_MONEY' | 'WAVE' | 'CARD'>(
-    'ORANGE_MONEY'
-  );
-  const [phoneNumber, setPhoneNumber] = useState(user?.phone || '');
   const [vipAmount, setVipAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -55,13 +51,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   }, [target]);
 
   useEffect(() => {
-    if (user?.phone && !phoneNumber) {
-      setPhoneNumber(user.phone);
-    }
     if (user?.token && error?.includes('connecter')) {
       setError(null);
     }
-  }, [user?.phone, user?.token, phoneNumber, error]);
+  }, [user?.token, error]);
 
   const checkOrderStatus = async (orderId: string, manual = false) => {
     const token = user?.token || localStorage.getItem('cashplay_token');
@@ -130,8 +123,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
 
     try {
       const payload: Record<string, any> = {
-        paymentMethod,
-        customerPhone: phoneNumber,
+        paymentMethod: 'SASPAY_CHECKOUT',
+        customerPhone: user?.phone || undefined,
         returnUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       };
       if (target.targetType === 'RELEASE') {
@@ -304,52 +297,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                 </div>
               )}
 
-              <div>
-                <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                  Moyen de paiement :
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  {[
-                    { id: 'ORANGE_MONEY', name: 'Orange Money' },
-                    { id: 'MOOV_MONEY', name: 'Moov Money' },
-                    { id: 'WAVE', name: 'Wave' },
-                    { id: 'CARD', name: 'Carte Bancaire' },
-                  ].map((method) => (
-                    <button
-                      key={method.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(method.id as any)}
-                      className={`flex items-center gap-2 rounded-xl p-2.5 text-xs font-bold border transition ${
-                        paymentMethod === method.id
-                          ? 'border-[#008A3B] bg-[#008A3B]/20 text-white'
-                          : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20'
-                      }`}
-                    >
-                      <CreditCard className="h-4 w-4 text-[#008A3B]" />
-                      <span>{method.name}</span>
-                    </button>
-                  ))}
-                </div>
+              <div className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-[11px] text-gray-300">
+                Vous choisirez votre moyen de paiement (<span className="font-semibold text-white">Orange Money, Moov, MTN, Wave ou Carte bancaire</span>) directement sur la page sécurisée SasPay.
               </div>
-
-              {paymentMethod !== 'CARD' && (
-                <div>
-                  <label className="text-xs font-semibold text-gray-300 block mb-1">
-                    Numéro de téléphone Mobile Money
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={phoneNumber}
-                    onChange={(e) => setPhoneNumber(e.target.value)}
-                    placeholder="+226 70 XX XX XX"
-                    className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
-                  />
-                  <span className="text-[10px] text-gray-400 mt-1 block">
-                    Vous recevrez une invite USSD / push sur votre téléphone pour valider votre code secret.
-                  </span>
-                </div>
-              )}
 
               <button
                 type="submit"

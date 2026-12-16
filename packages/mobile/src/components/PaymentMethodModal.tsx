@@ -6,7 +6,6 @@ import {
   Modal,
   TouchableOpacity,
   ScrollView,
-  TextInput,
   ActivityIndicator,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
@@ -37,9 +36,7 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
   isVip = false,
   onSuccess,
 }) => {
-  const [selectedMethod, setSelectedMethod] = useState<string>('ORANGE_BURKINA');
   const [vipAmount, setVipAmount] = useState<number>(5000);
-  const [phoneNumber, setPhoneNumber] = useState<string>('');
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [successStep, setSuccessStep] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string>('');
@@ -47,51 +44,6 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
   if (!isOpen || !track) return null;
 
   const finalAmount = isVip ? vipAmount : track.priceXOF;
-
-  const paymentOptions = [
-    {
-      id: 'ORANGE_BURKINA',
-      name: 'Orange Money (Burkina Faso)',
-      badge: 'Instantané',
-      iconText: '🟠 OM',
-      color: '#FF6600',
-    },
-    {
-      id: 'MOOV_BURKINA',
-      name: 'Moov Money (Burkina Faso)',
-      badge: 'Instantané',
-      iconText: '🔵 MOOV',
-      color: '#006699',
-    },
-    {
-      id: 'WAVE_BF_CI',
-      name: 'Wave (Burkina, Côte d\'Ivoire, Sénégal)',
-      badge: '0% Frais',
-      iconText: '🐧 WAVE',
-      color: '#1DA1F2',
-    },
-    {
-      id: 'ORANGE_MALI',
-      name: 'Orange Money Mali (WEB)',
-      badge: 'Régional',
-      iconText: '🟠 OM-ML',
-      color: '#FF6600',
-    },
-    {
-      id: 'MTN_BENIN_CI',
-      name: 'MTN Mobile Money (Bénin, Côte d\'Ivoire)',
-      badge: 'Régional',
-      iconText: '🟡 MTN',
-      color: '#FFCC00',
-    },
-    {
-      id: 'CARD',
-      name: 'Carte Bancaire (Visa / Mastercard)',
-      badge: 'International',
-      iconText: '💳 CARTE',
-      color: '#4F46E5',
-    },
-  ];
 
   const handlePay = async () => {
     setErrorMessage('');
@@ -109,8 +61,7 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
     try {
       const res = await mobileApi.initiateAndConfirmTrackPurchase(authToken, {
         trackId: track.id,
-        paymentMethod: selectedMethod,
-        customerPhone: phoneNumber.trim() || undefined,
+        paymentMethod: 'SASPAY_CHECKOUT',
         customAmountXOF: isVip ? finalAmount : undefined,
       });
       setSuccessStep(true);
@@ -138,7 +89,7 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
           {/* En-tête */}
           <View style={styles.header}>
             <Text style={styles.title}>
-              {isVip ? '👑 Soutien VIP Artiste' : 'Choisissez un mode paiement'}
+              {isVip ? '👑 Soutien VIP Artiste' : "Finaliser l'achat"}
             </Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeText}>✕</Text>
@@ -196,42 +147,10 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
                 </View>
               )}
 
-              {/* Liste des Opérateurs */}
-              <Text style={styles.sectionLabel}>Opérateurs disponibles (SasPay) :</Text>
-              {paymentOptions.map((opt) => (
-                <TouchableOpacity
-                  key={opt.id}
-                  style={[
-                    styles.methodCard,
-                    selectedMethod === opt.id && styles.methodCardActive,
-                  ]}
-                  onPress={() => setSelectedMethod(opt.id)}
-                  activeOpacity={0.7}
-                >
-                  <View style={[styles.methodIconBadge, { backgroundColor: opt.color }]}>
-                    <Text style={styles.methodIconText}>{opt.iconText}</Text>
-                  </View>
-                  <View style={styles.methodInfo}>
-                    <Text style={styles.methodName}>{opt.name}</Text>
-                    <Text style={styles.methodBadgeText}>{opt.badge}</Text>
-                  </View>
-                  <View style={styles.radioCircle}>
-                    {selectedMethod === opt.id && <View style={styles.radioInner} />}
-                  </View>
-                </TouchableOpacity>
-              ))}
-
-              {/* Champ téléphone Mobile Money */}
               <View style={styles.inputContainer}>
-                <Text style={styles.inputLabel}>Numéro Mobile Money pour confirmation :</Text>
-                <TextInput
-                  placeholder="+226 70 XX XX XX"
-                  placeholderTextColor="#71717A"
-                  keyboardType="phone-pad"
-                  value={phoneNumber}
-                  onChangeText={setPhoneNumber}
-                  style={styles.textInput}
-                />
+                <Text style={styles.inputLabel}>
+                  Vous choisirez votre moyen de paiement (Orange Money, Moov, MTN, Wave ou Carte bancaire) directement sur la page sécurisée SasPay.
+                </Text>
               </View>
 
               {errorMessage ? (
@@ -251,7 +170,7 @@ export const PaymentMethodModal: React.FC<PaymentMethodModalProps> = ({
                   <ActivityIndicator color="#FFF" />
                 ) : (
                   <Text style={styles.confirmButtonText}>
-                    Payer {finalAmount.toLocaleString('fr-FR')} XOF via SasPay
+                    Confirmer et Payer {finalAmount.toLocaleString('fr-FR')} F CFA
                   </Text>
                 )}
               </TouchableOpacity>
