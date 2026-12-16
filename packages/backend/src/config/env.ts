@@ -28,12 +28,15 @@ export const appConfig = {
     labelAnnualSubscription: 15000,         // 15 000 F CFA / an
   },
 
-  // Configuration SasPay
+  // Configuration SasPay (https://docs.saspay.me)
   saspay: {
-    clientId: process.env.SASPAY_CLIENT_ID || 'sandbox_client_id',
-    clientSecret: process.env.SASPAY_CLIENT_SECRET || 'sandbox_client_secret',
-    baseUrl: process.env.SASPAY_BASE_URL || 'https://sandbox.saspay.me/api/v1',
-    webhookSecret: process.env.SASPAY_WEBHOOK_SECRET || 'sandbox_webhook_secret',
+    apiKey: process.env.SASPAY_API_KEY || '',
+    baseUrl:
+      process.env.SASPAY_BASE_URL ||
+      (process.env.SASPAY_API_KEY?.startsWith('sk_live_')
+        ? 'https://api.saspay.me/api/v1'
+        : 'https://sandbox-api.saspay.me/api/v1'),
+    webhookSecret: process.env.SASPAY_WEBHOOK_SECRET || '',
   },
 
   // JWT

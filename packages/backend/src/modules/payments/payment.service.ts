@@ -9,18 +9,28 @@ export interface InitiatePaymentDTO {
   releaseId?: string;
   isLabelSubscription?: boolean;
   customAmountXOF?: number; // Pour Achat Fan VIP
-  paymentMethod: string; // ORANGE_MONEY, MOOV_MONEY, WAVE, CARD
+  paymentMethod?: string; // ORANGE_MONEY, MOOV_MONEY, WAVE, CARD, SASPAY_CHECKOUT
   customerPhone?: string;
   customerEmail?: string;
+  customerName?: string;
+  returnUrl?: string;
+}
+
+export interface HandleWebhookInput {
+  rawBody: string;
+  payload: any;
+  signatureHeader?: string;
+  timestampHeader?: string;
 }
 
 export class PaymentService {
   /**
-   * Initialisation d'une commande et appel vers SasPay
+   * Initialisation d'une commande et création de la session SasPay Checkout
    */
   async initiatePayment(data: InitiatePaymentDTO) {
     let amountXOF = 0;
     let isVipPurchase = false;
+    let description = 'Paiement CashPlay Music';
 
     if (data.trackId) {
       const track = await prisma.track.findUnique({ where: { id: data.trackId } });
@@ -34,19 +44,31 @@ export class PaymentService {
         }
         amountXOF = vipAmount;
         isVipPurchase = true;
+        description = `Achat Fan VIP : ${track.title}`;
       } else {
         amountXOF = track.priceXOF;
+        description = `Achat titre : ${track.title}`;
       }
     } else if (data.releaseId) {
       const release = await prisma.release.findUnique({ where: { id: data.releaseId } });
       if (!release) throw new Error('Sortie introuvable');
       amountXOF = release.distributionFeeXOF;
+      description = `Frais de distribution : ${release.title}`;
     } else if (data.isLabelSubscription) {
       amountXOF = appConfig.pricing.labelAnnualSubscription; // 15 000 FCFA
+      description = 'Abonnement annuel Label CashPlay Music';
     } else {
       throw new Error('Cible de paiement non spécifiée');
     }
 
+    const user = await prisma.user
+      .findUnique({
+        where: { id: data.userId },
+        select: { email: true, fullName: true, phone: true },
+      })
+      .catch(() => null);
+
+    const paymentMethod = data.paymentMethod || 'SASPAY_CHECKOUT';
     const order = await prisma.order.create({
       data: {
         userId: data.userId,
@@ -54,44 +76,127 @@ export class PaymentService {
         releaseId: data.releaseId,
         amountXOF,
         isVipPurchase,
-        paymentMethod: data.paymentMethod,
+        paymentMethod,
         status: PaymentStatus.PENDING,
       },
     });
 
-    const sasResponse = await saspayClient.createPayment({
+    const sasResponse = await saspayClient.createCheckoutSession({
       orderId: order.id,
       amount: amountXOF,
       currency: appConfig.currency,
-      paymentMethod: data.paymentMethod,
-      customerPhone: data.customerPhone,
-      customerEmail: data.customerEmail,
+      description,
+      customerEmail: data.customerEmail || user?.email || 'client@cashplay.africa',
+      customerName: data.customerName || user?.fullName || 'Client CashPlay',
+      customerPhone: data.customerPhone || user?.phone || '',
+      returnUrl: data.returnUrl,
+      metadata: {
+        orderId: order.id,
+        userId: data.userId,
+        trackId: data.trackId || null,
+        releaseId: data.releaseId || null,
+        isLabelSubscription: Boolean(data.isLabelSubscription),
+      },
     });
 
     await prisma.order.update({
       where: { id: order.id },
-      data: { providerRef: sasResponse.transactionId },
+      data: { providerRef: sasResponse.sessionId },
     });
 
     return {
       orderId: order.id,
+      sessionId: sasResponse.sessionId,
       amountXOF,
       currency: appConfig.currency,
       paymentUrl: sasResponse.checkoutUrl,
+      mode: sasResponse.mode,
     };
   }
 
   /**
-   * Traitement du Webhook SasPay
+   * Validation idempotente d'une commande payée
    */
-  async handleWebhook(payload: any) {
-    const { orderId, status, signature } = payload;
-
-    const isValid = saspayClient.verifyWebhookSignature(payload, signature);
-    if (!isValid) {
-      throw new Error('Signature webhook invalide');
+  private async completeOrder(order: any) {
+    if (order.status === PaymentStatus.COMPLETED) {
+      return { received: true, status: PaymentStatus.COMPLETED, message: 'Déjà traité' };
     }
 
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: PaymentStatus.COMPLETED },
+    });
+
+    if (order.trackId && order.track) {
+      const existingPurchase = await prisma.purchasedTrack.findUnique({
+        where: {
+          userId_trackId: {
+            userId: order.userId,
+            trackId: order.trackId,
+          },
+        },
+      });
+
+      if (!existingPurchase) {
+        await prisma.purchasedTrack.create({
+          data: {
+            userId: order.userId,
+            trackId: order.trackId,
+            pricePaid: order.amountXOF,
+          },
+        });
+      }
+
+      await prisma.track.update({
+        where: { id: order.trackId },
+        data: { saleCount: { increment: 1 } },
+      });
+
+      await prisma.user
+        .update({
+          where: { id: order.userId },
+          data: { boostScore: { increment: (order as any).isVipPurchase ? 200 : 100 } },
+        })
+        .catch(() => null);
+
+      if (order.track.artistId) {
+        const creatorShare = Math.floor(
+          (order.amountXOF * appConfig.commission.creatorPercent) / 100
+        );
+
+        await prisma.artistProfile.update({
+          where: { id: order.track.artistId },
+          data: { withdrawableXOF: { increment: creatorShare } },
+        });
+      }
+    }
+
+    if (order.releaseId) {
+      await prisma.release.update({
+        where: { id: order.releaseId },
+        data: { isDistributionPaid: true },
+      });
+    }
+
+    if (!order.trackId && !order.releaseId && order.amountXOF === appConfig.pricing.labelAnnualSubscription) {
+      const oneYearLater = new Date();
+      oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
+      await prisma.labelProfile.updateMany({
+        where: { userId: order.userId },
+        data: {
+          isSubscriptionActive: true,
+          subscriptionExpiresAt: oneYearLater,
+        },
+      });
+    }
+
+    return { received: true, status: PaymentStatus.COMPLETED };
+  }
+
+  /**
+   * Vérification active du statut d'une commande (avec interrogation SasPay si PENDING)
+   */
+  async getOrderStatus(orderId: string, userId: string) {
     const order = await prisma.order.findUnique({
       where: { id: orderId },
       include: {
@@ -103,98 +208,126 @@ export class PaymentService {
     if (!order) {
       throw new Error('Commande introuvable');
     }
+    if (order.userId !== userId) {
+      throw new Error('Accès non autorisé à cette commande');
+    }
+
+    if (order.status === PaymentStatus.PENDING && order.providerRef && saspayClient.isLiveConfigured) {
+      try {
+        const sasStatus = await saspayClient.getCheckoutSessionStatus(order.providerRef);
+        const sessionState = (sasStatus.status || '').toUpperCase();
+        const txState = (sasStatus.transaction_status || '').toUpperCase();
+
+        if (sessionState === 'PAID' || txState === 'SUCCESS' || txState === 'COMPLETED') {
+          await this.completeOrder(order);
+          return {
+            orderId: order.id,
+            status: PaymentStatus.COMPLETED,
+            amountXOF: order.amountXOF,
+          };
+        }
+
+        if (
+          sessionState === 'CANCELLED' ||
+          sessionState === 'EXPIRED' ||
+          txState === 'FAILED' ||
+          txState === 'CANCELLED'
+        ) {
+          await prisma.order.update({
+            where: { id: order.id },
+            data: { status: PaymentStatus.FAILED },
+          });
+          return {
+            orderId: order.id,
+            status: PaymentStatus.FAILED,
+            amountXOF: order.amountXOF,
+          };
+        }
+      } catch (err) {
+        console.warn('Vérification SasPay temporairement indisponible:', (err as Error).message);
+      }
+    }
+
+    return {
+      orderId: order.id,
+      status: order.status,
+      amountXOF: order.amountXOF,
+    };
+  }
+
+  /**
+   * Traitement du Webhook SasPay
+   */
+  async handleWebhook(input: HandleWebhookInput) {
+    const payload = input.payload || {};
+    const signature = input.signatureHeader || payload.signature;
+    const isValid = saspayClient.verifyWebhookSignature(
+      input.rawBody,
+      signature,
+      input.timestampHeader
+    );
+
+    if (!isValid) {
+      throw new Error('Signature webhook invalide');
+    }
+
+    const eventType = String(payload.event || '').toLowerCase();
+    const data = payload.data || payload;
+    const orderId = data?.metadata?.orderId || data?.orderId || payload?.orderId;
+    const providerRef = data?.checkout_session_id || data?.session_id || data?.id;
+    const rawStatus = String(data?.status || payload?.status || '').toUpperCase();
+
+    if (eventType === 'webhook.test') {
+      return { received: true, status: 'TEST_OK' };
+    }
+
+    let order = orderId
+      ? await prisma.order.findUnique({
+          where: { id: orderId },
+          include: { track: true, release: true },
+        })
+      : null;
+
+    if (!order && providerRef) {
+      order = await prisma.order.findUnique({
+        where: { providerRef: String(providerRef) },
+        include: { track: true, release: true },
+      });
+    }
+
+    if (!order) {
+      throw new Error('Commande introuvable');
+    }
 
     if (order.status === PaymentStatus.COMPLETED) {
       return { received: true, status: order.status, message: 'Déjà traité' };
     }
 
-    if (status === 'SUCCESS' || status === 'COMPLETED') {
-      // 1. Mettre à jour la commande
-      await prisma.order.update({
-        where: { id: order.id },
-        data: { status: PaymentStatus.COMPLETED },
-      });
+    const isSuccess =
+      eventType === 'transaction.success' ||
+      rawStatus === 'SUCCESS' ||
+      rawStatus === 'COMPLETED' ||
+      rawStatus === 'PAID';
 
-      // 2. Si c'est un achat de morceau
-      if (order.trackId && order.track) {
-        // Enregistrer la possession du morceau par l'auditeur (idempotent)
-        const existingPurchase = await prisma.purchasedTrack.findUnique({
-          where: {
-            userId_trackId: {
-              userId: order.userId,
-              trackId: order.trackId,
-            },
-          },
-        });
-
-        if (!existingPurchase) {
-          await prisma.purchasedTrack.create({
-            data: {
-              userId: order.userId,
-              trackId: order.trackId,
-              pricePaid: order.amountXOF,
-            },
-          });
-        }
-
-        // Incrémenter le compteur de ventes
-        await prisma.track.update({
-          where: { id: order.trackId },
-          data: { saleCount: { increment: 1 } },
-        });
-
-        // Attribution du Boost Score au mélomane (+100 standard / +200 Fan VIP)
-        await prisma.user
-          .update({
-            where: { id: order.userId },
-            data: { boostScore: { increment: (order as any).isVipPurchase ? 200 : 100 } },
-          })
-          .catch(() => null);
-
-        // Créditer le créateur (Artiste ou Label) selon la commission officielle : 20% CashPlay / 80% Ayants droit
-        if (order.track.artistId) {
-          const creatorShare = Math.floor(
-            (order.amountXOF * appConfig.commission.creatorPercent) / 100
-          ); // 80% officiel
-
-          await prisma.artistProfile.update({
-            where: { id: order.track.artistId },
-            data: { withdrawableXOF: { increment: creatorShare } },
-          });
-        }
-      }
-
-      // 3. Si c'est le paiement de frais de distribution d'un projet
-      if (order.releaseId) {
-        await prisma.release.update({
-          where: { id: order.releaseId },
-          data: { isDistributionPaid: true },
-        });
-      }
-
-      // 4. Si c'est le paiement de l'abonnement annuel Label (15 000 FCFA)
-      if (!order.trackId && !order.releaseId && order.amountXOF === appConfig.pricing.labelAnnualSubscription) {
-        const oneYearLater = new Date();
-        oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
-        await prisma.labelProfile.updateMany({
-          where: { userId: order.userId },
-          data: {
-            isSubscriptionActive: true,
-            subscriptionExpiresAt: oneYearLater,
-          },
-        });
-      }
-
-      return { received: true, status: PaymentStatus.COMPLETED };
+    if (isSuccess) {
+      return this.completeOrder(order);
     }
 
-    // En cas d'échec
-    await prisma.order.update({
-      where: { id: order.id },
-      data: { status: PaymentStatus.FAILED },
-    });
+    const isFailure =
+      eventType === 'transaction.failed' ||
+      eventType === 'transaction.cancelled' ||
+      rawStatus === 'FAILED' ||
+      rawStatus === 'CANCELLED';
 
-    return { received: true, status: PaymentStatus.FAILED };
+    if (isFailure) {
+      await prisma.order.update({
+        where: { id: order.id },
+        data: { status: PaymentStatus.FAILED },
+      });
+      return { received: true, status: PaymentStatus.FAILED };
+    }
+
+    return { received: true, status: order.status };
   }
 }
 

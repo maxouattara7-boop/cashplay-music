@@ -513,30 +513,67 @@ export const mobileApi = {
     });
   },
 
-  async activateLabelSubscription(token: string, paymentMethod: string, customerPhone?: string) {
-    const init = await mobileFetch<{ orderId: string; amountXOF: number; paymentUrl: string }>(
-      '/api/v1/payments/initiate',
-      {
-        method: 'POST',
-        token,
-        body: JSON.stringify({
-          isLabelSubscription: true,
-          paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
-          customerPhone,
-        }),
-      }
-    );
-
-    await mobileFetch('/api/v1/payments/webhook', {
+  async executeSasPayCheckout(token: string, body: Record<string, any>) {
+    const init = await mobileFetch<{
+      orderId: string;
+      amountXOF: number;
+      paymentUrl: string;
+      mode?: 'live' | 'sandbox';
+    }>('/api/v1/payments/initiate', {
       method: 'POST',
-      body: JSON.stringify({
-        orderId: init.orderId,
-        status: 'SUCCESS',
-        signature: 'valid_mobile_sandbox_signature',
-      }),
+      token,
+      body: JSON.stringify(body),
     });
 
-    return init;
+    if (init.mode === 'sandbox') {
+      await mobileFetch('/api/v1/payments/webhook', {
+        method: 'POST',
+        body: JSON.stringify({
+          orderId: init.orderId,
+          status: 'SUCCESS',
+          signature: 'valid_mobile_sandbox_signature',
+        }),
+      });
+      return init;
+    }
+
+    if (init.paymentUrl) {
+      try {
+        // eslint-disable-next-line @typescript-eslint/no-var-requires
+        const { Linking } = require('react-native');
+        if (Linking?.openURL) {
+          await Linking.openURL(init.paymentUrl);
+        }
+      } catch {
+        // Fallback silencieux si Linking indisponible
+      }
+    }
+
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+      const check = await mobileFetch<{ orderId: string; status: string }>(
+        `/api/v1/payments/orders/${init.orderId}/status`,
+        { token }
+      );
+      if (check.status === 'COMPLETED') {
+        return init;
+      }
+      if (check.status === 'FAILED') {
+        throw new Error('Le paiement SasPay a échoué ou a été annulé.');
+      }
+    }
+
+    throw new Error(
+      'Paiement en attente de confirmation SasPay. Vérifiez votre espace une fois la transaction validée.'
+    );
+  },
+
+  async activateLabelSubscription(token: string, paymentMethod: string, customerPhone?: string) {
+    return this.executeSasPayCheckout(token, {
+      isLabelSubscription: true,
+      paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
+      customerPhone,
+    });
   },
 
   async payReleaseDistribution(
@@ -545,29 +582,11 @@ export const mobileApi = {
     paymentMethod: string,
     customerPhone?: string
   ) {
-    const init = await mobileFetch<{ orderId: string; amountXOF: number; paymentUrl: string }>(
-      '/api/v1/payments/initiate',
-      {
-        method: 'POST',
-        token,
-        body: JSON.stringify({
-          releaseId,
-          paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
-          customerPhone,
-        }),
-      }
-    );
-
-    await mobileFetch('/api/v1/payments/webhook', {
-      method: 'POST',
-      body: JSON.stringify({
-        orderId: init.orderId,
-        status: 'SUCCESS',
-        signature: 'valid_mobile_sandbox_signature',
-      }),
+    return this.executeSasPayCheckout(token, {
+      releaseId,
+      paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
+      customerPhone,
     });
-
-    return init;
   },
 
   async initiateAndConfirmTrackPurchase(
@@ -579,30 +598,11 @@ export const mobileApi = {
       customAmountXOF?: number;
     }
   ) {
-    const init = await mobileFetch<{ orderId: string; amountXOF: number; paymentUrl: string }>(
-      '/api/v1/payments/initiate',
-      {
-        method: 'POST',
-        token,
-        body: JSON.stringify({
-          trackId: payload.trackId,
-          paymentMethod: mapMobileOperatorToSasPay(payload.paymentMethod),
-          customerPhone: payload.customerPhone,
-          customAmountXOF: payload.customAmountXOF,
-        }),
-      }
-    );
-
-    // Validation webhook sandbox tant que SasPay prod n'est pas branché
-    await mobileFetch('/api/v1/payments/webhook', {
-      method: 'POST',
-      body: JSON.stringify({
-        orderId: init.orderId,
-        status: 'SUCCESS',
-        signature: 'valid_mobile_sandbox_signature',
-      }),
+    return this.executeSasPayCheckout(token, {
+      trackId: payload.trackId,
+      paymentMethod: mapMobileOperatorToSasPay(payload.paymentMethod),
+      customerPhone: payload.customerPhone,
+      customAmountXOF: payload.customAmountXOF,
     });
-
-    return init;
   },
 };

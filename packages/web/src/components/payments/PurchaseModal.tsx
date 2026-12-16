@@ -39,12 +39,18 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingCheckout, setPendingCheckout] = useState<{
+    orderId: string;
+    paymentUrl: string;
+  } | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
 
   useEffect(() => {
     if (target) {
       setVipAmount(String(target.isVipFlexible ? target.priceXOF * 2 : target.priceXOF));
       setError(null);
       setSuccess(false);
+      setPendingCheckout(null);
     }
   }, [target]);
 
@@ -62,6 +68,46 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   const finalAmount = target.isVipFlexible
     ? Math.max(target.priceXOF, Number(vipAmount) || target.priceXOF)
     : target.priceXOF;
+
+  const checkOrderStatus = async (orderId: string, manual = false) => {
+    const token = user?.token || localStorage.getItem('cashplay_token');
+    if (!token || !target) return;
+    if (manual) setCheckingStatus(true);
+    try {
+      const apiUrl = getApiBaseUrl();
+      const res = await fetch(`${apiUrl}/api/v1/payments/orders/${orderId}/status`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur de vérification');
+
+      if (data.status === 'COMPLETED') {
+        setPendingCheckout(null);
+        setSuccess(true);
+        setTimeout(() => {
+          onSuccess(target);
+          onClose();
+        }, 1600);
+      } else if (data.status === 'FAILED') {
+        setPendingCheckout(null);
+        setError('Le paiement a échoué ou a été annulé. Vous pouvez réessayer.');
+      } else if (manual) {
+        setError('Paiement toujours en attente de confirmation SasPay.');
+      }
+    } catch (err: any) {
+      if (manual) setError(err.message);
+    } finally {
+      if (manual) setCheckingStatus(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!pendingCheckout || success) return;
+    const interval = setInterval(() => {
+      void checkOrderStatus(pendingCheckout.orderId, false);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [pendingCheckout, success]);
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,6 +132,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       const payload: Record<string, any> = {
         paymentMethod,
         customerPhone: phoneNumber,
+        returnUrl: typeof window !== 'undefined' ? window.location.href : undefined,
       };
       if (target.targetType === 'RELEASE') {
         payload.releaseId = target.id;
@@ -110,22 +157,29 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erreur lors de l'initiation du paiement");
 
-      // Validation webhook SasPay en mode démo
-      await fetch(`${apiUrl}/api/v1/payments/webhook`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: data.orderId,
-          status: 'SUCCESS',
-          signature: 'valid_dev_signature_saspay',
-        }),
-      });
+      if (data.mode === 'sandbox') {
+        await fetch(`${apiUrl}/api/v1/payments/webhook`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            orderId: data.orderId,
+            status: 'SUCCESS',
+            signature: 'valid_dev_signature_saspay',
+          }),
+        });
 
-      setSuccess(true);
-      setTimeout(() => {
-        onSuccess(target);
-        onClose();
-      }, 1600);
+        setSuccess(true);
+        setTimeout(() => {
+          onSuccess(target);
+          onClose();
+        }, 1600);
+        return;
+      }
+
+      setPendingCheckout({ orderId: data.orderId, paymentUrl: data.paymentUrl });
+      if (typeof window !== 'undefined' && data.paymentUrl) {
+        window.open(data.paymentUrl, '_blank', 'noopener,noreferrer');
+      }
     } catch (err: any) {
       setError(err.message);
     } finally {
@@ -152,6 +206,54 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
             <p className="mt-2 text-xs text-gray-300 max-w-xs">
               Le morceau « {target.title} » a été ajouté à votre bibliothèque « Mes Sons » pour une écoute illimitée.
             </p>
+          </div>
+        ) : pendingCheckout ? (
+          <div className="flex flex-col items-center py-5 text-center space-y-4">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#008A3B]/20 text-[#00D05B]">
+              <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+            <div>
+              <h3 className="text-lg font-black text-white">Finalisez votre paiement sur SasPay</h3>
+              <p className="mt-1.5 text-xs text-gray-300 max-w-xs">
+                Une page sécurisée SasPay a été ouverte pour régler{' '}
+                <span className="font-bold text-white">{finalAmount} F CFA</span>. Dès confirmation, votre accès sera
+                débloqué automatiquement.
+              </p>
+            </div>
+
+            {error && (
+              <div className="w-full rounded-lg bg-red-500/10 border border-red-500/30 p-2.5 text-xs text-red-400">
+                {error}
+              </div>
+            )}
+
+            <div className="w-full space-y-2.5">
+              <a
+                href={pendingCheckout.paymentUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#008A3B] py-3 text-xs font-bold text-white shadow-lg shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
+              >
+                <span>Ouvrir la page de paiement SasPay</span>
+                <ArrowRight className="h-4 w-4" />
+              </a>
+
+              <button
+                type="button"
+                disabled={checkingStatus}
+                onClick={() => void checkOrderStatus(pendingCheckout.orderId, true)}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 py-2.5 text-xs font-semibold text-gray-200 hover:bg-white/10 transition disabled:opacity-50"
+              >
+                {checkingStatus ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Vérification en cours...</span>
+                  </>
+                ) : (
+                  <span>J&apos;ai payé, vérifier maintenant</span>
+                )}
+              </button>
+            </div>
           </div>
         ) : (
           <div>
