@@ -21,9 +21,6 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.heroCard}>
-        <View style={styles.badge}>
-          <Text style={styles.badgeText}>PARTENAIRES • ARTISTES & LABELS</Text>
-        </View>
         <Text style={styles.title}>Monétisez votre musique avec CashPlay Music</Text>
         <Text style={[styles.subtitle, { color: '#FFF', fontWeight: '700' }]}>
           Publiez votre chanson/album/EP sur CashPlay Music avant sa sortie, mobilisez vos fans, et faites un maximum de profits avec votre musique. Vivez enfin de votre art ! Ensuite nous faisons en sorte que votre single/EP/Album soit disponible sur toutes les plateformes de streaming après la sortie officielle.

@@ -34,9 +34,6 @@ export default function PartenariatPage() {
 
         {/* En-tête Partenariat */}
         <section className="rounded-3xl border border-[#008A3B]/30 bg-gradient-to-br from-[#006B2E]/35 via-zinc-900 to-black p-8 sm:p-12 shadow-2xl">
-          <span className="inline-flex items-center rounded-full border border-[#008A3B]/40 bg-[#008A3B]/15 px-3.5 py-1 text-xs font-bold text-[#00D05B] mb-4">
-            Partenaires • Artistes & Labels
-          </span>
           <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
             Monétisez votre musique directement avec <span className="text-[#008A3B]">CashPlay Music</span>
           </h1>

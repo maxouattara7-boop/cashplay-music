@@ -260,16 +260,13 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.heroCard}>
-        <View style={styles.badgeRow}>
-          <View style={styles.badge}>
-            <Text style={styles.badgeText}>ESPACE PERSONNEL ARTISTE</Text>
-          </View>
-          {profile?.isVerifiedArtist && (
+        {profile?.isVerifiedArtist && (
+          <View style={styles.badgeRow}>
             <View style={styles.verifiedBadge}>
               <Text style={styles.verifiedText}>✓ Artiste vérifié</Text>
             </View>
-          )}
-        </View>
+          </View>
+        )}
         <Text style={styles.stageName}>{profile?.stageName || user.name}</Text>
         <Text style={styles.subTitle}>
           Gérez vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.

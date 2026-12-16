@@ -35,10 +35,6 @@ export const ConversionPopup: React.FC<ConversionPopupProps> = ({ isOpen, onClos
             />
           </div>
 
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-[#008A3B]/20 px-3 py-1 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 mb-3">
-            <span>Votre extrait se termine</span>
-          </div>
-
           <h3 className="text-xl font-extrabold text-white">
             La musique prend de la valeur.
           </h3>

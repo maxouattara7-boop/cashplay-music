@@ -55,10 +55,7 @@ export const GlobalAdFooter: React.FC = () => {
           )
         ) : (
           <div className="flex min-h-[210px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-zinc-900/50 px-6 py-8 text-center">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-gray-500">
-              Espace Partenaire &amp; Régie
-            </span>
-            <p className="mt-1.5 text-base sm:text-lg font-bold text-gray-300">
+            <p className="text-base sm:text-lg font-bold text-gray-300">
               Votre publicité ici
             </p>
           </div>

@@ -51,10 +51,6 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
       <div className="absolute inset-0 bg-gradient-to-r from-black via-black/80 to-[#006B2E]/35" />
 
       <div className="relative z-10 max-w-3xl">
-        <div className="inline-flex items-center gap-2 rounded-full bg-[#008A3B]/25 px-3.5 py-1.5 text-xs font-bold text-[#00D05B] border border-[#008A3B]/40 mb-4">
-          <span>La plateforme musicale africaine</span>
-        </div>
-
         <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
           Écoutez. Soutenez. <span className="text-[#008A3B]">Vibrez.</span>
         </h1>

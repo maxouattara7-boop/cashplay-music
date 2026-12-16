@@ -315,9 +315,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               resizeMode="cover"
             />
             <View style={{ padding: 18, backgroundColor: 'rgba(0,0,0,0.45)' }}>
-              <View style={styles.bannerBadgeContainer}>
-                <Text style={styles.bannerBadgeText}>{activeBanner.badge}</Text>
-              </View>
               <Text style={styles.bannerTitle}>{activeBanner.title}</Text>
               <Text style={styles.bannerSubtitle}>{activeBanner.subtitle}</Text>
             </View>
@@ -577,10 +574,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </TouchableOpacity>
         ) : (
           <View style={{ marginHorizontal: 14, marginTop: 20, minHeight: 160, justifyContent: 'center', padding: 20, borderRadius: 14, borderWidth: 1, borderStyle: 'dashed', borderColor: '#3F3F46', backgroundColor: '#121316', alignItems: 'center' }}>
-            <Text style={{ color: '#71717A', fontSize: 10, fontWeight: '800', letterSpacing: 1.5, textTransform: 'uppercase' }}>
-              Espace Partenaire &amp; Régie
-            </Text>
-            <Text style={{ color: '#D4D4D8', fontSize: 15, fontWeight: '800', marginTop: 6 }}>
+            <Text style={{ color: '#D4D4D8', fontSize: 15, fontWeight: '800' }}>
               Votre publicité ici
             </Text>
           </View>
