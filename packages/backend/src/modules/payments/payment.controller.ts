@@ -28,6 +28,11 @@ paymentRouter.get('/orders/:orderId/status', requireAuth, async (req: AuthReques
   }
 });
 
+// Vérification de disponibilité du Webhook (ping GET/HEAD)
+paymentRouter.get('/webhook', (_req: Request, res: Response) => {
+  res.status(200).json({ ok: true, service: 'cashplay-saspay-webhook' });
+});
+
 // Réception du Webhook SasPay
 paymentRouter.post('/webhook', async (req: Request, res: Response) => {
   try {

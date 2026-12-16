@@ -260,6 +260,13 @@ export class PaymentService {
    */
   async handleWebhook(input: HandleWebhookInput) {
     const payload = input.payload || {};
+    const eventType = String(payload.event || '').toLowerCase();
+
+    // Autoriser le ping initial de création/test si SASPAY_WEBHOOK_SECRET n'est pas encore défini sur Render
+    if (eventType === 'webhook.test' && !saspayClient.webhookSecret) {
+      return { received: true, status: 'TEST_OK' };
+    }
+
     const signature = input.signatureHeader || payload.signature;
     const isValid = saspayClient.verifyWebhookSignature(
       input.rawBody,
@@ -271,7 +278,6 @@ export class PaymentService {
       throw new Error('Signature webhook invalide');
     }
 
-    const eventType = String(payload.event || '').toLowerCase();
     const data = payload.data || payload;
     const orderId = data?.metadata?.orderId || data?.orderId || payload?.orderId;
     const providerRef = data?.checkout_session_id || data?.session_id || data?.id;
