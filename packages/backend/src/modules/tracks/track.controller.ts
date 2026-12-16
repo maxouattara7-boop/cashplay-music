@@ -1,7 +1,9 @@
 import { Router, Request, Response } from 'express';
+import jwt from 'jsonwebtoken';
 import { trackService } from './track.service';
 import { releaseService } from '../releases/release.service';
 import { requireAuth, requireRole, AuthRequest } from '../auth/auth.middleware';
+import { appConfig } from '../../config/env';
 import { UserRole } from '@prisma/client';
 
 export const trackRouter = Router();
@@ -55,6 +57,18 @@ trackRouter.delete('/comments/:commentId', requireAuth, async (req: AuthRequest,
   }
 });
 
+trackRouter.post('/comments/:commentId/like', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await trackService.toggleCommentLike(
+      req.user!.userId,
+      req.params.commentId as string
+    );
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
 // Tableau de bord Artiste connecté
 trackRouter.get('/artist/me', requireAuth, requireRole(UserRole.ARTIST), async (req: AuthRequest, res: Response) => {
   try {
@@ -85,7 +99,17 @@ trackRouter.post('/:id/view', async (req: Request, res: Response) => {
 
 trackRouter.get('/:id/comments', async (req: Request, res: Response) => {
   try {
-    const comments = await trackService.getComments(req.params.id as string);
+    let viewerUserId: string | undefined;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const decoded = jwt.verify(authHeader.slice(7), appConfig.jwt.secret) as { userId?: string };
+        viewerUserId = decoded.userId;
+      } catch {
+        // ignore invalid optional token
+      }
+    }
+    const comments = await trackService.getComments(req.params.id as string, viewerUserId);
     res.status(200).json({ comments });
   } catch (error: any) {
     res.status(400).json({ error: error.message });

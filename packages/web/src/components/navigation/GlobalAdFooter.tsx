@@ -18,7 +18,11 @@ export const GlobalAdFooter: React.FC = () => {
       .catch(() => null);
   }, [pathname]);
 
-  if (pathname?.startsWith('/admin') || pathname?.startsWith('/dashboard/artist')) {
+  if (
+    pathname?.startsWith('/admin') ||
+    pathname?.startsWith('/dashboard/artist') ||
+    pathname?.startsWith('/dashboard/label')
+  ) {
     return null;
   }
 

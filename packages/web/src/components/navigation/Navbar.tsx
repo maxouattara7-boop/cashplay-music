@@ -3,8 +3,9 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Music, Sparkles, User, LogOut, ShieldAlert, Download, Zap, MessageCircle } from 'lucide-react';
+import { Search, Music, Sparkles, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { getAndroidApkDownloadUrl } from '../../lib/api';
 
 interface NavbarProps {
@@ -21,6 +22,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSearchChange,
 }) => {
   const { logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
   const [localSearch, setLocalSearch] = useState(searchQuery ?? '');
   const menuRef = useRef<HTMLDivElement | null>(null);
@@ -100,7 +102,16 @@ export const Navbar: React.FC<NavbarProps> = ({
         </form>
 
         {/* Liens & Navigation */}
-        <nav className="flex items-center gap-3 sm:gap-4">
+        <nav className="flex items-center gap-2 sm:gap-4">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Changer de thème"
+            title={theme === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre'}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 border border-white/15 text-gray-200 hover:bg-white/20 transition"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4 text-yellow-400" /> : <Moon className="h-4 w-4 text-[#008A3B]" />}
+          </button>
           <Link
             href="/partenariat"
             className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"

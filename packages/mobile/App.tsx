@@ -23,11 +23,21 @@ import { SideDrawer } from './src/components/SideDrawer';
 import { MobileTopHeader, MobileTab } from './src/components/MobileTopHeader';
 import { AuthScreen, UserAuthData } from './src/screens/AuthScreen';
 import { AnimatedSplashScreen } from './src/screens/SplashScreen';
+import { MobileThemeProvider, useMobileTheme } from './src/context/ThemeContext';
 import { loadMobileSession, saveMobileSession, mobileApi } from './src/services/api.service';
 import { UpdateModal } from './src/components/UpdateModal';
 import { AppUpdateManifest, checkForAppUpdate } from './src/services/update.service';
 
 export default function App() {
+  return (
+    <MobileThemeProvider>
+      <AppContent />
+    </MobileThemeProvider>
+  );
+}
+
+function AppContent() {
+  const { theme, bgColor } = useMobileTheme();
   const [isSplashFinished, setIsSplashFinished] = useState(false);
   const [isSessionLoaded, setIsSessionLoaded] = useState(false);
   const [currentUser, setCurrentUser] = useState<UserAuthData | null>(null);
@@ -191,8 +201,8 @@ export default function App() {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar style="light" />
+    <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]}>
+      <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
 
       {/* Écran Détail de l'Œuvre */}
       {selectedTrack ? (

@@ -177,6 +177,25 @@ adminRouter.put('/ads', async (req: AuthRequest, res: Response) => {
   }
 });
 
+adminRouter.delete('/ads', async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await adminService.deleteActiveAd(req.user!.userId);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/rewards', async (req: AuthRequest, res: Response) => {
+  try {
+    const days = Number(req.query.days) || 30;
+    const rewards = await adminService.getRewardsLeaderboard(days);
+    res.status(200).json(rewards);
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
 adminRouter.post('/creators', async (req: AuthRequest, res: Response) => {
   try {
     const user = await adminService.adminCreateCreator(req.user!.userId, req.body);

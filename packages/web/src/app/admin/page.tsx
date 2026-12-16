@@ -6,7 +6,7 @@ import { Navbar } from '../../components/navigation/Navbar';
 import { DistributionExportModal } from '../../components/admin/DistributionExportModal';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
-import { apiFetch } from '../../lib/api';
+import { apiFetch, uploadAudioFile } from '../../lib/api';
 import {
   ShieldAlert,
   ArrowLeft,
@@ -25,7 +25,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'audit';
+type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'rewards' | 'audit';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -81,6 +81,11 @@ export default function AdminDashboardPage() {
   );
   const [pubPrice, setPubPrice] = useState('500');
   const [pubGlobal, setPubGlobal] = useState(false);
+  const [uploadingAdminAudio, setUploadingAdminAudio] = useState(false);
+  const [expandedReleaseIds, setExpandedReleaseIds] = useState<string[]>([]);
+  const [previewUserProfile, setPreviewUserProfile] = useState<any | null>(null);
+  const [rewardsPeriod, setRewardsPeriod] = useState<30 | 90 | 365>(30);
+  const [rewardsData, setRewardsData] = useState<any | null>(null);
 
   const loadAdminData = useCallback(async () => {
     if (!user?.token || user.role !== 'ADMIN') return;
@@ -121,6 +126,13 @@ export default function AdminDashboardPage() {
   useEffect(() => {
     loadAdminData();
   }, [loadAdminData]);
+
+  useEffect(() => {
+    if (!user?.token || user.role !== 'ADMIN') return;
+    apiFetch<any>(`/api/v1/admin/rewards?days=${rewardsPeriod}`, { token: user.token })
+      .then((res) => setRewardsData(res))
+      .catch(() => null);
+  }, [user?.token, user?.role, rewardsPeriod]);
 
   const handleModerateRelease = async (
     releaseId: string,
@@ -457,6 +469,7 @@ export default function AdminDashboardPage() {
             { id: 'users', label: 'Utilisateurs & Labels' },
             { id: 'moderation', label: 'Communauté & Commentaires' },
             { id: 'ads', label: 'Publicité' },
+            { id: 'rewards', label: 'Récompenses (Top 5)' },
             { id: 'audit', label: "Journal d'Audit" },
           ].map((t) => (
             <button
@@ -530,23 +543,64 @@ export default function AdminDashboardPage() {
                   ) : (
                     filteredReleases.map((rel) => {
                       const previewUrl = rel.tracks?.[0]?.audioPreviewUrl;
+                      const isMultiTrack = (rel.tracks?.length || 0) > 1;
+                      const isExpanded = expandedReleaseIds.includes(rel.id);
+                      const submittedAt = rel.createdAt
+                        ? new Date(rel.createdAt).toLocaleString('fr-FR')
+                        : '—';
                       return (
-                        <tr key={rel.id} className="hover:bg-white/5 transition">
+                        <tr key={rel.id} className="hover:bg-white/5 transition align-top">
                           <td className="p-3.5">
                             <div className="font-bold text-white text-sm">{rel.title}</div>
                             <div className="text-xs text-[#008A3B] mb-2">
                               {rel.artist?.stageName || rel.label?.labelName || 'Artiste CashPlay'} • {rel.genre}
                             </div>
-                            {previewUrl && (
+                            {previewUrl && !isExpanded && (
                               <audio controls preload="none" className="h-7 w-52">
                                 <source src={previewUrl} type="audio/mpeg" />
                               </audio>
+                            )}
+                            {isMultiTrack && (
+                              <div className="mt-2">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setExpandedReleaseIds((prev) =>
+                                      prev.includes(rel.id)
+                                        ? prev.filter((id) => id !== rel.id)
+                                        : [...prev, rel.id]
+                                    )
+                                  }
+                                  className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-bold text-[#00D05B] hover:bg-white/15"
+                                >
+                                  {isExpanded
+                                    ? 'Masquer les pistes ▲'
+                                    : `Écouter les ${rel.tracks.length} pistes ▼`}
+                                </button>
+                                {isExpanded && (
+                                  <div className="mt-2 space-y-2 rounded-xl border border-white/10 bg-black/40 p-2.5">
+                                    {rel.tracks.map((tr: any, idx: number) => (
+                                      <div key={tr.id} className="space-y-1">
+                                        <p className="text-[11px] font-semibold text-gray-200">
+                                          {idx + 1}. {tr.title}
+                                        </p>
+                                        <audio controls preload="none" className="h-7 w-52">
+                                          <source src={tr.audioPreviewUrl} type="audio/mpeg" />
+                                        </audio>
+                                      </div>
+                                    ))}
+                                  </div>
+                                )}
+                              </div>
                             )}
                           </td>
                           <td className="p-3.5">
                             <div className="font-semibold text-gray-200">{rel.type}</div>
                             <div className="font-mono text-[11px] text-gray-400">
-                              {rel.distributionFeeXOF} F ({rel.isDistributionPaid ? 'Payé' : 'Impayé'})
+                              {rel.distributionFeeXOF} F CFA ({rel.isDistributionPaid ? 'Payé' : 'Impayé'})
+                            </div>
+                            <div className="text-[10px] text-gray-500 mt-1">
+                              Soumis le {submittedAt}
                             </div>
                           </td>
                           <td className="p-3.5">
@@ -565,13 +619,16 @@ export default function AdminDashboardPage() {
                           <td className="p-3.5">
                             {rel.isGlobalDistribution ? (
                               <div className="space-y-1.5">
+                                <span className="block text-[10px] font-bold text-[#00D05B]">
+                                  CashPlay + Global (+150 DSPs)
+                                </span>
                                 <select
                                   value={rel.dspStatus || 'PENDING_DELIVERY'}
                                   onChange={(e) => handleDspChange(rel.id, e.target.value)}
                                   className="rounded-lg bg-zinc-900 border border-white/15 px-2 py-1 text-[11px] text-white"
                                 >
-                                  <option value="PENDING_DELIVERY">En attente DSP</option>
-                                  <option value="IN_PROGRESS">Ingestion (14j)</option>
+                                  <option value="PENDING_DELIVERY">En attente d&apos;envoi DSP</option>
+                                  <option value="IN_PROGRESS">Ingestion en cours (14j)</option>
                                   <option value="LIVE_DSPS">En ligne (+150 DSPs)</option>
                                 </select>
                                 <button
@@ -583,7 +640,9 @@ export default function AdminDashboardPage() {
                                 </button>
                               </div>
                             ) : (
-                              <span className="text-[11px] text-gray-500">Exclusif CashPlay</span>
+                              <span className="text-[11px] font-semibold text-gray-400">
+                                CashPlay uniquement
+                              </span>
                             )}
                           </td>
                           <td className="p-3.5 text-right">
@@ -871,6 +930,12 @@ export default function AdminDashboardPage() {
                       </td>
                       <td className="p-3.5 text-right space-x-2">
                         <button
+                          onClick={() => setPreviewUserProfile(u)}
+                          className="rounded-lg bg-blue-500/20 px-2.5 py-1 text-[11px] font-semibold text-blue-300 hover:bg-blue-500/30"
+                        >
+                          Voir profil &amp; BBDA
+                        </button>
+                        <button
                           onClick={() => handleToggleUserFlag(u.id, { isVerified: !u.isVerified })}
                           className="rounded-lg bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#008A3B]"
                         >
@@ -1059,29 +1124,162 @@ export default function AdminDashboardPage() {
                 <img src={adImageUrl} alt="Aperçu pub" className="h-[210px] w-full object-cover" />
               </div>
             )}
-            <button
-              type="button"
-              disabled={savingAd || !adImageUrl.trim()}
-              onClick={async () => {
-                if (!user?.token) return;
-                setSavingAd(true);
-                try {
-                  await apiFetch('/api/v1/admin/ads', {
-                    method: 'PUT',
-                    token: user.token,
-                    body: JSON.stringify({ imageUrl: adImageUrl, targetUrl: adTargetUrl }),
-                  });
-                  alert('Bannière publicitaire mise à jour sur le site et l’application.');
-                } catch (err: any) {
-                  setError(err.message);
-                } finally {
-                  setSavingAd(false);
-                }
-              }}
-              className="rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
-            >
-              {savingAd ? 'Enregistrement...' : 'Publier la publicité'}
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <button
+                type="button"
+                disabled={savingAd || !adImageUrl.trim()}
+                onClick={async () => {
+                  if (!user?.token) return;
+                  setSavingAd(true);
+                  try {
+                    await apiFetch('/api/v1/admin/ads', {
+                      method: 'PUT',
+                      token: user.token,
+                      body: JSON.stringify({ imageUrl: adImageUrl, targetUrl: adTargetUrl }),
+                    });
+                    alert('Bannière publicitaire mise à jour sur le site et l’application.');
+                  } catch (err: any) {
+                    setError(err.message);
+                  } finally {
+                    setSavingAd(false);
+                  }
+                }}
+                className="rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
+              >
+                {savingAd ? 'Enregistrement...' : 'Publier la publicité'}
+              </button>
+
+              <button
+                type="button"
+                disabled={savingAd}
+                onClick={async () => {
+                  if (!user?.token) return;
+                  setSavingAd(true);
+                  try {
+                    await apiFetch('/api/v1/admin/ads', {
+                      method: 'DELETE',
+                      token: user.token,
+                    });
+                    setAdImageUrl('');
+                    setAdTargetUrl('');
+                    alert('Publicité supprimée. L’encart « VOTRE PUBLICITÉ ICI » est rétabli.');
+                  } catch (err: any) {
+                    setError(err.message);
+                  } finally {
+                    setSavingAd(false);
+                  }
+                }}
+                className="rounded-xl bg-red-500/20 border border-red-500/30 px-5 py-2.5 text-xs font-bold text-red-300 hover:bg-red-500/30 disabled:opacity-50"
+              >
+                Supprimer la publicité
+              </button>
+            </div>
+          </section>
+        )}
+
+        {/* Onglet Récompenses (Top 5 par période) */}
+        {activeTab === 'rewards' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-white">
+                  Classements Récompenses — Top 5 par période
+                </h3>
+                <p className="text-xs text-gray-400">
+                  Sélectionnez la période pour identifier et primer les utilisateurs les plus méritants.
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {[
+                  { days: 30 as const, label: '30 derniers jours' },
+                  { days: 90 as const, label: '3 derniers mois' },
+                  { days: 365 as const, label: '12 derniers mois' },
+                ].map((opt) => (
+                  <button
+                    key={opt.days}
+                    type="button"
+                    onClick={() => setRewardsPeriod(opt.days)}
+                    className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${
+                      rewardsPeriod === opt.days
+                        ? 'bg-[#008A3B] text-white'
+                        : 'bg-white/5 text-gray-400 hover:text-white'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {!rewardsData ? (
+              <p className="text-xs text-gray-400">Chargement des classements...</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {[
+                  {
+                    title: '🎧 Artistes les plus écoutés',
+                    items: rewardsData.topListenedArtists || [],
+                    renderVal: (it: any) => `${it.count} écoutes`,
+                  },
+                  {
+                    title: '💿 Artistes les plus vendeurs',
+                    items: rewardsData.topSellingArtists || [],
+                    renderVal: (it: any) => `${it.count} ventes (${(it.amountXOF || 0).toLocaleString('fr-FR')} F CFA)`,
+                  },
+                  {
+                    title: '🏢 Labels les plus rentables',
+                    items: rewardsData.topProfitableLabels || [],
+                    renderVal: (it: any) => `${(it.amountXOF || 0).toLocaleString('fr-FR')} F CFA`,
+                  },
+                  {
+                    title: '⚡ Fans les plus engagés (Boosts)',
+                    items: rewardsData.topEngagedFans || [],
+                    renderVal: (it: any) => `${it.points} Boosts`,
+                  },
+                  {
+                    title: '🛒 Meilleurs Vrais Fans',
+                    items: rewardsData.topTrueFans || [],
+                    renderVal: (it: any) => `${it.count} achats`,
+                  },
+                  {
+                    title: '👑 Meilleurs Fans VIP',
+                    items: rewardsData.topVipFans || [],
+                    renderVal: (it: any) => `${it.count} achats VIP (${(it.amountXOF || 0).toLocaleString('fr-FR')} F CFA)`,
+                  },
+                  {
+                    title: '🤝 Meilleurs Parrains (Affiliation)',
+                    items: rewardsData.topReferrers || [],
+                    renderVal: (it: any) => `${it.count} inscrits`,
+                  },
+                ].map((cat) => (
+                  <div
+                    key={cat.title}
+                    className="rounded-xl border border-white/10 bg-white/5 p-4 space-y-2.5"
+                  >
+                    <h4 className="text-xs font-black text-white">{cat.title}</h4>
+                    {cat.items.length === 0 ? (
+                      <p className="text-[11px] text-gray-500">Aucune donnée sur cette période.</p>
+                    ) : (
+                      <ol className="space-y-1.5 text-xs">
+                        {cat.items.map((item: any, idx: number) => (
+                          <li
+                            key={item.id || idx}
+                            className="flex items-center justify-between gap-2 rounded-lg bg-black/30 px-2.5 py-1.5"
+                          >
+                            <span className="truncate text-gray-200 font-semibold">
+                              #{idx + 1} {item.name}
+                            </span>
+                            <span className="text-[11px] font-bold text-[#00D05B] whitespace-nowrap">
+                              {cat.renderVal(item)}
+                            </span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -1301,20 +1499,65 @@ export default function AdminDashboardPage() {
               placeholder="Prix de vente (FCFA)"
               className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
             />
-            <input
-              type="url"
-              value={pubCoverUrl}
-              onChange={(e) => setPubCoverUrl(e.target.value)}
-              placeholder="URL Pochette"
-              className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
-            />
-            <input
-              type="url"
-              value={pubAudioUrl}
-              onChange={(e) => setPubAudioUrl(e.target.value)}
-              placeholder="URL Audio MP3/WAV"
-              className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
-            />
+            <div>
+              <label className="text-[11px] font-semibold text-gray-300 block mb-1">
+                Pochette (PNG / JPEG)
+              </label>
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                onChange={(e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  const reader = new FileReader();
+                  reader.onload = () => {
+                    if (typeof reader.result === 'string') setPubCoverUrl(reader.result);
+                  };
+                  reader.readAsDataURL(file);
+                }}
+                className="mb-1.5 block w-full text-[11px] text-gray-300 file:mr-2 file:rounded-lg file:border-0 file:bg-[#008A3B] file:px-3 file:py-1 file:text-[11px] file:font-bold file:text-white"
+              />
+              <input
+                type="url"
+                value={pubCoverUrl}
+                onChange={(e) => setPubCoverUrl(e.target.value)}
+                placeholder="Ou URL Pochette"
+                className="w-full rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
+              />
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-gray-300 block mb-1">
+                Fichier Audio (MP3 / WAV)
+              </label>
+              <label className="flex cursor-pointer items-center justify-between rounded-xl bg-white/10 border border-white/15 py-2 px-3 text-xs text-white hover:bg-white/15">
+                <span className="truncate">
+                  {uploadingAdminAudio
+                    ? 'Upload audio en cours...'
+                    : pubAudioUrl && !pubAudioUrl.includes('soundhelix')
+                    ? 'Fichier audio MP3 / WAV prêt ✓'
+                    : 'Choisir un fichier MP3 / WAV'}
+                </span>
+                <input
+                  type="file"
+                  accept=".mp3,.wav,audio/mpeg,audio/wav"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file || !user?.token) return;
+                    setUploadingAdminAudio(true);
+                    try {
+                      const uploaded = await uploadAudioFile(user.token, file);
+                      setPubAudioUrl(uploaded.url);
+                    } catch (err: any) {
+                      setError(err.message);
+                    } finally {
+                      setUploadingAdminAudio(false);
+                    }
+                  }}
+                />
+              </label>
+            </div>
             <label className="flex items-center gap-2 text-xs text-gray-300">
               <input
                 type="checkbox"
@@ -1339,6 +1582,74 @@ export default function AdminDashboardPage() {
               </button>
             </div>
           </form>
+        </div>
+      )}
+
+      {/* Modal Admin : Aperçu Profil, Bio & Carte BBDA/BURIDA */}
+      {previewUserProfile && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <div className="w-full max-w-lg rounded-2xl border border-white/10 bg-zinc-950 p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between">
+              <h3 className="text-lg font-black text-white">
+                Profil de {previewUserProfile.artistProfile?.stageName || previewUserProfile.labelProfile?.labelName || previewUserProfile.fullName}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setPreviewUserProfile(null)}
+                className="text-xs font-bold text-gray-400 hover:text-white"
+              >
+                Fermer ✕
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="h-14 w-14 overflow-hidden rounded-full border border-[#008A3B] bg-zinc-800 flex items-center justify-center font-black text-white">
+                {previewUserProfile.artistProfile?.photoProUrl || previewUserProfile.avatarUrl ? (
+                  <img
+                    src={previewUserProfile.artistProfile?.photoProUrl || previewUserProfile.avatarUrl}
+                    alt={previewUserProfile.fullName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  (previewUserProfile.fullName || 'U').slice(0, 1).toUpperCase()
+                )}
+              </div>
+              <div className="text-xs space-y-0.5">
+                <p className="font-bold text-white">{previewUserProfile.fullName}</p>
+                <p className="text-gray-400">{previewUserProfile.email || previewUserProfile.phone}</p>
+                <p className="text-[11px] text-[#00D05B] font-semibold">{previewUserProfile.role}</p>
+              </div>
+            </div>
+
+            {previewUserProfile.artistProfile && (
+              <>
+                <div>
+                  <p className="text-xs font-bold text-gray-300 mb-1">Biographie</p>
+                  <p className="text-xs text-gray-400 bg-black/40 rounded-xl p-3 border border-white/10">
+                    {previewUserProfile.artistProfile.bio || 'Aucune biographie renseignée.'}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-xs font-bold text-gray-300 mb-1.5">
+                    Carte BBDA / BURIDA soumise
+                  </p>
+                  {previewUserProfile.artistProfile.cardPhotoUrl ? (
+                    <div className="overflow-hidden rounded-xl border border-[#008A3B]/40 bg-black">
+                      <img
+                        src={previewUserProfile.artistProfile.cardPhotoUrl}
+                        alt="Carte BBDA/BURIDA"
+                        className="max-h-64 w-full object-contain"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-amber-300 bg-amber-500/10 rounded-xl p-3 border border-amber-500/30">
+                      Aucune carte BBDA/BURIDA soumise pour le moment.
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       )}
 

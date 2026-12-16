@@ -22,6 +22,8 @@ import {
   Zap,
   CheckCircle,
   Trash2,
+  Reply,
+  X as CloseIcon,
 } from 'lucide-react';
 import { CatalogTrackItem } from './TrackCard';
 import { useAudio } from '../../context/AudioContext';
@@ -41,6 +43,9 @@ export interface CommentItem {
   role?: string;
   boostScore?: number;
   isVerifiedArtist?: boolean;
+  likesCount?: number;
+  isLikedByMe?: boolean;
+  parent?: { id: string; content: string; authorName: string } | null;
 }
 
 interface TrackDetailModalProps {
@@ -87,10 +92,13 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
   const [comments, setComments] = useState<CommentItem[]>(fallbackComments);
   const [copiedLink, setCopiedLink] = useState(false);
   const [hasLiked, setHasLiked] = useState(false);
+  const [replyToComment, setReplyToComment] = useState<CommentItem | null>(null);
 
   useEffect(() => {
     if (!isOpen || !track?.id) return;
-    apiFetch<{ comments: any[] }>(`/api/v1/tracks/${track.id}/comments`, { token: null })
+    apiFetch<{ comments: any[] }>(`/api/v1/tracks/${track.id}/comments`, {
+      token: user?.token || null,
+    })
       .then((res) => {
         if (res.comments && res.comments.length > 0) {
           setComments(
@@ -107,6 +115,9 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
               role: c.author?.role,
               boostScore: c.author?.boostScore ?? 0,
               isVerifiedArtist: Boolean(c.author?.isVerifiedArtist),
+              likesCount: c.likesCount ?? 0,
+              isLikedByMe: Boolean(c.isLikedByMe),
+              parent: c.parent || null,
             }))
           );
         } else {
@@ -116,7 +127,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
       .catch(() => {
         setComments(fallbackComments);
       });
-  }, [isOpen, track?.id]);
+  }, [isOpen, track?.id, user?.token]);
 
   if (!isOpen || !track) return null;
 
@@ -132,23 +143,34 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
         const res = await apiFetch<{ comment: any }>(`/api/v1/tracks/${track.id}/comments`, {
           method: 'POST',
           token: user.token,
-          body: JSON.stringify({ content: commentText.trim() }),
+          body: JSON.stringify({
+            content: commentText.trim(),
+            parentId: replyToComment?.id || undefined,
+          }),
         });
         const c = res.comment;
         setComments((prev) => [
           {
             id: c.id,
+            authorId: c.author?.id,
+            artistId: c.author?.artistId || null,
             authorName: c.author?.name || user.fullName,
             avatarText: (c.author?.name || user.fullName || 'C').slice(0, 2).toUpperCase(),
+            avatarUrl: c.author?.avatarUrl || null,
+            accountTitle: c.author?.accountTitle,
             date: "À l'instant",
             content: c.content,
             role: c.author?.role || user.role,
             boostScore: c.author?.boostScore ?? 0,
             isVerifiedArtist: Boolean(c.author?.isVerifiedArtist),
+            likesCount: 0,
+            isLikedByMe: false,
+            parent: c.parent || null,
           },
           ...prev,
         ]);
         setCommentText('');
+        setReplyToComment(null);
         return;
       } catch {
         // Fallback local en mode test/démo
@@ -434,7 +456,24 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                 </div>
 
                 {isPurchased || user?.role === 'ARTIST' ? (
-                  <form onSubmit={handlePostComment} className="mb-4">
+                  <form onSubmit={handlePostComment} className="mb-4 space-y-2">
+                    {replyToComment && (
+                      <div className="flex items-center justify-between rounded-lg border border-[#008A3B]/40 bg-[#008A3B]/10 px-2.5 py-1.5 text-[11px]">
+                        <span className="truncate text-gray-200">
+                          <strong className="text-[#00D05B]">
+                            Réponse à {replyToComment.authorName} :
+                          </strong>{' '}
+                          {replyToComment.content}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setReplyToComment(null)}
+                          className="ml-2 text-gray-400 hover:text-white"
+                        >
+                          <CloseIcon className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
                     <div className="relative">
                       <input
                         type="text"
@@ -536,7 +575,52 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                           )}
                         </div>
                       </div>
+                      {comm.parent && (
+                        <div className="mt-1.5 ml-7 rounded-lg border-l-2 border-[#008A3B] bg-black/30 px-2 py-1 text-[10px] text-gray-400">
+                          <span className="font-bold text-[#00D05B]">{comm.parent.authorName} :</span>{' '}
+                          <span className="line-clamp-1">{comm.parent.content}</span>
+                        </div>
+                      )}
                       <p className="mt-1 text-xs text-gray-300 pl-7 leading-relaxed">{comm.content}</p>
+                      {(isPurchased || user?.role === 'ARTIST') && (
+                        <div className="mt-1.5 pl-7 flex items-center gap-3 text-[10px]">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!user?.token) return;
+                              try {
+                                const res = await apiFetch<{ liked: boolean; likesCount: number }>(
+                                  `/api/v1/tracks/comments/${comm.id}/like`,
+                                  { method: 'POST', token: user.token }
+                                );
+                                setComments((prev) =>
+                                  prev.map((item) =>
+                                    item.id === comm.id
+                                      ? { ...item, isLikedByMe: res.liked, likesCount: res.likesCount }
+                                      : item
+                                  )
+                                );
+                              } catch {
+                                // ignore
+                              }
+                            }}
+                            className={`inline-flex items-center gap-1 font-semibold transition ${
+                              comm.isLikedByMe ? 'text-red-400' : 'text-gray-400 hover:text-white'
+                            }`}
+                          >
+                            <Heart className={`h-3 w-3 ${comm.isLikedByMe ? 'fill-red-400' : ''}`} />
+                            <span>{comm.likesCount ?? 0}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setReplyToComment(comm)}
+                            className="inline-flex items-center gap-1 text-gray-400 hover:text-white transition"
+                          >
+                            <Reply className="h-3 w-3" />
+                            <span>Répondre</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>

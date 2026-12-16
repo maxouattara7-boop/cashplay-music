@@ -67,6 +67,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
   // Commentaires
   const [commentText, setCommentText] = useState<string>('');
+  const [replyToComment, setReplyToComment] = useState<any | null>(null);
   const [commentsList, setCommentsList] = useState<any[]>([
     {
       id: 'c1',
@@ -82,7 +83,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
   useEffect(() => {
     if (!track?.id) return;
     mobileApi
-      .getTrackComments(track.id)
+      .getTrackComments(track.id, authToken)
       .then((res) => {
         if (res.comments && res.comments.length > 0) {
           setCommentsList(
@@ -99,12 +100,15 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
               boostScore: c.author?.boostScore ?? 0,
               role: c.author?.role,
               isVerifiedArtist: Boolean(c.author?.isVerifiedArtist),
+              likesCount: c.likesCount ?? 0,
+              isLikedByMe: Boolean(c.isLikedByMe),
+              parent: c.parent || null,
             }))
           );
         }
       })
       .catch(() => null);
-  }, [track?.id]);
+  }, [track?.id, authToken]);
 
   if (!track) return null;
 
@@ -123,22 +127,35 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
     if (!commentText.trim()) return;
     if (authToken) {
       try {
-        const res = await mobileApi.postTrackComment(authToken, track.id, commentText.trim());
+        const res = await mobileApi.postTrackComment(
+          authToken,
+          track.id,
+          commentText.trim(),
+          replyToComment?.id
+        );
         const c = res.comment;
         setCommentsList((prev) => [
           {
             id: c.id,
+            authorId: c.author?.id,
+            artistId: c.author?.artistId || null,
             author: c.author?.name || 'Mélomane',
             avatar: (c.author?.name || 'C').slice(0, 2).toUpperCase(),
+            avatarUrl: c.author?.avatarUrl || null,
+            accountTitle: c.author?.accountTitle,
             time: "À l'instant",
             content: c.content,
             boostScore: c.author?.boostScore ?? 0,
             role: c.author?.role,
             isVerifiedArtist: Boolean(c.author?.isVerifiedArtist),
+            likesCount: 0,
+            isLikedByMe: false,
+            parent: c.parent || null,
           },
           ...prev,
         ]);
         setCommentText('');
+        setReplyToComment(null);
         return;
       } catch {
         // Fallback local si hors ligne
@@ -331,20 +348,32 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
           {/* Formulaire d'écriture (accessible si acheté ou débloqué) */}
           {hasPurchased ? (
-            <View style={styles.commentInputBox}>
-              <TextInput
-                placeholder="Écrivez votre message d'encouragement..."
-                placeholderTextColor="#71717A"
-                value={commentText}
-                onChangeText={setCommentText}
-                style={styles.commentInput}
-              />
-              <TouchableOpacity
-                style={styles.commentSendBtn}
-                onPress={handleAddComment}
-              >
-                <Text style={styles.commentSendText}>Envoyer</Text>
-              </TouchableOpacity>
+            <View style={{ gap: 6 }}>
+              {replyToComment && (
+                <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: 'rgba(0, 138, 59, 0.14)', borderRadius: 8, paddingHorizontal: 10, paddingVertical: 6 }}>
+                  <Text style={{ color: '#6EE7B7', fontSize: 11, fontWeight: '700', flex: 1 }} numberOfLines={1}>
+                    ↩️ Réponse à {replyToComment.author} : {replyToComment.content}
+                  </Text>
+                  <TouchableOpacity onPress={() => setReplyToComment(null)}>
+                    <Text style={{ color: '#FFF', fontWeight: '800', paddingLeft: 8 }}>✕</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+              <View style={styles.commentInputBox}>
+                <TextInput
+                  placeholder="Écrivez votre message d'encouragement..."
+                  placeholderTextColor="#71717A"
+                  value={commentText}
+                  onChangeText={setCommentText}
+                  style={styles.commentInput}
+                />
+                <TouchableOpacity
+                  style={styles.commentSendBtn}
+                  onPress={handleAddComment}
+                >
+                  <Text style={styles.commentSendText}>Envoyer</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           ) : (
             <TouchableOpacity
@@ -411,7 +440,43 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
                       </TouchableOpacity>
                     )}
                   </View>
+                  {c.parent && (
+                    <View style={{ borderLeftWidth: 2, borderLeftColor: CashPlayColors.primary, backgroundColor: 'rgba(0,0,0,0.35)', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 6, marginTop: 4 }}>
+                      <Text style={{ color: '#6EE7B7', fontSize: 10, fontWeight: '700' }}>
+                        {c.parent.authorName} : {c.parent.content}
+                      </Text>
+                    </View>
+                  )}
                   <Text style={styles.commentBody}>{c.content}</Text>
+                  {hasPurchased && authToken && (
+                    <View style={{ flexDirection: 'row', gap: 14, marginTop: 6 }}>
+                      <TouchableOpacity
+                        onPress={async () => {
+                          try {
+                            const res = await mobileApi.toggleTrackCommentLike(authToken, c.id);
+                            setCommentsList((prev) =>
+                              prev.map((item) =>
+                                item.id === c.id
+                                  ? { ...item, isLikedByMe: res.liked, likesCount: res.likesCount }
+                                  : item
+                              )
+                            );
+                          } catch {
+                            // ignore
+                          }
+                        }}
+                      >
+                        <Text style={{ color: c.isLikedByMe ? '#F87171' : '#A1A1AA', fontSize: 11, fontWeight: '700' }}>
+                          {c.isLikedByMe ? '❤️' : '🤍'} {c.likesCount ?? 0}
+                        </Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity onPress={() => setReplyToComment(c)}>
+                        <Text style={{ color: '#A1A1AA', fontSize: 11, fontWeight: '700' }}>
+                          ↩️ Répondre
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 </View>
               </View>
             ))}

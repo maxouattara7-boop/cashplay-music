@@ -1,4 +1,5 @@
 import { prisma } from '../../database/prisma.service';
+import { assertSafeUrl } from '../../middlewares/security.middleware';
 
 const FORBIDDEN_WORDS = [
   'connard',
@@ -224,6 +225,10 @@ export class CommunityService {
     if (!trimmed) {
       throw new Error('Le message ne peut pas être vide.');
     }
+    if (trimmed.length > 1200) {
+      throw new Error('Le message ne doit pas dépasser 1200 caractères.');
+    }
+    const safeImageUrl = assertSafeUrl(imageUrl, 'URL de photo');
 
     const { cleanContent, hasPhoneNumber } = moderateCommunityText(trimmed);
     if (hasPhoneNumber) {
@@ -246,7 +251,7 @@ export class CommunityService {
       data: {
         authorId: userId,
         content: cleanContent,
-        imageUrl: imageUrl?.trim() || null,
+        imageUrl: safeImageUrl,
         parentId: parentId || null,
       },
       include: POST_INCLUDE,

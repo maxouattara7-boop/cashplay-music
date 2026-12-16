@@ -2,6 +2,7 @@ import './globals.css';
 import type { Metadata } from 'next';
 import { AuthProvider } from '../context/AuthContext';
 import { AudioProvider } from '../context/AudioContext';
+import { ThemeProvider } from '../context/ThemeContext';
 import { GlobalAdFooter } from '../components/navigation/GlobalAdFooter';
 
 export const metadata: Metadata = {
@@ -28,12 +29,14 @@ export default function RootLayout({
         />
       </head>
       <body className="bg-[#0c0d0e] text-white font-sans antialiased selection:bg-[#008A3B] selection:text-white">
-        <AuthProvider>
-          <AudioProvider>
-            {children}
-            <GlobalAdFooter />
-          </AudioProvider>
-        </AuthProvider>
+        <ThemeProvider>
+          <AuthProvider>
+            <AudioProvider>
+              {children}
+              <GlobalAdFooter />
+            </AudioProvider>
+          </AuthProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

@@ -13,6 +13,7 @@ import { communityRouter } from './modules/community/community.controller';
 import { uploadRouter } from './modules/uploads/upload.controller';
 import { adminService } from './modules/admin/admin.service';
 import { requireAuth, AuthRequest } from './modules/auth/auth.middleware';
+import { createRateLimiter } from './middlewares/security.middleware';
 
 export const createApp = (): Express => {
   const app = express();
@@ -33,8 +34,19 @@ export const createApp = (): Express => {
     });
   });
 
+  const authRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    message: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.',
+  });
+  const socialRateLimiter = createRateLimiter({
+    windowMs: 2 * 60 * 1000,
+    max: 25,
+    message: 'Envoi trop rapide. Veuillez patienter un instant.',
+  });
+
   // Modules API v1
-  app.use(`${appConfig.apiPrefix}/auth`, authRouter);
+  app.use(`${appConfig.apiPrefix}/auth`, authRateLimiter, authRouter);
   app.use(`${appConfig.apiPrefix}/tracks`, trackRouter);
   app.use(`${appConfig.apiPrefix}/releases`, releaseRouter);
   app.use(`${appConfig.apiPrefix}/artists`, artistRouter);
@@ -43,7 +55,7 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/affiliations`, affiliationRouter);
   app.use(`${appConfig.apiPrefix}/admin`, adminRouter);
   app.use(`${appConfig.apiPrefix}/labels`, labelRouter);
-  app.use(`${appConfig.apiPrefix}/community`, communityRouter);
+  app.use(`${appConfig.apiPrefix}/community`, socialRateLimiter, communityRouter);
   app.use(`${appConfig.apiPrefix}/uploads`, uploadRouter);
 
   app.get(`${appConfig.apiPrefix}/ads/active`, async (_req: Request, res: Response) => {

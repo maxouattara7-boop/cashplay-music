@@ -182,11 +182,19 @@ export class TrackService {
   }
 
   async incrementStreamCount(id: string) {
-    return prisma.track.update({
+    const updated = await prisma.track.update({
       where: { id },
       data: { streamCount: { increment: 1 } },
-      select: { id: true, streamCount: true },
+      select: { id: true, streamCount: true, artistId: true },
     });
+    if (prisma.trackStreamLog) {
+      await prisma.trackStreamLog
+        .create({
+          data: { trackId: updated.id, artistId: updated.artistId || null },
+        })
+        .catch(() => null);
+    }
+    return { id: updated.id, streamCount: updated.streamCount };
   }
 
   async getTrackById(id: string) {
@@ -218,7 +226,7 @@ export class TrackService {
     return { id: updated.id, viewCount: updated.viewCount };
   }
 
-  async getComments(trackId: string) {
+  async getComments(trackId: string, viewerUserId?: string) {
     const comments = await prisma.trackComment.findMany({
       where: { trackId },
       include: {
@@ -233,6 +241,20 @@ export class TrackService {
             labelProfile: { select: { labelName: true } },
           },
         },
+        likes: { select: { userId: true } },
+        parent: {
+          select: {
+            id: true,
+            content: true,
+            user: {
+              select: {
+                fullName: true,
+                artistProfile: { select: { stageName: true } },
+                labelProfile: { select: { labelName: true } },
+              },
+            },
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     });
@@ -243,6 +265,19 @@ export class TrackService {
         id: c.id,
         trackId: c.trackId,
         parentId: c.parentId,
+        parent: c.parent
+          ? {
+              id: c.parent.id,
+              content: c.parent.content,
+              authorName:
+                c.parent.user?.artistProfile?.stageName ||
+                c.parent.user?.labelProfile?.labelName ||
+                c.parent.user?.fullName ||
+                'Membre',
+            }
+          : null,
+        likesCount: c.likes?.length ?? 0,
+        isLikedByMe: viewerUserId ? c.likes?.some((l) => l.userId === viewerUserId) : false,
         content: c.content,
         createdAt: c.createdAt,
         author: {
@@ -265,6 +300,7 @@ export class TrackService {
   async addComment(trackId: string, userId: string, content: string, parentId?: string) {
     const trimmed = content?.trim();
     if (!trimmed) throw new Error('Le commentaire ne peut pas être vide');
+    if (trimmed.length > 800) throw new Error('Le commentaire ne doit pas dépasser 800 caractères.');
 
     const user = await prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new Error('Utilisateur introuvable');
@@ -305,6 +341,20 @@ export class TrackService {
             labelProfile: { select: { labelName: true } },
           },
         },
+        likes: { select: { userId: true } },
+        parent: {
+          select: {
+            id: true,
+            content: true,
+            user: {
+              select: {
+                fullName: true,
+                artistProfile: { select: { stageName: true } },
+                labelProfile: { select: { labelName: true } },
+              },
+            },
+          },
+        },
       },
     });
 
@@ -314,6 +364,11 @@ export class TrackService {
         where: { id: userId },
         data: { boostScore: { increment: 5 } },
       });
+      if (prisma.boostLog) {
+        await prisma.boostLog
+          .create({ data: { userId, points: 5, reason: 'TRACK_COMMENT' } })
+          .catch(() => null);
+      }
     }
 
     const isVerifiedArtist = Boolean(comment.user.artistProfile?.isVerifiedArtist);
@@ -321,6 +376,19 @@ export class TrackService {
       id: comment.id,
       trackId: comment.trackId,
       parentId: comment.parentId,
+      parent: comment.parent
+        ? {
+            id: comment.parent.id,
+            content: comment.parent.content,
+            authorName:
+              comment.parent.user?.artistProfile?.stageName ||
+              comment.parent.user?.labelProfile?.labelName ||
+              comment.parent.user?.fullName ||
+              'Membre',
+          }
+        : null,
+      likesCount: 0,
+      isLikedByMe: false,
       content: comment.content,
       createdAt: comment.createdAt,
       author: {
@@ -554,6 +622,42 @@ export class TrackService {
     }
     await prisma.trackComment.delete({ where: { id: commentId } });
     return { deleted: true, commentId };
+  }
+
+  async toggleCommentLike(userId: string, commentId: string) {
+    const comment = await prisma.trackComment.findUnique({
+      where: { id: commentId },
+      include: { track: { include: { artist: true } } },
+    });
+    if (!comment) throw new Error('Commentaire introuvable');
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new Error('Utilisateur introuvable');
+
+    const isTrackArtist = comment.track?.artist?.userId === userId;
+    if (!isTrackArtist && user.role === 'AUDITOR') {
+      const purchased = await prisma.purchasedTrack.findUnique({
+        where: { userId_trackId: { userId, trackId: comment.trackId } },
+      });
+      if (!purchased) {
+        throw new Error('Achetez ce titre pour liker les commentaires.');
+      }
+    }
+
+    const existing = await prisma.trackCommentLike.findUnique({
+      where: { commentId_userId: { commentId, userId } },
+    });
+
+    let liked = false;
+    if (existing) {
+      await prisma.trackCommentLike.delete({ where: { id: existing.id } });
+    } else {
+      await prisma.trackCommentLike.create({ data: { commentId, userId } });
+      liked = true;
+    }
+
+    const likesCount = await prisma.trackCommentLike.count({ where: { commentId } });
+    return { commentId, liked, likesCount };
   }
 
   async getRecommendations(userId: string) {

@@ -9,6 +9,7 @@ import {
   Pressable,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
+import { useMobileTheme } from '../context/ThemeContext';
 import type { UserAuthData } from '../screens/AuthScreen';
 
 export type MobileTab =
@@ -39,6 +40,7 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
   onLogout,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { theme, toggleTheme } = useMobileTheme();
 
   const userInitial = (
     user.name?.trim()?.[0] ||
@@ -90,6 +92,15 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
               <Text style={styles.mySpaceText}>Mon espace</Text>
             </TouchableOpacity>
           )}
+
+          <TouchableOpacity
+            style={styles.circleBtn}
+            onPress={toggleTheme}
+            activeOpacity={0.75}
+            accessibilityLabel="Changer de thème"
+          >
+            <Text style={styles.circleIcon}>{theme === 'dark' ? '☀️' : '🌙'}</Text>
+          </TouchableOpacity>
 
           {activeTab === 'home' && onToggleSearch && (
             <TouchableOpacity

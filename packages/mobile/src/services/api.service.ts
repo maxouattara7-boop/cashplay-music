@@ -410,16 +410,26 @@ export const mobileApi = {
     });
   },
 
-  async getTrackComments(trackId: string) {
-    return mobileFetch<{ comments: any[] }>(`/api/v1/tracks/${trackId}/comments`);
+  async getTrackComments(trackId: string, token?: string) {
+    return mobileFetch<{ comments: any[] }>(`/api/v1/tracks/${trackId}/comments`, { token });
   },
 
-  async postTrackComment(token: string, trackId: string, content: string) {
+  async postTrackComment(token: string, trackId: string, content: string, parentId?: string) {
     return mobileFetch<{ comment: any }>(`/api/v1/tracks/${trackId}/comments`, {
       method: 'POST',
       token,
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, parentId }),
     });
+  },
+
+  async toggleTrackCommentLike(token: string, commentId: string) {
+    return mobileFetch<{ commentId: string; liked: boolean; likesCount: number }>(
+      `/api/v1/tracks/comments/${commentId}/like`,
+      {
+        method: 'POST',
+        token,
+      }
+    );
   },
 
   async searchArtists(q: string) {

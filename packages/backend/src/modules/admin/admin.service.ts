@@ -620,6 +620,174 @@ export class AdminService {
     return ad;
   }
 
+  async deleteActiveAd(adminId: string) {
+    await prisma.adBanner.updateMany({
+      where: { isActive: true },
+      data: { isActive: false },
+    });
+    await this.logAudit(adminId, 'AD_BANNER_DELETED', 'AD_BANNER', 'active');
+    return { deleted: true };
+  }
+
+  async getRewardsLeaderboard(days: number = 30) {
+    const safeDays = [30, 90, 365].includes(days) ? days : 30;
+    const since = new Date(Date.now() - safeDays * 24 * 60 * 60 * 1000);
+
+    // 1. Artistes les plus écoutés (TrackStreamLog sur période, fallback cumul)
+    const streamLogs = prisma.trackStreamLog
+      ? await prisma.trackStreamLog.findMany({
+          where: { createdAt: { gte: since } },
+          include: {
+            track: {
+              select: { artistId: true, artist: { select: { id: true, stageName: true } } },
+            },
+          },
+        })
+      : [];
+
+    const streamArtistMap = new Map<string, { id: string; name: string; count: number }>();
+    for (const log of streamLogs) {
+      const aid = log.artistId || log.track?.artistId;
+      const name = log.track?.artist?.stageName;
+      if (!aid || !name) continue;
+      const cur = streamArtistMap.get(aid) || { id: aid, name, count: 0 };
+      cur.count += 1;
+      streamArtistMap.set(aid, cur);
+    }
+    if (streamArtistMap.size === 0) {
+      const artists = await prisma.artistProfile.findMany({
+        select: { id: true, stageName: true, tracks: { select: { streamCount: true } } },
+      });
+      for (const a of artists) {
+        const count = a.tracks.reduce((s, t) => s + t.streamCount, 0);
+        if (count > 0) streamArtistMap.set(a.id, { id: a.id, name: a.stageName, count });
+      }
+    }
+    const topListenedArtists = [...streamArtistMap.values()]
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+
+    // 2. Commandes complétées sur la période
+    const orders = await prisma.order.findMany({
+      where: { status: 'COMPLETED', createdAt: { gte: since } },
+      include: {
+        user: { select: { id: true, fullName: true } },
+        track: {
+          select: {
+            artist: { select: { id: true, stageName: true } },
+            release: { select: { label: { select: { id: true, labelName: true } } } },
+          },
+        },
+        release: {
+          select: {
+            artist: { select: { id: true, stageName: true } },
+            label: { select: { id: true, labelName: true } },
+          },
+        },
+      },
+    });
+
+    const salesArtistMap = new Map<string, { id: string; name: string; count: number; amountXOF: number }>();
+    const labelMap = new Map<string, { id: string; name: string; amountXOF: number; count: number }>();
+    const trueFanMap = new Map<string, { id: string; name: string; count: number; amountXOF: number }>();
+    const vipFanMap = new Map<string, { id: string; name: string; count: number; amountXOF: number }>();
+
+    for (const o of orders) {
+      const artist = o.track?.artist || o.release?.artist;
+      if (artist) {
+        const cur = salesArtistMap.get(artist.id) || {
+          id: artist.id,
+          name: artist.stageName,
+          count: 0,
+          amountXOF: 0,
+        };
+        cur.count += 1;
+        cur.amountXOF += o.amountXOF;
+        salesArtistMap.set(artist.id, cur);
+      }
+
+      const label = o.release?.label || o.track?.release?.label;
+      if (label) {
+        const cur = labelMap.get(label.id) || {
+          id: label.id,
+          name: label.labelName,
+          amountXOF: 0,
+          count: 0,
+        };
+        cur.count += 1;
+        cur.amountXOF += o.amountXOF;
+        labelMap.set(label.id, cur);
+      }
+
+      const targetFanMap = o.isVipPurchase ? vipFanMap : trueFanMap;
+      const fanCur = targetFanMap.get(o.userId) || {
+        id: o.userId,
+        name: o.user?.fullName || 'Mélomane',
+        count: 0,
+        amountXOF: 0,
+      };
+      fanCur.count += 1;
+      fanCur.amountXOF += o.amountXOF;
+      targetFanMap.set(o.userId, fanCur);
+    }
+
+    // 3. Fan le plus engagé (BoostLog sur période, fallback boostScore)
+    const boostLogs = prisma.boostLog
+      ? await prisma.boostLog.findMany({
+          where: { createdAt: { gte: since } },
+          include: { user: { select: { id: true, fullName: true } } },
+        })
+      : [];
+    const boostMap = new Map<string, { id: string; name: string; points: number }>();
+    for (const b of boostLogs) {
+      const cur = boostMap.get(b.userId) || {
+        id: b.userId,
+        name: b.user?.fullName || 'Membre',
+        points: 0,
+      };
+      cur.points += b.points;
+      boostMap.set(b.userId, cur);
+    }
+    if (boostMap.size === 0) {
+      const users = await prisma.user.findMany({
+        where: { boostScore: { gt: 0 } },
+        orderBy: { boostScore: 'desc' },
+        take: 5,
+        select: { id: true, fullName: true, boostScore: true },
+      });
+      for (const u of users) {
+        boostMap.set(u.id, { id: u.id, name: u.fullName, points: u.boostScore });
+      }
+    }
+
+    // 4. Meilleur parrain (affiliations sur période)
+    const affiliations = await prisma.affiliation.findMany({
+      where: { createdAt: { gte: since } },
+      include: { referrer: { select: { id: true, fullName: true } } },
+    });
+    const refMap = new Map<string, { id: string; name: string; count: number }>();
+    for (const aff of affiliations) {
+      const cur = refMap.get(aff.referrerId) || {
+        id: aff.referrerId,
+        name: aff.referrer?.fullName || 'Parrain',
+        count: 0,
+      };
+      cur.count += 1;
+      refMap.set(aff.referrerId, cur);
+    }
+
+    return {
+      periodDays: safeDays,
+      topListenedArtists,
+      topSellingArtists: [...salesArtistMap.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+      topProfitableLabels: [...labelMap.values()].sort((a, b) => b.amountXOF - a.amountXOF).slice(0, 5),
+      topEngagedFans: [...boostMap.values()].sort((a, b) => b.points - a.points).slice(0, 5),
+      topTrueFans: [...trueFanMap.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+      topVipFans: [...vipFanMap.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+      topReferrers: [...refMap.values()].sort((a, b) => b.count - a.count).slice(0, 5),
+    };
+  }
+
   async adminCreateCreator(
     adminId: string,
     payload: {

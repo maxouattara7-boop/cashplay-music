@@ -33,3 +33,50 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #006B2E;
 }
+
+/* Thème clair CashPlay Music (préserve le vert officiel #008A3B) */
+html.light-theme body,
+html.light-theme .min-h-screen {
+  background-color: #f4f7f5 !important;
+  color: #111827 !important;
+}
+
+html.light-theme header {
+  background-color: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+html.light-theme footer {
+  background-color: #e9eeeb !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+html.light-theme .bg-zinc-900,
+html.light-theme .bg-zinc-900\/80,
+html.light-theme .bg-zinc-900\/90,
+html.light-theme .bg-zinc-900\/70,
+html.light-theme .bg-zinc-900\/60,
+html.light-theme .bg-zinc-900\/50,
+html.light-theme .bg-zinc-950 {
+  background-color: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+html.light-theme .text-white {
+  color: #111827 !important;
+}
+
+html.light-theme .text-gray-200,
+html.light-theme .text-gray-300 {
+  color: #374151 !important;
+}
+
+html.light-theme .text-gray-400 {
+  color: #4b5563 !important;
+}
+
+html.light-theme .bg-\[\#008A3B\] .text-white,
+html.light-theme button.bg-\[\#008A3B\],
+html.light-theme a.bg-\[\#008A3B\] {
+  color: #ffffff !important;
+}

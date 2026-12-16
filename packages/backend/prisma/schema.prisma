@@ -71,10 +71,12 @@ model User {
   orders          Order[]
   purchasedTracks PurchasedTrack[]
   comments        TrackComment[]
+  commentLikes    TrackCommentLike[]
   communityPosts  CommunityPost[]
   communityLikes  CommunityPostLike[]
   presenceSession PresenceSession?
   donationsSent   Donation[]
+  boostLogs       BoostLog[]
   affiliations    Affiliation[]    @relation("Referrer")
   referredBy      Affiliation?     @relation("ReferredUser")
 
@@ -200,9 +202,10 @@ model Track {
   saleCount        Int            @default(0)
   isrc             String?
 
-  purchases PurchasedTrack[]
-  orders    Order[]
-  comments  TrackComment[]
+  purchases  PurchasedTrack[]
+  orders     Order[]
+  comments   TrackComment[]
+  streamLogs TrackStreamLog[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -290,16 +293,55 @@ model AdminAuditLog {
 }
 
 model TrackComment {
+  id        String             @id @default(uuid())
+  trackId   String
+  track     Track              @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentId  String?
+  parent    TrackComment?      @relation("TrackCommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies   TrackComment[]     @relation("TrackCommentReplies")
+  likes     TrackCommentLike[]
+  content   String             @db.Text
+  createdAt DateTime           @default(now())
+
+  @@index([trackId, createdAt])
+  @@index([parentId])
+}
+
+model TrackCommentLike {
+  id        String       @id @default(uuid())
+  commentId String
+  comment   TrackComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime     @default(now())
+
+  @@unique([commentId, userId])
+  @@index([commentId])
+}
+
+model TrackStreamLog {
   id        String   @id @default(uuid())
   trackId   String
   track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
-  userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  parentId  String?
-  content   String   @db.Text
+  artistId  String?
   createdAt DateTime @default(now())
 
-  @@index([trackId, createdAt])
+  @@index([createdAt])
+  @@index([artistId, createdAt])
+}
+
+model BoostLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  points    Int
+  reason    String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model CommunityPost {
