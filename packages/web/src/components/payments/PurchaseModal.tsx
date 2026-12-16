@@ -63,12 +63,6 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     }
   }, [user?.phone, user?.token, phoneNumber, error]);
 
-  if (!target) return null;
-
-  const finalAmount = target.isVipFlexible
-    ? Math.max(target.priceXOF, Number(vipAmount) || target.priceXOF)
-    : target.priceXOF;
-
   const checkOrderStatus = async (orderId: string, manual = false) => {
     const token = user?.token || localStorage.getItem('cashplay_token');
     if (!token || !target) return;
@@ -108,6 +102,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     }, 3000);
     return () => clearInterval(interval);
   }, [pendingCheckout, success]);
+
+  if (!target) return null;
+
+  const finalAmount = target.isVipFlexible
+    ? Math.max(target.priceXOF, Number(vipAmount) || target.priceXOF)
+    : target.priceXOF;
 
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
