@@ -178,7 +178,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
 
       setPendingCheckout({ orderId: data.orderId, paymentUrl: data.paymentUrl });
       if (typeof window !== 'undefined' && data.paymentUrl) {
-        window.open(data.paymentUrl, '_blank', 'noopener,noreferrer');
+        const popup = window.open(data.paymentUrl, '_blank', 'noopener,noreferrer');
+        if (!popup) {
+          setError(
+            "Votre navigateur a bloqué l'ouverture automatique. Cliquez sur le bouton vert ci-dessous pour ouvrir SasPay."
+          );
+        }
       }
     } catch (err: any) {
       setError(err.message);
@@ -210,14 +215,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         ) : pendingCheckout ? (
           <div className="flex flex-col items-center py-5 text-center space-y-4">
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-[#008A3B]/20 text-[#00D05B]">
-              <Loader2 className="h-8 w-8 animate-spin" />
+              <CreditCard className="h-7 w-7" />
             </div>
             <div>
               <h3 className="text-lg font-black text-white">Finalisez votre paiement sur SasPay</h3>
               <p className="mt-1.5 text-xs text-gray-300 max-w-xs">
-                Une page sécurisée SasPay a été ouverte pour régler{' '}
-                <span className="font-bold text-white">{finalAmount} F CFA</span>. Dès confirmation, votre accès sera
-                débloqué automatiquement.
+                Réglez <span className="font-bold text-white">{finalAmount} F CFA</span> sur la page sécurisée SasPay.
+                Une fois le paiement effectué, votre accès sera débloqué automatiquement.
               </p>
             </div>
 
