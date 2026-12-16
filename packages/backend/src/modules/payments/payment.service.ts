@@ -21,6 +21,7 @@ export interface HandleWebhookInput {
   payload: any;
   signatureHeader?: string;
   timestampHeader?: string;
+  eventHeader?: string;
 }
 
 export class PaymentService {
@@ -260,10 +261,10 @@ export class PaymentService {
    */
   async handleWebhook(input: HandleWebhookInput) {
     const payload = input.payload || {};
-    const eventType = String(payload.event || '').toLowerCase();
+    const eventType = String(payload.event || input.eventHeader || '').toLowerCase();
 
-    // Autoriser le ping initial de création/test si SASPAY_WEBHOOK_SECRET n'est pas encore défini sur Render
-    if (eventType === 'webhook.test' && !saspayClient.webhookSecret) {
+    // Autoriser le ping de test/création webhook.test (aucune écriture DB ni impact financier)
+    if (eventType === 'webhook.test' || (!eventType && !payload?.orderId && !payload?.data?.id && !payload?.data?.metadata?.orderId)) {
       return { received: true, status: 'TEST_OK' };
     }
 

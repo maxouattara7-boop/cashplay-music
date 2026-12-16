@@ -39,12 +39,14 @@ paymentRouter.post('/webhook', async (req: Request, res: Response) => {
     const rawBody = (req as any).rawBody || JSON.stringify(req.body || {});
     const signatureHeader = req.header('X-Webhook-Signature') || req.header('x-webhook-signature');
     const timestampHeader = req.header('X-Webhook-Timestamp') || req.header('x-webhook-timestamp');
+    const eventHeader = req.header('X-Webhook-Event') || req.header('x-webhook-event');
 
     const result = await paymentService.handleWebhook({
       rawBody,
       payload: req.body,
       signatureHeader,
       timestampHeader,
+      eventHeader,
     });
     res.status(200).json(result);
   } catch (error: any) {
