@@ -91,18 +91,27 @@ export class SasPayClient {
       body: JSON.stringify(payload),
     });
 
-    const data: any = await response.json().catch(() => ({}));
+    const raw: any = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const msg = data?.message || data?.detail || `Erreur SasPay (${response.status})`;
+      const msg =
+        raw?.error?.message ||
+        raw?.message ||
+        raw?.detail ||
+        `Erreur SasPay (${response.status})`;
       throw new Error(msg);
+    }
+
+    const session = raw?.data ?? raw;
+    if (!session?.id || !session?.checkout_url) {
+      throw new Error('Réponse SasPay invalide : URL de paiement manquante');
     }
 
     return {
       success: true,
-      sessionId: data.id,
-      checkoutUrl: data.checkout_url,
-      slug: data.slug,
-      status: data.status || 'PENDING',
+      sessionId: session.id,
+      checkoutUrl: session.checkout_url,
+      slug: session.slug,
+      status: session.status || 'PENDING',
       mode: 'live',
     };
   }
@@ -126,13 +135,17 @@ export class SasPayClient {
       },
     });
 
-    const data: any = await response.json().catch(() => ({}));
+    const raw: any = await response.json().catch(() => ({}));
     if (!response.ok) {
-      const msg = data?.message || data?.detail || `Erreur vérification SasPay (${response.status})`;
+      const msg =
+        raw?.error?.message ||
+        raw?.message ||
+        raw?.detail ||
+        `Erreur vérification SasPay (${response.status})`;
       throw new Error(msg);
     }
 
-    return data as SasPaySessionStatusResponse;
+    return (raw?.data ?? raw) as SasPaySessionStatusResponse;
   }
 
   /**
