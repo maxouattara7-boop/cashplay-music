@@ -262,9 +262,21 @@ export class PaymentService {
   async handleWebhook(input: HandleWebhookInput) {
     const payload = input.payload || {};
     const eventType = String(payload.event || input.eventHeader || '').toLowerCase();
+    const hasOrderRef = Boolean(
+      payload?.orderId ||
+        payload?.data?.orderId ||
+        payload?.data?.metadata?.orderId ||
+        payload?.data?.checkout_session_id ||
+        payload?.data?.session_id
+    );
+    const isFinancialEvent =
+      eventType.startsWith('transaction.') ||
+      eventType.startsWith('settlement.') ||
+      eventType.startsWith('wallet_transfer.') ||
+      hasOrderRef;
 
-    // Autoriser le ping de test/création webhook.test (aucune écriture DB ni impact financier)
-    if (eventType === 'webhook.test' || (!eventType && !payload?.orderId && !payload?.data?.id && !payload?.data?.metadata?.orderId)) {
+    // Autoriser les pings de vérification / test lors de l'enregistrement du webhook (aucun impact financier)
+    if (!isFinancialEvent || eventType === 'webhook.test') {
       return { received: true, status: 'TEST_OK' };
     }
 
