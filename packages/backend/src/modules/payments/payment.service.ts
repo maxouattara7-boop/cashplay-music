@@ -7,6 +7,7 @@ export interface InitiatePaymentDTO {
   userId: string;
   trackId?: string;
   releaseId?: string;
+  adBannerId?: string;
   isLabelSubscription?: boolean;
   customAmountXOF?: number; // Pour Achat Fan VIP
   paymentMethod?: string; // ORANGE_MONEY, MOOV_MONEY, WAVE, CARD, SASPAY_CHECKOUT
@@ -55,6 +56,11 @@ export class PaymentService {
       if (!release) throw new Error('Sortie introuvable');
       amountXOF = release.distributionFeeXOF;
       description = `Frais de distribution : ${release.title}`;
+    } else if (data.adBannerId) {
+      const ad = await prisma.adBanner.findUnique({ where: { id: data.adBannerId } });
+      if (!ad) throw new Error('Campagne publicitaire introuvable');
+      amountXOF = ad.amountXOF || ad.daysCount * appConfig.pricing.adDailyFeeXOF;
+      description = `Campagne publicitaire (${ad.daysCount} jour${ad.daysCount > 1 ? 's' : ''})`;
     } else if (data.isLabelSubscription) {
       amountXOF = appConfig.pricing.labelAnnualSubscription; // 15 000 FCFA
       description = 'Abonnement annuel Label CashPlay Music';
@@ -75,6 +81,7 @@ export class PaymentService {
         userId: data.userId,
         trackId: data.trackId,
         releaseId: data.releaseId,
+        adBannerId: data.adBannerId,
         amountXOF,
         isVipPurchase,
         paymentMethod,
@@ -179,7 +186,24 @@ export class PaymentService {
       });
     }
 
-    if (!order.trackId && !order.releaseId && order.amountXOF === appConfig.pricing.labelAnnualSubscription) {
+    if (order.adBannerId) {
+      await prisma.adBanner.update({
+        where: { id: order.adBannerId },
+        data: {
+          isPaid: true,
+          status: 'PENDING_VALIDATION',
+          isApproved: false,
+          isActive: false,
+        },
+      });
+    }
+
+    if (
+      !order.trackId &&
+      !order.releaseId &&
+      !order.adBannerId &&
+      order.amountXOF === appConfig.pricing.labelAnnualSubscription
+    ) {
       const oneYearLater = new Date();
       oneYearLater.setFullYear(oneYearLater.getFullYear() + 1);
       await prisma.labelProfile.updateMany({

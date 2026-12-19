@@ -41,7 +41,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
   const currentSlide = HERO_SLIDES[slideIdx];
 
   return (
-    <section className="relative overflow-hidden rounded-3xl bg-zinc-950 p-8 sm:p-12 border border-white/10 shadow-2xl">
+    <section className="keep-dark relative overflow-hidden rounded-3xl bg-zinc-950 p-8 sm:p-12 border border-white/10 shadow-2xl">
       {/* Carrousel d'arrière-plan (rotation toutes les 5 secondes) */}
       <img
         src={currentSlide.image}

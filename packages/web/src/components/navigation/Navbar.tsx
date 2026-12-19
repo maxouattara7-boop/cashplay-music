@@ -3,10 +3,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Music, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Sun, Moon } from 'lucide-react';
+import { Search, Music, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Sun, Moon, Bell } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../context/ThemeContext';
-import { getAndroidApkDownloadUrl } from '../../lib/api';
+import { getAndroidApkDownloadUrl, apiFetch } from '../../lib/api';
 
 interface NavbarProps {
   onOpenAuth?: () => void;
@@ -24,8 +24,12 @@ export const Navbar: React.FC<NavbarProps> = ({
   const { logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const [localSearch, setLocalSearch] = useState(searchQuery ?? '');
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const notifRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (searchQuery !== undefined) {
@@ -38,10 +42,54 @@ export const Navbar: React.FC<NavbarProps> = ({
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setNotifOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  useEffect(() => {
+    if (!user?.token) {
+      setNotifications([]);
+      setUnreadCount(0);
+      return;
+    }
+    const fetchNotifs = () => {
+      apiFetch<{ notifications: any[]; unreadCount: number }>('/api/v1/notifications', {
+        token: user.token,
+      })
+        .then((res) => {
+          setNotifications(res.notifications || []);
+          setUnreadCount(res.unreadCount || 0);
+        })
+        .catch(() => null);
+    };
+    fetchNotifs();
+    const interval = setInterval(fetchNotifs, 30000);
+    return () => clearInterval(interval);
+  }, [user?.token]);
+
+  const markNotifRead = async (id: string) => {
+    if (!user?.token) return;
+    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, isRead: true } : n)));
+    setUnreadCount((prev) => Math.max(0, prev - 1));
+    await apiFetch(`/api/v1/notifications/${id}/read`, {
+      method: 'PATCH',
+      token: user.token,
+    }).catch(() => null);
+  };
+
+  const markAllNotifsRead = async () => {
+    if (!user?.token) return;
+    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+    setUnreadCount(0);
+    await apiFetch('/api/v1/notifications/read-all', {
+      method: 'PATCH',
+      token: user.token,
+    }).catch(() => null);
+  };
 
   const userInitial = (
     user?.fullName?.trim()?.[0] ||
@@ -158,6 +206,76 @@ export const Navbar: React.FC<NavbarProps> = ({
                   <span>Admin</span>
                 </Link>
               )}
+
+              {/* Cloche Notifications */}
+              <div className="relative" ref={notifRef}>
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((prev) => !prev)}
+                  aria-label="Notifications"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/15 text-gray-200 hover:bg-white/20 transition"
+                >
+                  <Bell className="h-4 w-4" />
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
+                  )}
+                </button>
+
+                {notifOpen && (
+                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-white/10 bg-zinc-950 p-3 shadow-2xl z-50">
+                    <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
+                      <span className="text-xs font-black text-white">Notifications</span>
+                      {unreadCount > 0 && (
+                        <button
+                          type="button"
+                          onClick={markAllNotifsRead}
+                          className="text-[11px] font-semibold text-[#00D05B] hover:underline"
+                        >
+                          Tout marquer lu
+                        </button>
+                      )}
+                    </div>
+                    <div className="max-h-72 overflow-y-auto space-y-2">
+                      {notifications.length === 0 ? (
+                        <p className="py-4 text-center text-xs text-gray-400">
+                          Aucune notification pour le moment.
+                        </p>
+                      ) : (
+                        notifications.map((n) => (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              if (!n.isRead) void markNotifRead(n.id);
+                              if (n.linkUrl && typeof window !== 'undefined') {
+                                window.location.href = n.linkUrl;
+                              }
+                            }}
+                            className={`w-full text-left rounded-xl p-2.5 border transition ${
+                              n.isRead
+                                ? 'border-white/5 bg-white/5 text-gray-400'
+                                : 'border-[#008A3B]/40 bg-[#008A3B]/10 text-white'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-xs font-bold truncate">{n.title}</span>
+                              {!n.isRead && (
+                                <span className="h-2 w-2 rounded-full bg-[#00D05B] flex-shrink-0" />
+                              )}
+                            </div>
+                            <p className="mt-1 text-[11px] leading-snug opacity-90">{n.message}</p>
+                            <span className="mt-1 block text-[10px] opacity-60">
+                              {new Date(n.createdAt).toLocaleString('fr-FR')}
+                            </span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
 
               {/* Bouton circulaire affichant uniquement l'initiale (Mes Sons + Déconnexion) */}
               <div className="relative" ref={menuRef}>

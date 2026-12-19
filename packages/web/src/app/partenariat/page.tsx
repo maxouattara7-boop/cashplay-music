@@ -71,7 +71,9 @@ export default function PartenariatPage() {
               </div>
               <div>
                 <h2 className="text-xl font-black text-white">Offre Artiste Indépendant</h2>
-                <p className="text-xs text-amber-300 font-semibold">80% des ventes reversés à l’artiste</p>
+                <p className="text-xs text-amber-300 font-semibold">
+                  80% pour l’artiste (ou selon le contrat Label) hors frais de transaction des moyens de paiement
+                </p>
               </div>
             </div>
             <ul className="space-y-3 text-xs text-gray-300">

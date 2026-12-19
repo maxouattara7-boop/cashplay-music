@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -7,9 +7,11 @@ import {
   StyleSheet,
   Modal,
   Pressable,
+  ScrollView,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { useMobileTheme } from '../context/ThemeContext';
+import { mobileApi } from '../services/api.service';
 import type { UserAuthData } from '../screens/AuthScreen';
 
 export type MobileTab =
@@ -40,7 +42,26 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
   onLogout,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifications, setNotifications] = useState<any[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { theme, toggleTheme } = useMobileTheme();
+
+  useEffect(() => {
+    if (!user?.token) return;
+    const fetchNotifs = () => {
+      mobileApi
+        .getNotifications(user.token)
+        .then((res) => {
+          setNotifications(res.notifications || []);
+          setUnreadCount(res.unreadCount || 0);
+        })
+        .catch(() => null);
+    };
+    fetchNotifs();
+    const timer = setInterval(fetchNotifs, 30000);
+    return () => clearInterval(timer);
+  }, [user?.token]);
 
   const userInitial = (
     user.name?.trim()?.[0] ||
@@ -113,6 +134,36 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
             </TouchableOpacity>
           )}
 
+          {/* Cloche Notifications */}
+          <TouchableOpacity
+            style={styles.circleBtn}
+            onPress={() => setNotifOpen(true)}
+            activeOpacity={0.75}
+            accessibilityLabel="Notifications"
+          >
+            <Text style={styles.circleIcon}>🔔</Text>
+            {unreadCount > 0 && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: -3,
+                  right: -3,
+                  backgroundColor: '#EF4444',
+                  borderRadius: 9,
+                  minWidth: 16,
+                  height: 16,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  paddingHorizontal: 3,
+                }}
+              >
+                <Text style={{ color: '#FFF', fontSize: 9, fontWeight: '900' }}>
+                  {unreadCount > 9 ? '9+' : unreadCount}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+
           {/* Bouton circulaire affichant uniquement l'initiale */}
           <TouchableOpacity
             style={styles.initialBtn}
@@ -124,6 +175,83 @@ export const MobileTopHeader: React.FC<MobileTopHeaderProps> = ({
           </TouchableOpacity>
         </View>
       </View>
+
+      {/* Modale Notifications */}
+      <Modal
+        visible={notifOpen}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setNotifOpen(false)}
+      >
+        <Pressable style={styles.backdrop} onPress={() => setNotifOpen(false)}>
+          <View
+            style={[
+              styles.dropdownMenu,
+              { width: 320, maxHeight: 420, padding: 14, alignSelf: 'center', marginTop: 72 },
+            ]}
+          >
+            <View
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                marginBottom: 10,
+                paddingBottom: 8,
+                borderBottomWidth: 1,
+                borderBottomColor: 'rgba(255,255,255,0.1)',
+              }}
+            >
+              <Text style={{ color: '#FFF', fontSize: 14, fontWeight: '900' }}>Notifications</Text>
+              {unreadCount > 0 && (
+                <TouchableOpacity
+                  onPress={() => {
+                    setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));
+                    setUnreadCount(0);
+                    void mobileApi.markAllNotificationsRead(user.token).catch(() => null);
+                  }}
+                >
+                  <Text style={{ color: '#4ADE80', fontSize: 11, fontWeight: '700' }}>
+                    Tout marquer lu
+                  </Text>
+                </TouchableOpacity>
+              )}
+            </View>
+            <ScrollView style={{ maxHeight: 340 }}>
+              {notifications.length === 0 ? (
+                <Text style={{ color: '#9CA3AF', fontSize: 12, textAlign: 'center', paddingVertical: 20 }}>
+                  Aucune notification pour le moment.
+                </Text>
+              ) : (
+                notifications.map((n) => (
+                  <TouchableOpacity
+                    key={n.id}
+                    onPress={() => {
+                      if (!n.isRead) {
+                        setNotifications((prev) =>
+                          prev.map((x) => (x.id === n.id ? { ...x, isRead: true } : x))
+                        );
+                        setUnreadCount((c) => Math.max(0, c - 1));
+                        void mobileApi.markNotificationRead(user.token, n.id).catch(() => null);
+                      }
+                    }}
+                    style={{
+                      padding: 10,
+                      borderRadius: 10,
+                      marginBottom: 8,
+                      backgroundColor: n.isRead ? 'rgba(255,255,255,0.04)' : 'rgba(0,138,59,0.15)',
+                      borderWidth: 1,
+                      borderColor: n.isRead ? 'rgba(255,255,255,0.06)' : 'rgba(0,138,59,0.45)',
+                    }}
+                  >
+                    <Text style={{ color: '#FFF', fontSize: 12, fontWeight: '800' }}>{n.title}</Text>
+                    <Text style={{ color: '#D4D4D8', fontSize: 11, marginTop: 3 }}>{n.message}</Text>
+                  </TouchableOpacity>
+                ))
+              )}
+            </ScrollView>
+          </View>
+        </Pressable>
+      </Modal>
 
       {/* Menu déroulant du bouton initiale : Mes Sons + Se déconnecter */}
       <Modal

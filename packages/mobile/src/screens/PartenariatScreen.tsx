@@ -76,7 +76,10 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>© Jodala Industry 2026-2027 • Tous droits réservés</Text>
-        <Text style={styles.footerContact}>overlandgroupbf@gmail.com • +226 56196345</Text>
+        <Text style={styles.footerContact}>jodalaindustry@gmail.com • +226 56196345</Text>
+        <Text style={[styles.footerText, { marginTop: 4 }]}>
+          Répartition : 80% pour l&apos;artiste (ou selon le contrat Label) hors frais de transaction des moyens de paiement.
+        </Text>
       </View>
     </ScrollView>
   );

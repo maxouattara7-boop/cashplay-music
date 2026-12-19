@@ -14,6 +14,7 @@ import {
 import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
+import { MobileAdCampaignsSection } from '../../components/MobileAdCampaignsSection';
 import { OFFICIAL_GENRES, hasForbiddenStreamingLink } from '../../constants/music';
 import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
@@ -239,7 +240,10 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
       setAlbumTracks([
         { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
       ]);
-      Alert.alert('Ajouté avec succès', 'Votre création est maintenant visible dans votre espace.');
+      if (release?.distributionFeeXOF > 0 && !release?.isDistributionPaid) {
+        await mobileApi.payReleaseDistribution(user.token, release.id, 'SASPAY_CHECKOUT');
+      }
+      Alert.alert('Ajouté avec succès', 'Votre création et votre paiement SasPay ont été enregistrés.');
       loadData();
     } catch (e: any) {
       Alert.alert('Échec de publication', e?.message || 'Erreur lors de la mise en ligne.');
@@ -652,7 +656,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                 <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
                   Total à payer ({releaseType}) :{' '}
                   {(() => {
-                    const base = releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
+                    const base = releaseType === 'SINGLE' ? 2000 : 5000;
                     const surplus = releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
                     const total = isGlobalDistribution ? base + surplus : base;
                     return `${total.toLocaleString('fr-FR')} F CFA`;
@@ -762,7 +766,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                 <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
                   Total à payer ({releaseType}) :{' '}
                   {(() => {
-                    const base = releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
+                    const base = releaseType === 'SINGLE' ? 2000 : 5000;
                     const surplus = releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
                     const total = isGlobalDistribution ? base + surplus : base;
                     return `${total.toLocaleString('fr-FR')} F CFA`;
@@ -795,6 +799,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
           </ScrollView>
         </View>
       </Modal>
+      <MobileAdCampaignsSection token={user.token} />
     </ScrollView>
   );
 };

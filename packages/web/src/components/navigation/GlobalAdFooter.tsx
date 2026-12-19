@@ -69,8 +69,8 @@ export const GlobalAdFooter: React.FC = () => {
             © Jodala Industry 2026-2027 • Tous droits réservés
           </span>
           <div className="flex flex-wrap items-center gap-4">
-            <a href="mailto:overlandgroupbf@gmail.com" className="hover:text-white transition">
-              overlandgroupbf@gmail.com
+            <a href="mailto:jodalaindustry@gmail.com" className="hover:text-white transition">
+              jodalaindustry@gmail.com
             </a>
             <span>•</span>
             <a href="tel:+22656196345" className="hover:text-white transition">

@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { X, CheckCircle, CreditCard, ArrowRight, Loader2, Crown } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getApiBaseUrl } from '../../lib/api';
+import { recordAbandonedPayment, clearAbandonedPayment } from './PaymentReminderPopup';
 
 export interface PurchaseTarget {
   id: string;
@@ -14,7 +15,7 @@ export interface PurchaseTarget {
   priceXOF: number;
   isPreOrder?: boolean;
   isVipFlexible?: boolean;
-  targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION';
+  targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION' | 'AD_CAMPAIGN';
 }
 
 interface PurchaseModalProps {
@@ -69,6 +70,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       if (!res.ok) throw new Error(data.error || 'Erreur de vérification');
 
       if (data.status === 'COMPLETED') {
+        clearAbandonedPayment(target.id);
         setPendingCheckout(null);
         setSuccess(true);
         setTimeout(() => {
@@ -76,6 +78,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
           onClose();
         }, 1600);
       } else if (data.status === 'FAILED') {
+        if (!target.targetType || target.targetType === 'TRACK') {
+          recordAbandonedPayment(target);
+        }
         setPendingCheckout(null);
         setError('Le paiement a échoué ou a été annulé. Vous pouvez réessayer.');
       } else if (manual) {
@@ -131,6 +136,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         payload.releaseId = target.id;
       } else if (target.targetType === 'LABEL_SUBSCRIPTION') {
         payload.isLabelSubscription = true;
+      } else if (target.targetType === 'AD_CAMPAIGN') {
+        payload.adBannerId = target.id;
       } else {
         payload.trackId = target.id;
         if (target.isVipFlexible) {
@@ -189,7 +196,12 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
       <div className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[#008A3B]/40 bg-zinc-950 p-6 shadow-2xl">
         <button
-          onClick={onClose}
+          onClick={() => {
+            if (pendingCheckout && !success && (!target.targetType || target.targetType === 'TRACK')) {
+              recordAbandonedPayment(target);
+            }
+            onClose();
+          }}
           className="absolute right-4 top-4 rounded-full p-1 text-gray-400 hover:bg-white/10 hover:text-white transition"
         >
           <X className="h-5 w-5" />

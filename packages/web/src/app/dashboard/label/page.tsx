@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
+import { AdCampaignManager } from '../../../components/ads/AdCampaignManager';
 import { useAuth } from '../../../context/AuthContext';
 import { apiFetch, uploadAudioFile } from '../../../lib/api';
 import { OFFICIAL_GENRES } from '../../../lib/music';
@@ -583,6 +584,12 @@ export default function LabelDashboardPage() {
                   </div>
                 </section>
               </>
+            )}
+            {/* Publicité payante & Suivi des publicités */}
+            {user?.token && (
+              <div className="mt-6">
+                <AdCampaignManager token={user.token} />
+              </div>
             )}
           </>
         )}

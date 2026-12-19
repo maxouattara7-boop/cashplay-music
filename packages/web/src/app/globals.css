@@ -80,3 +80,31 @@ html.light-theme button.bg-\[\#008A3B\],
 html.light-theme a.bg-\[\#008A3B\] {
   color: #ffffff !important;
 }
+
+/* Préserver les surfaces sombres (bannière Hero, cartes photo avec overlay sombre) en mode Light */
+html.light-theme .keep-dark.bg-zinc-950,
+html.light-theme .keep-dark .bg-zinc-950 {
+  background-color: #09090b !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+html.light-theme .keep-dark .bg-zinc-900\/90 {
+  background-color: rgba(24, 24, 27, 0.9) !important;
+}
+
+html.light-theme .keep-dark .text-white,
+html.light-theme .keep-dark {
+  color: #ffffff !important;
+}
+
+html.light-theme .keep-dark .text-gray-200 {
+  color: #e5e7eb !important;
+}
+
+html.light-theme .keep-dark .text-gray-300 {
+  color: #d1d5db !important;
+}
+
+html.light-theme .keep-dark .text-gray-400 {
+  color: #9ca3af !important;
+}

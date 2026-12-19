@@ -14,6 +14,7 @@ import {
 import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
+import { MobileAdCampaignsSection } from '../../components/MobileAdCampaignsSection';
 import { OFFICIAL_GENRES } from '../../constants/music';
 import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
@@ -563,6 +564,7 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
           </ScrollView>
         </View>
       </Modal>
+      <MobileAdCampaignsSection token={user.token} />
     </ScrollView>
   );
 };

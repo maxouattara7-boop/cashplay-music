@@ -10,6 +10,7 @@ import { AudioPlayer } from '../components/player/AudioPlayer';
 import { ConversionPopup } from '../components/auth/ConversionPopup';
 import { AuthModal } from '../components/auth/AuthModal';
 import { PurchaseModal, PurchaseTarget } from '../components/payments/PurchaseModal';
+import { PaymentReminderPopup } from '../components/payments/PaymentReminderPopup';
 import { CashPlayersSection } from '../components/community/CashPlayersSection';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
@@ -149,6 +150,17 @@ export default function HomePage() {
   useEffect(() => {
     loadUserPurchases();
   }, [loadUserPurchases]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || catalog.length === 0) return;
+    const trackParam = new URLSearchParams(window.location.search).get('track');
+    if (trackParam) {
+      const found = catalog.find((item) => item.id === trackParam);
+      if (found) {
+        setSelectedTrackForDetail(found);
+      }
+    }
+  }, [catalog]);
 
   useEffect(() => {
     if (!user?.token) {
@@ -542,13 +554,22 @@ export default function HomePage() {
       {/* Modale d'Authentification / Inscription */}
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
 
-      {/* Fiche Détail Titre / Modal avec Teaser Vidéo et Commentaires Réservés */}
+      {/* Fiche Détail Titre / Modal avec Commentaires Réservés */}
       <TrackDetailModal
         track={selectedTrackForDetail}
         isOpen={Boolean(selectedTrackForDetail)}
-        onClose={() => setSelectedTrackForDetail(null)}
+        onClose={() => {
+          setSelectedTrackForDetail(null);
+          if (typeof window !== 'undefined' && window.location.search.includes('track=')) {
+            window.history.replaceState({}, '', '/');
+          }
+        }}
         isPurchased={Boolean(selectedTrackForDetail && purchasedTrackIds.includes(selectedTrackForDetail.id))}
         onBuy={(t, isVip) => {
+          if (!user?.token) {
+            setAuthModalOpen(true);
+            return;
+          }
           setPurchaseTarget({
             id: t.id,
             title: isVip ? `${t.title} (Fan VIP)` : t.title,
@@ -558,6 +579,19 @@ export default function HomePage() {
             isVipFlexible: isVip,
             targetType: 'TRACK',
           });
+        }}
+      />
+
+      {/* Relances d'abandon de paiement (30s, 24h, 72h) */}
+      <PaymentReminderPopup
+        authToken={user?.token}
+        purchasedTrackIds={purchasedTrackIds}
+        onBuyTarget={(target) => {
+          if (!user?.token) {
+            setAuthModalOpen(true);
+            return;
+          }
+          setPurchaseTarget(target);
         }}
       />
 

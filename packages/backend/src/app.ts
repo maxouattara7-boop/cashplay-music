@@ -11,6 +11,8 @@ import { adminRouter } from './modules/admin/admin.controller';
 import { labelRouter } from './modules/labels/label.controller';
 import { communityRouter } from './modules/community/community.controller';
 import { uploadRouter } from './modules/uploads/upload.controller';
+import { notificationRouter } from './modules/notifications/notification.controller';
+import { adRouter } from './modules/ads/ad.controller';
 import { adminService } from './modules/admin/admin.service';
 import { requireAuth, AuthRequest } from './modules/auth/auth.middleware';
 import { createRateLimiter } from './middlewares/security.middleware';
@@ -64,15 +66,8 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/labels`, labelRouter);
   app.use(`${appConfig.apiPrefix}/community`, socialRateLimiter, communityRouter);
   app.use(`${appConfig.apiPrefix}/uploads`, uploadRouter);
-
-  app.get(`${appConfig.apiPrefix}/ads/active`, async (_req: Request, res: Response) => {
-    try {
-      const ad = await adminService.getActiveAd();
-      res.status(200).json({ ad });
-    } catch {
-      res.status(200).json({ ad: null });
-    }
-  });
+  app.use(`${appConfig.apiPrefix}/notifications`, notificationRouter);
+  app.use(`${appConfig.apiPrefix}/ads`, adRouter);
 
   app.post(`${appConfig.apiPrefix}/stats/visit`, async (_req: Request, res: Response) => {
     try {

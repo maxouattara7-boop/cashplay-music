@@ -32,7 +32,7 @@ export default function CguPage() {
             </h1>
           </div>
           <p className="mt-2 text-xs sm:text-sm text-gray-300 leading-relaxed">
-            Dernière mise à jour : Décembre 2026 • Édité par <strong>Jodala Industry</strong> (overlandgroupbf@gmail.com • +226 56196345).
+            Dernière mise à jour : Décembre 2026 • Édité par <strong>Jodala Industry</strong> (jodalaindustry@gmail.com • +226 56196345).
           </p>
         </section>
 
@@ -64,7 +64,7 @@ export default function CguPage() {
               L&apos;artiste garantit détenir 100% des droits sur les œuvres, instrumentales et visuels mis en ligne sur CashPlay Music.
             </li>
             <li>
-              Répartition des revenus : <strong>80%</strong> des ventes directes et dons reviennent à l&apos;ayant droit (ou selon le contrat Label), <strong>20%</strong> couvrent la commission plateforme.
+              Répartition des revenus : <strong>80%</strong> pour l&apos;artiste (ou selon le contrat Label) <strong>hors frais de transaction des moyens de paiement</strong>, <strong>20%</strong> couvrent la commission plateforme.
             </li>
             <li>
               Les demandes de retrait Mobile Money (Orange Money, Moov Money, Wave) sont disponibles à partir de <strong>2 000 F CFA</strong>.

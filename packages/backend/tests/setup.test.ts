@@ -14,7 +14,7 @@ describe('Configuration et Environnement du Backend', () => {
   it('doit exposer les tarifs officiels de distribution', () => {
     expect(appConfig.pricing.single).toBe(2000);
     expect(appConfig.pricing.ep).toBe(5000);
-    expect(appConfig.pricing.album).toBe(7000);
+    expect(appConfig.pricing.album).toBe(5000);
     expect(appConfig.pricing.globalDistributionSurplusPercent).toBe(30);
     expect(appConfig.pricing.labelAnnualSubscription).toBe(15000);
   });

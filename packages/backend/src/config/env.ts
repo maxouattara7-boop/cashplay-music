@@ -22,10 +22,11 @@ export const appConfig = {
   // Grille tarifaire officielle du cahier des charges CashPlay Music
   pricing: {
     single: 2000,                           // 2 000 F CFA
-    ep: 5000,                               // 5 000 F CFA (2 à 6 titres)
-    album: 7000,                            // 7 000 F CFA (+ de 6 titres)
+    ep: 5000,                               // 5 000 F CFA
+    album: 5000,                            // 5 000 F CFA
     globalDistributionSurplusPercent: 30,   // +30% pour distribution globale (+150 plateformes)
     labelAnnualSubscription: 15000,         // 15 000 F CFA / an
+    adDailyFeeXOF: 10000,                   // 10 000 F CFA / jour de publicité
   },
 
   // Configuration SasPay (https://docs.saspay.me)

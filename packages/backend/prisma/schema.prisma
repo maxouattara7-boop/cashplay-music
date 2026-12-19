@@ -79,6 +79,8 @@ model User {
   boostLogs       BoostLog[]
   affiliations    Affiliation[]    @relation("Referrer")
   referredBy      Affiliation?     @relation("ReferredUser")
+  notifications   Notification[]
+  adBanners       AdBanner[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -145,6 +147,13 @@ model LabelArtistRelation {
   @@unique([labelId, artistId])
 }
 
+enum ReleasePaymentMode {
+  STANDARD
+  COMPTANT
+  DIFFERE
+  OFFERT
+}
+
 model Release {
   id                 String        @id @default(uuid())
   title              String
@@ -159,10 +168,12 @@ model Release {
   labelId            String?
   label              LabelProfile?  @relation(fields: [labelId], references: [id], onDelete: SetNull)
 
-  isGlobalDistribution Boolean           @default(false) // Option +30% sur 150+ plateformes
-  isDistributionPaid   Boolean           @default(false)
-  distributionFeeXOF   Int               @default(2000)
-  status               ReleaseStatus     @default(PENDING_REVIEW)
+  isGlobalDistribution Boolean            @default(false) // Option +30% sur 150+ plateformes
+  isDistributionPaid   Boolean            @default(false)
+  distributionFeeXOF   Int                @default(2000)
+  paymentMode          ReleasePaymentMode @default(STANDARD)
+  adminSettledAt       DateTime?
+  status               ReleaseStatus      @default(PENDING_REVIEW)
   moderationNote       String?           @db.Text
   dspStatus            DspDeliveryStatus @default(NOT_APPLICABLE)
   upc                  String?
@@ -219,6 +230,8 @@ model Order {
   track           Track?          @relation(fields: [trackId], references: [id], onDelete: SetNull)
   releaseId       String?
   release         Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  adBannerId      String?
+  adBanner        AdBanner?       @relation(fields: [adBannerId], references: [id], onDelete: SetNull)
 
   amountXOF       Int
   isVipPurchase   Boolean         @default(false)
@@ -406,10 +419,38 @@ model Donation {
 }
 
 model AdBanner {
+  id          String    @id @default(uuid())
+  ownerUserId String?
+  ownerUser   User?     @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  imageUrl    String    @db.Text
+  targetUrl   String?
+  daysCount   Int       @default(1)
+  amountXOF   Int       @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  isPaid      Boolean   @default(false)
+  isApproved  Boolean   @default(false)
+  status      String    @default("APPROVED") // PENDING_PAYMENT | PENDING_VALIDATION | APPROVED | REJECTED
+  viewCount   Int       @default(0)
+  isActive    Boolean   @default(true)
+  orders      Order[]
+  updatedAt   DateTime  @updatedAt
+  createdAt   DateTime  @default(now())
+
+  @@index([ownerUserId])
+  @@index([isActive, isApproved])
+}
+
+model Notification {
   id        String   @id @default(uuid())
-  imageUrl  String   @db.Text
-  targetUrl String?
-  isActive  Boolean  @default(true)
-  updatedAt DateTime @updatedAt
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String   @db.Text
+  type      String   @default("SYSTEM") // SYSTEM | ADMIN_PUSH | PAYMENT_REMINDER | SUBSCRIPTION_EXPIRY | AD_STATUS
+  linkUrl   String?
+  isRead    Boolean  @default(false)
   createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
 }

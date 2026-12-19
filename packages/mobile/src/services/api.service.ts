@@ -605,4 +605,88 @@ export const mobileApi = {
       customAmountXOF: payload.customAmountXOF,
     });
   },
+
+  async getNotifications(token: string) {
+    return mobileFetch<{ notifications: any[]; unreadCount: number }>('/api/v1/notifications', {
+      token,
+    });
+  },
+
+  async markNotificationRead(token: string, id: string) {
+    return mobileFetch('/api/v1/notifications/' + id + '/read', {
+      method: 'PATCH',
+      token,
+    });
+  },
+
+  async markAllNotificationsRead(token: string) {
+    return mobileFetch('/api/v1/notifications/read-all', {
+      method: 'PATCH',
+      token,
+    });
+  },
+
+  async getMyAdCampaigns(token: string) {
+    return mobileFetch<{ campaigns: any[] }>('/api/v1/ads/my-campaigns', { token });
+  },
+
+  async createAdCampaign(
+    token: string,
+    payload: { imageUrl: string; targetUrl?: string; daysCount: number; startDate: string }
+  ) {
+    return mobileFetch<{ campaign: any }>('/api/v1/ads/campaigns', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async relaunchAdCampaign(
+    token: string,
+    adId: string,
+    payload: { daysCount: number; startDate: string }
+  ) {
+    return mobileFetch<{ campaign: any }>(`/api/v1/ads/campaigns/${adId}/relaunch`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
+
+  async payAdCampaign(token: string, adBannerId: string) {
+    return this.executeSasPayCheckout(token, {
+      adBannerId,
+      paymentMethod: 'SASPAY_CHECKOUT',
+    });
+  },
+
+  async settleDeferredRelease(token: string, releaseId: string) {
+    return mobileFetch(`/api/v1/admin/releases/${releaseId}/settle`, {
+      method: 'POST',
+      token,
+    });
+  },
+
+  async getAdminAdCampaigns(token: string) {
+    return mobileFetch<{ campaigns: any[] }>('/api/v1/admin/ads/campaigns', { token });
+  },
+
+  async reviewAdCampaign(token: string, adId: string, approve: boolean) {
+    return mobileFetch(`/api/v1/admin/ads/campaigns/${adId}`, {
+      method: 'PATCH',
+      token,
+      body: JSON.stringify({ approve }),
+    });
+  },
+
+  async broadcastAdminNotification(
+    token: string,
+    payload: { title: string; message: string; targetRole?: string }
+  ) {
+    return mobileFetch<{ sentCount: number }>('/api/v1/admin/notifications/broadcast', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(payload),
+    });
+  },
 };

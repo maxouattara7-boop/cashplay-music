@@ -114,8 +114,10 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
   const handleShare = async () => {
     try {
+      const shareUrl = `https://cashplay-music.onrender.com/?track=${encodeURIComponent(track.id)}`;
       await Share.share({
-        message: `Découvrez "${track.title}" de ${track.artist} sur CashPlay Music !`,
+        message: `Découvrez "${track.title}" de ${track.artist} sur CashPlay Music : ${shareUrl}`,
+        url: shareUrl,
         title: track.title,
       });
     } catch {
@@ -201,52 +203,23 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
       </View>
 
       <ScrollView style={styles.scrollBody} contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        {/* 2. POCHETTE IMMERSIVE / VIDÉO TEASER (Au clic : Lance la vidéo ou plein écran) */}
+        {/* 2. POCHETTE IMMERSIVE */}
         <View style={styles.mediaContainer}>
-          {isVideoPlaying ? (
-            /* Mode Lecteur Vidéo Teaser */
-            <View style={styles.videoPlayerBox}>
-              <Image source={{ uri: track.coverUrl }} style={styles.videoPoster} />
-              <View style={styles.videoOverlay}>
-                <View style={styles.videoHeaderBadge}>
-                  <Text style={styles.videoBadgeText}>🎬 TEASER VIDÉO OFFICIEL</Text>
-                </View>
-                <Text style={styles.videoPlayingTitle}>Clip Promo • Extrait HD</Text>
-                <View style={styles.videoProgressBar}>
-                  <View style={styles.videoProgressFill} />
-                </View>
-                <TouchableOpacity
-                  style={styles.closeVideoBtn}
-                  onPress={() => setIsVideoPlaying(false)}
-                >
-                  <Text style={styles.closeVideoText}>✕ Revenir à l'affiche</Text>
-                </TouchableOpacity>
-              </View>
-            </View>
-          ) : (
-            /* Mode Affiche Grand Format */
+          <TouchableOpacity
+            style={styles.coverWrapper}
+            activeOpacity={0.9}
+            onPress={() => setIsFullscreenImage(true)}
+          >
+            <Image source={{ uri: track.coverUrl }} style={styles.coverImage} />
+
+            {/* Bouton pour agrandir en plein écran */}
             <TouchableOpacity
-              style={styles.coverWrapper}
-              activeOpacity={0.9}
-              onPress={() => setIsVideoPlaying(true)}
+              style={styles.fullscreenIconBtn}
+              onPress={() => setIsFullscreenImage(true)}
             >
-              <Image source={{ uri: track.coverUrl }} style={styles.coverImage} />
-
-              {/* Tag cliquable pour inciter à lancer la vidéo */}
-              <View style={styles.videoBadge}>
-                <Text style={styles.videoBadgeIcon}>▶</Text>
-                <Text style={styles.videoBadgeLabel}>Toucher pour lancer la vidéo</Text>
-              </View>
-
-              {/* Bouton pour agrandir en plein écran */}
-              <TouchableOpacity
-                style={styles.fullscreenIconBtn}
-                onPress={() => setIsFullscreenImage(true)}
-              >
-                <Text style={styles.fullscreenIconText}>⛶</Text>
-              </TouchableOpacity>
+              <Text style={styles.fullscreenIconText}>⛶</Text>
             </TouchableOpacity>
-          )}
+          </TouchableOpacity>
         </View>
 
         {/* 3. INFORMATIONS CLÉS : TITRE & ARTISTE & PRIX */}

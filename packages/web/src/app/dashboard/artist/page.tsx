@@ -4,6 +4,8 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
+import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
+import { AdCampaignManager } from '../../../components/ads/AdCampaignManager';
 import { useAuth } from '../../../context/AuthContext';
 import { apiFetch, uploadAudioFile } from '../../../lib/api';
 import { OFFICIAL_GENRES, hasForbiddenStreamingLink } from '../../../lib/music';
@@ -57,6 +59,7 @@ const ARTIST_STATUS_MAP: Record<string, { label: string; style: string }> = {
 export default function ArtistDashboard() {
   const { user, updateAvatarUrl } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [purchaseTarget, setPurchaseTarget] = useState<PurchaseTarget | null>(null);
 
   const [publishModalOpen, setPublishModalOpen] = useState(false);
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
@@ -269,7 +272,6 @@ export default function ArtistDashboard() {
         });
       }
 
-      setPublishSuccess(true);
       setReleaseTitle('');
       setSingleFeaturing('');
       setSingleExplicit(false);
@@ -277,6 +279,20 @@ export default function ArtistDashboard() {
         { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
       ]);
       await loadArtistData();
+
+      if (relRes.release?.distributionFeeXOF > 0 && !relRes.release?.isDistributionPaid) {
+        setPublishModalOpen(false);
+        setPurchaseTarget({
+          id: relRes.release.id,
+          title: `Publication : ${relRes.release.title}`,
+          artistName: user?.fullName || 'Artiste CashPlay',
+          coverUrl: relRes.release.coverUrl,
+          priceXOF: relRes.release.distributionFeeXOF,
+          targetType: 'RELEASE',
+        });
+      } else {
+        setPublishSuccess(true);
+      }
     } catch (err: any) {
       setReleaseError(err.message || 'Impossible de publier votre création.');
     } finally {
@@ -618,6 +634,8 @@ export default function ArtistDashboard() {
                 </section>
               </>
             )}
+            {/* Publicité payante & Suivi des publicités */}
+            {user?.token && <AdCampaignManager token={user.token} />}
           </>
         )}
       </main>
@@ -954,8 +972,7 @@ export default function ArtistDashboard() {
 
                 {/* Option Distribution intégrale (+150 plateformes) */}
                 {(() => {
-                  const baseFee =
-                    releaseType === 'ALBUM' ? 7000 : releaseType === 'EP' ? 5000 : 2000;
+                  const baseFee = releaseType === 'SINGLE' ? 2000 : 5000;
                   const globalSurplus =
                     releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
                   const totalFee = isGlobalDistribution ? baseFee + globalSurplus : baseFee;
@@ -1201,6 +1218,13 @@ export default function ArtistDashboard() {
         </div>
       )}
 
+      <PurchaseModal
+        target={purchaseTarget}
+        onClose={() => setPurchaseTarget(null)}
+        onSuccess={() => {
+          void loadArtistData();
+        }}
+      />
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   );

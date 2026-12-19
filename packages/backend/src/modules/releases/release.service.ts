@@ -83,7 +83,7 @@ export class ReleaseService {
         preOrderStartDate: data.preOrderStartDate ? new Date(data.preOrderStartDate) : null,
         officialReleaseDate: data.officialReleaseDate ? new Date(data.officialReleaseDate) : null,
         distributionFeeXOF: fee,
-        isDistributionPaid: false,
+        isDistributionPaid: fee === 0,
         status: ReleaseStatus.PENDING_REVIEW,
         dspStatus: data.isGlobalDistribution
           ? DspDeliveryStatus.PENDING_DELIVERY

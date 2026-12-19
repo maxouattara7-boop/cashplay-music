@@ -65,7 +65,6 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const { user } = useAuth();
 
-  const [activeMediaTab, setActiveMediaTab] = useState<'cover' | 'teaser'>('cover');
   const [commentText, setCommentText] = useState('');
   const [comments, setComments] = useState<CommentItem[]>([]);
   const [copiedLink, setCopiedLink] = useState(false);
@@ -170,8 +169,10 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
   };
 
   const handleShare = () => {
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/?track=${encodeURIComponent(track.id)}`;
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
+      navigator.clipboard.writeText(shareUrl).catch(() => null);
     }
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
@@ -192,100 +193,53 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
         </button>
 
         <div className="grid grid-cols-1 md:grid-cols-12 max-h-[90vh] overflow-y-auto">
-          {/* Colonne Gauche : Affiche HD & Teaser Vidéo */}
+          {/* Colonne Gauche : Affiche HD */}
           <div className="md:col-span-5 bg-zinc-900/60 p-5 sm:p-6 flex flex-col justify-between border-b md:border-b-0 md:border-r border-white/10">
             <div>
-              <div className="flex items-center gap-2 mb-4 bg-black/40 p-1 rounded-xl border border-white/5">
-                <button
-                  type="button"
-                  onClick={() => setActiveMediaTab('cover')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-bold rounded-lg transition ${
-                    activeMediaTab === 'cover'
-                      ? 'bg-[#008A3B] text-white shadow'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  <Music2 className="h-3.5 w-3.5" />
-                  <span>Pochette HD</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveMediaTab('teaser')}
-                  className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 text-xs font-bold rounded-lg transition ${
-                    activeMediaTab === 'teaser'
-                      ? 'bg-[#008A3B] text-white shadow'
-                      : 'text-gray-400 hover:text-white'
-                  }`}
-                >
-                  <Video className="h-3.5 w-3.5 text-yellow-400" />
-                  <span>Teaser Vidéo</span>
-                </button>
-              </div>
-
               <div className="relative aspect-square w-full overflow-hidden rounded-xl bg-black border border-white/10 shadow-2xl group">
-                {activeMediaTab === 'cover' ? (
-                  <>
-                    <Image
-                      src={track.coverUrl}
-                      alt={track.title}
-                      fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      priority
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
+                <Image
+                  src={track.coverUrl}
+                  alt={track.title}
+                  fill
+                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  priority
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
 
-                    <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
-                      <span className="text-[10px] font-bold text-gray-200">CashPlay Master</span>
-                    </div>
+                <div className="absolute top-3 left-3 flex items-center gap-1.5 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/10">
+                  <span className="text-[10px] font-bold text-gray-200">CashPlay Master</span>
+                </div>
 
-                    <button
-                      type="button"
-                      onClick={() =>
-                        playTrack({
-                          id: track.id,
-                          title: track.title,
-                          artistName: track.artistName,
-                          coverUrl: track.coverUrl,
-                          audioUrl: track.previewUrl,
-                          durationSeconds: isPurchased ? 210 : 30,
-                          priceXOF: track.priceXOF,
-                          isPreview: !isPurchased,
-                        })
-                      }
-                      className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-2 rounded-xl bg-[#008A3B]/90 hover:bg-[#008A3B] py-2.5 text-xs font-bold text-white backdrop-blur-sm transition shadow-lg shadow-black/60"
-                    >
-                      {isCurrentAudioPlaying ? (
-                        <>
-                          <Pause className="h-4 w-4 fill-current" />
-                          <span>Pause</span>
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-4 w-4 fill-current" />
-                          <span>
-                            {isPurchased ? 'Écouter en intégralité' : "Écouter l'Extrait (30s max)"}
-                          </span>
-                        </>
-                      )}
-                    </button>
-                  </>
-                ) : (
-                  <div className="relative h-full w-full bg-zinc-950 flex flex-col items-center justify-center p-4 text-center">
-                    <div className="relative h-20 w-20 rounded-full border-2 border-[#008A3B] bg-zinc-900 flex items-center justify-center mb-3 shadow-lg shadow-[#008A3B]/30 animate-pulse">
-                      <Video className="h-8 w-8 text-[#008A3B]" />
-                    </div>
-                    <span className="text-xs font-bold text-white uppercase tracking-wider">
-                      Teaser Officiel
-                    </span>
-                    <p className="text-[11px] text-gray-400 mt-1 max-w-[200px]">
-                      Aperçu préparé par {track.artistName}
-                    </p>
-                    <div className="mt-4 flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-[11px] text-[#008A3B] border border-[#008A3B]/30">
-                      <Volume2 className="h-3.5 w-3.5" />
-                      <span>Audio HD Stéréo</span>
-                    </div>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() =>
+                    playTrack({
+                      id: track.id,
+                      title: track.title,
+                      artistName: track.artistName,
+                      coverUrl: track.coverUrl,
+                      audioUrl: track.previewUrl,
+                      durationSeconds: isPurchased ? 210 : 30,
+                      priceXOF: track.priceXOF,
+                      isPreview: !isPurchased,
+                    })
+                  }
+                  className="absolute bottom-3 left-3 right-3 flex items-center justify-center gap-2 rounded-xl bg-[#008A3B]/90 hover:bg-[#008A3B] py-2.5 text-xs font-bold text-white backdrop-blur-sm transition shadow-lg shadow-black/60"
+                >
+                  {isCurrentAudioPlaying ? (
+                    <>
+                      <Pause className="h-4 w-4 fill-current" />
+                      <span>Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play className="h-4 w-4 fill-current" />
+                      <span>
+                        {isPurchased ? 'Écouter en intégralité' : "Écouter l'Extrait (30s max)"}
+                      </span>
+                    </>
+                  )}
+                </button>
               </div>
 
               {/* Mini-playlist EP/Album sous la pochette */}

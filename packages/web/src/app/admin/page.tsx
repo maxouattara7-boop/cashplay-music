@@ -25,7 +25,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'rewards' | 'audit';
+type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'notifications' | 'rewards' | 'audit';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -59,6 +59,12 @@ export default function AdminDashboardPage() {
   const [adImageUrl, setAdImageUrl] = useState('');
   const [adTargetUrl, setAdTargetUrl] = useState('');
   const [savingAd, setSavingAd] = useState(false);
+  const [adCampaigns, setAdCampaigns] = useState<any[]>([]);
+  const [pushTitle, setPushTitle] = useState('');
+  const [pushMessage, setPushMessage] = useState('');
+  const [pushRole, setPushRole] = useState<'ALL' | 'AUDITOR' | 'ARTIST' | 'LABEL'>('ALL');
+  const [sendingPush, setSendingPush] = useState(false);
+  const [pushStatusMsg, setPushStatusMsg] = useState<string | null>(null);
 
   // Modales création gratuite Artiste / Label / Œuvre
   const [creatorModalOpen, setCreatorModalOpen] = useState(false);
@@ -81,6 +87,7 @@ export default function AdminDashboardPage() {
   );
   const [pubPrice, setPubPrice] = useState('500');
   const [pubGlobal, setPubGlobal] = useState(false);
+  const [pubPaymentMode, setPubPaymentMode] = useState<'COMPTANT' | 'DIFFERE' | 'OFFERT'>('COMPTANT');
   const [uploadingAdminAudio, setUploadingAdminAudio] = useState(false);
   const [expandedReleaseIds, setExpandedReleaseIds] = useState<string[]>([]);
   const [previewUserProfile, setPreviewUserProfile] = useState<any | null>(null);
@@ -92,7 +99,7 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const [statsRes, releasesRes, payoutsRes, ordersRes, usersRes, auditRes, modRes, adRes] =
+      const [statsRes, releasesRes, payoutsRes, ordersRes, usersRes, auditRes, modRes, adRes, campaignsRes] =
         await Promise.all([
           apiFetch<any>('/api/v1/admin/stats', { token: user.token }),
           apiFetch<{ releases: any[] }>('/api/v1/admin/releases', { token: user.token }),
@@ -104,6 +111,7 @@ export default function AdminDashboardPage() {
             token: user.token,
           }).catch(() => ({ posts: [], comments: [] })),
           apiFetch<{ ad: any }>('/api/v1/ads/active', { token: null }).catch(() => ({ ad: null })),
+          apiFetch<{ campaigns: any[] }>('/api/v1/admin/ads/campaigns', { token: user.token }).catch(() => ({ campaigns: [] })),
         ]);
       setStats(statsRes);
       setReleases(releasesRes.releases || []);
@@ -111,6 +119,7 @@ export default function AdminDashboardPage() {
       setOrdersList(ordersRes.orders || []);
       setUsersList(usersRes.users || []);
       setModMessages({ posts: modRes.posts || [], comments: modRes.comments || [] });
+      setAdCampaigns(campaignsRes.campaigns || []);
       if (adRes.ad) {
         setAdImageUrl(adRes.ad.imageUrl || '');
         setAdTargetUrl(adRes.ad.targetUrl || '');
@@ -361,13 +370,30 @@ export default function AdminDashboardPage() {
 
           <div className="rounded-xl bg-zinc-900/90 p-4 border border-[#008A3B]/40 bg-[#008A3B]/5">
             <div className="flex items-center justify-between text-xs text-[#008A3B]">
-              <span className="font-bold">Marge CashPlay (20%)</span>
+              <span className="font-bold">Marges CashPlay</span>
               <TrendingUp className="h-4 w-4 text-[#008A3B]" />
             </div>
             <div className="mt-2 text-2xl font-black text-[#008A3B]">
-              {stats.platformCommissionXOF.toLocaleString('fr-FR')} F CFA
+              {(stats.marginsBreakdown?.totalMarginsXOF ?? stats.platformCommissionXOF).toLocaleString('fr-FR')} F CFA
             </div>
-            <span className="text-[10px] text-gray-400 mt-1 block">Commission nette plateforme</span>
+            <div className="mt-2 space-y-0.5 text-[10px] text-gray-300 border-t border-white/10 pt-1.5">
+              <div className="flex justify-between">
+                <span>Commissions (20% ventes &amp; dons) :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.commissionsXOF ?? stats.platformCommissionXOF).toLocaleString('fr-FR')} F</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Frais Distrib. CashPlay :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.cashplayDistributionXOF ?? 0).toLocaleString('fr-FR')} F</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Frais Distrib. globale :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.globalDistributionXOF ?? 0).toLocaleString('fr-FR')} F</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Publicité :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.advertisingXOF ?? 0).toLocaleString('fr-FR')} F</strong>
+              </div>
+            </div>
           </div>
 
           <div className="rounded-xl bg-zinc-900/90 p-4 border border-white/10">
@@ -469,6 +495,7 @@ export default function AdminDashboardPage() {
             { id: 'users', label: 'Utilisateurs & Labels' },
             { id: 'moderation', label: 'Communauté & Commentaires' },
             { id: 'ads', label: 'Publicité' },
+            { id: 'notifications', label: 'Notifications Push' },
             { id: 'rewards', label: 'Récompenses (Top 5)' },
             { id: 'audit', label: "Journal d'Audit" },
           ].map((t) => (
@@ -672,6 +699,26 @@ export default function AdminDashboardPage() {
                                 >
                                   <XCircle className="h-3.5 w-3.5" />
                                   <span>Rejeter</span>
+                                </button>
+                              )}
+                              {rel.paymentMode === 'DIFFERE' && !rel.isDistributionPaid && (
+                                <button
+                                  onClick={async () => {
+                                    if (!user?.token) return;
+                                    try {
+                                      await apiFetch(`/api/v1/admin/releases/${rel.id}/settle`, {
+                                        method: 'POST',
+                                        token: user.token,
+                                      });
+                                      await loadAdminData();
+                                    } catch (err: any) {
+                                      setError(err.message);
+                                    }
+                                  }}
+                                  className="inline-flex items-center gap-1 rounded-lg bg-amber-500 text-black px-2.5 py-1.5 text-[11px] font-black hover:bg-amber-400"
+                                >
+                                  <CheckCircle2 className="h-3.5 w-3.5" />
+                                  <span>Réglé ({rel.distributionFeeXOF.toLocaleString('fr-FR')} F)</span>
                                 </button>
                               )}
                               <button
@@ -1070,15 +1117,98 @@ export default function AdminDashboardPage() {
           </section>
         )}
 
-        {/* Onglet Publicité (Bannière Admin Web + Mobile) */}
+        {/* Onglet Publicité (Bannière Admin Web + Mobile + Demandes Artistes/Labels) */}
         {activeTab === 'ads' && (
-          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-black text-white">
-              Gestion de l&apos;Espace Publicitaire (Web &amp; Mobile)
-            </h3>
-            <p className="text-xs text-gray-400">
-              Uploadez une bannière publicitaire (format paysage recommandé) ou collez un lien image HTTPS.
-            </p>
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-6">
+            <div>
+              <h3 className="text-base font-black text-white">
+                Demandes publicitaires Artistes &amp; Labels
+              </h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Validez les campagnes payées (10 000 F CFA / jour) pour les afficher aux dates prévues.
+              </p>
+              <div className="mt-3 space-y-2.5">
+                {adCampaigns.filter((c) => c.ownerUserId).length === 0 ? (
+                  <p className="rounded-xl border border-white/5 bg-white/5 p-4 text-xs text-gray-400">
+                    Aucune demande publicitaire d&apos;artiste ou label pour le moment.
+                  </p>
+                ) : (
+                  adCampaigns
+                    .filter((c) => c.ownerUserId)
+                    .map((camp) => (
+                      <div
+                        key={camp.id}
+                        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/5 p-3.5"
+                      >
+                        <div className="flex items-center gap-3">
+                          <img
+                            src={camp.imageUrl}
+                            alt="Pub"
+                            className="h-14 w-24 rounded-lg object-cover border border-white/10 bg-zinc-900"
+                          />
+                          <div className="text-xs space-y-0.5">
+                            <div className="font-bold text-white">
+                              {camp.ownerUser?.fullName || 'Créateur'} ({camp.ownerUser?.role}) —{' '}
+                              <span className="text-[#00D05B]">
+                                {camp.amountXOF.toLocaleString('fr-FR')} F CFA ({camp.daysCount} j)
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-gray-400">
+                              Début :{' '}
+                              {camp.startDate
+                                ? new Date(camp.startDate).toLocaleDateString('fr-FR')
+                                : 'Immédiat'}{' '}
+                              • Payée : {camp.isPaid ? 'Oui' : 'Non'} • Statut :{' '}
+                              <strong className="text-white">{camp.campaignState}</strong> •{' '}
+                              {camp.viewCount} vue(s)
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!user?.token) return;
+                              await apiFetch(`/api/v1/admin/ads/campaigns/${camp.id}`, {
+                                method: 'PATCH',
+                                token: user.token,
+                                body: JSON.stringify({ approve: true }),
+                              });
+                              await loadAdminData();
+                            }}
+                            className="rounded-lg bg-[#008A3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E]"
+                          >
+                            Valider
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!user?.token) return;
+                              await apiFetch(`/api/v1/admin/ads/campaigns/${camp.id}`, {
+                                method: 'PATCH',
+                                token: user.token,
+                                body: JSON.stringify({ approve: false }),
+                              });
+                              await loadAdminData();
+                            }}
+                            className="rounded-lg bg-red-600/25 border border-red-500/40 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-600/40"
+                          >
+                            Refuser
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                )}
+              </div>
+            </div>
+
+            <div className="border-t border-white/10 pt-5 space-y-4">
+              <h3 className="text-base font-black text-white">
+                Gestion de l&apos;Espace Publicitaire (Web &amp; Mobile)
+              </h3>
+              <p className="text-xs text-gray-400">
+                Uploadez une bannière publicitaire (format paysage recommandé) ou collez un lien image HTTPS.
+              </p>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-semibold text-gray-300 block mb-1">
@@ -1174,6 +1304,103 @@ export default function AdminDashboardPage() {
                 Supprimer la publicité
               </button>
             </div>
+            </div>
+          </section>
+        )}
+
+        {/* Onglet Notifications Push */}
+        {activeTab === 'notifications' && (
+          <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-4 max-w-2xl">
+            <div>
+              <h3 className="text-base font-black text-white">
+                Envoyer une notification Push (Web &amp; App Mobile)
+              </h3>
+              <p className="text-xs text-gray-400 mt-0.5">
+                Diffusez une annonce importante directement dans la cloche de notifications de tous les utilisateurs.
+              </p>
+            </div>
+
+            {pushStatusMsg && (
+              <div className="rounded-xl border border-[#008A3B]/40 bg-[#008A3B]/10 p-3 text-xs text-[#00D05B] font-semibold">
+                {pushStatusMsg}
+              </div>
+            )}
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!user?.token) return;
+                setSendingPush(true);
+                setPushStatusMsg(null);
+                try {
+                  const res = await apiFetch<{ sentCount: number }>(
+                    '/api/v1/admin/notifications/broadcast',
+                    {
+                      method: 'POST',
+                      token: user.token,
+                      body: JSON.stringify({
+                        title: pushTitle,
+                        message: pushMessage,
+                        targetRole: pushRole,
+                      }),
+                    }
+                  );
+                  setPushStatusMsg(
+                    `Notification envoyée avec succès à ${res.sentCount} utilisateur(s) !`
+                  );
+                  setPushTitle('');
+                  setPushMessage('');
+                } catch (err: any) {
+                  setError(err.message);
+                } finally {
+                  setSendingPush(false);
+                }
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">Public cible</label>
+                <select
+                  value={pushRole}
+                  onChange={(e) => setPushRole(e.target.value as any)}
+                  className="w-full rounded-xl bg-zinc-900 border border-white/15 py-2.5 px-3 text-xs text-white"
+                >
+                  <option value="ALL">Tous les utilisateurs (Mélomanes, Artistes, Labels)</option>
+                  <option value="AUDITOR">Mélomanes uniquement</option>
+                  <option value="ARTIST">Artistes uniquement</option>
+                  <option value="LABEL">Labels uniquement</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">Titre</label>
+                <input
+                  type="text"
+                  required
+                  value={pushTitle}
+                  onChange={(e) => setPushTitle(e.target.value)}
+                  placeholder="Ex: Nouvelle sortie exclusive sur CashPlay !"
+                  className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">Message</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={pushMessage}
+                  onChange={(e) => setPushMessage(e.target.value)}
+                  placeholder="Rédigez votre message..."
+                  className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={sendingPush}
+                className="rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
+              >
+                {sendingPush ? 'Envoi en cours...' : 'Envoyer la notification Push'}
+              </button>
+            </form>
           </section>
         )}
 
@@ -1429,6 +1656,7 @@ export default function AdminDashboardPage() {
                     genre: pubGenre,
                     coverUrl: pubCoverUrl,
                     isGlobalDistribution: pubGlobal,
+                    paymentMode: pubPaymentMode,
                     tracks: [
                       {
                         title: pubTitle,
@@ -1566,6 +1794,20 @@ export default function AdminDashboardPage() {
               />
               <span>Inclure Distribution Intégrale (+150 plateformes)</span>
             </label>
+            <div>
+              <label className="text-[11px] font-semibold text-gray-300 block mb-1">
+                Mode de paiement (Comptabilité Admin)
+              </label>
+              <select
+                value={pubPaymentMode}
+                onChange={(e) => setPubPaymentMode(e.target.value as any)}
+                className="w-full rounded-xl bg-zinc-900 border border-white/15 py-2 px-3 text-xs text-white"
+              >
+                <option value="COMPTANT">Comptant (Réglé immédiatement)</option>
+                <option value="DIFFERE">Différé (À régler — bouton Réglé requis)</option>
+                <option value="OFFERT">Offert (Gratuit / 0 F CFA)</option>
+              </select>
+            </div>
             <div className="flex gap-2 pt-2">
               <button
                 type="button"
@@ -1578,7 +1820,7 @@ export default function AdminDashboardPage() {
                 type="submit"
                 className="flex-1 rounded-xl bg-amber-500 py-2 text-xs font-bold text-black"
               >
-                Publier (0 F CFA)
+                Publier ({pubPaymentMode})
               </button>
             </div>
           </form>

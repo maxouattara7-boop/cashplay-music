@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../database/prisma.service';
 import { purgeDemoData } from '../../database/seed';
 import { adminService } from './admin.service';
+import { notificationService } from '../notifications/notification.service';
 import { distributionExportService } from './distribution-export.service';
 import { releaseService } from '../releases/release.service';
 import { requireAuth, requireRole, AuthRequest } from '../auth/auth.middleware';
@@ -219,6 +220,62 @@ adminRouter.post('/releases', async (req: AuthRequest, res: Response) => {
   try {
     const release = await adminService.adminPublishRelease(req.user!.userId, req.body);
     res.status(201).json({ release });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.post('/releases/:id/settle', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const release = await adminService.settleDeferredRelease(req.user!.userId, id);
+    res.status(200).json({ release });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.get('/ads/campaigns', async (_req: AuthRequest, res: Response) => {
+  try {
+    const campaigns = await adminService.getAdCampaignsForAdmin();
+    res.status(200).json({ campaigns });
+  } catch (error: any) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.patch('/ads/campaigns/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+    const approve = Boolean(req.body?.approve);
+    const campaign = await adminService.reviewAdCampaign(req.user!.userId, id, approve);
+    res.status(200).json({ campaign });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});
+
+adminRouter.post('/notifications/broadcast', async (req: AuthRequest, res: Response) => {
+  try {
+    const { title, message, targetRole, linkUrl } = req.body || {};
+    if (!title?.trim() || !message?.trim()) {
+      res.status(400).json({ error: 'Titre et message requis.' });
+      return;
+    }
+    const result = await notificationService.broadcastToAllUsers({
+      title: title.trim(),
+      message: message.trim(),
+      targetRole: targetRole || 'ALL',
+      linkUrl: linkUrl?.trim() || undefined,
+    });
+    await adminService.logAudit(
+      req.user!.userId,
+      'ADMIN_BROADCAST_PUSH',
+      'NOTIFICATION',
+      'global',
+      `${title.trim()} (${result.sentCount} destinataires)`
+    );
+    res.status(201).json(result);
   } catch (error: any) {
     res.status(400).json({ error: error.message });
   }

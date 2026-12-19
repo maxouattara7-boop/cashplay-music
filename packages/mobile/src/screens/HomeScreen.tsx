@@ -586,7 +586,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             © Jodala Industry 2026-2027 • Tous droits réservés
           </Text>
           <Text style={{ color: '#71717A', fontSize: 11 }}>
-            overlandgroupbf@gmail.com • +226 56196345
+            jodalaindustry@gmail.com • +226 56196345
           </Text>
         </View>
       </ScrollView>
