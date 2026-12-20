@@ -23,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [appMenuOpen, setAppMenuOpen] = useState(false);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -104,10 +105,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-40 w-full border-b border-white/10 bg-black/80 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:px-6 lg:px-8">
         {/* Logo & Slogan */}
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="relative h-11 w-11 flex-shrink-0 overflow-hidden rounded-xl border border-[#008A3B]/40 bg-white p-0.5 shadow-md shadow-[#008A3B]/20 transition-transform group-hover:scale-105">
+        <Link href="/" className="flex items-center gap-2 sm:gap-3 group min-w-0">
+          <div className="relative h-9 w-9 sm:h-11 sm:w-11 flex-shrink-0 overflow-hidden rounded-xl border border-[#008A3B]/40 bg-white p-0.5 shadow-md shadow-[#008A3B]/20 transition-transform group-hover:scale-105">
             <Image
               src="/cashplay-logo.jpg"
               alt="CashPlay Music"
@@ -116,17 +117,17 @@ export const Navbar: React.FC<NavbarProps> = ({
               priority
             />
           </div>
-          <div className="flex flex-col">
-            <span className="text-base font-black tracking-tight text-white group-hover:text-[#008A3B] transition-colors">
+          <div className="flex flex-col min-w-0">
+            <span className="text-sm sm:text-base font-black tracking-tight text-white group-hover:text-[#008A3B] transition-colors truncate">
               CashPlay <span className="text-[#008A3B]">MUSIC</span>
             </span>
-            <span className="text-[10px] font-medium text-gray-400 -mt-0.5 hidden xs:inline">
+            <span className="text-[10px] font-medium text-gray-400 -mt-0.5 hidden sm:inline">
               La musique prend de la valeur.
             </span>
           </div>
         </Link>
 
-        {/* Barre de Recherche (fonctionnelle sur toutes les pages & écrans) */}
+        {/* Barre de Recherche Desktop */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -137,7 +138,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               window.location.href = q ? `/?q=${encodeURIComponent(q)}` : '/';
             }
           }}
-          className="flex flex-1 max-w-[190px] sm:max-w-md mx-2 sm:mx-8"
+          className="hidden md:flex flex-1 max-w-md mx-6"
         >
           <div className="relative w-full">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -149,13 +150,21 @@ export const Navbar: React.FC<NavbarProps> = ({
                 onSearchChange?.(e.target.value);
               }}
               placeholder="Rechercher artistes, titres, genres..."
-              className="w-full rounded-full bg-white/10 py-1.5 sm:py-2 pl-9 sm:pl-10 pr-3 sm:pr-4 text-xs sm:text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+              className="w-full rounded-full bg-white/10 py-2 pl-10 pr-4 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
             />
           </div>
         </form>
 
         {/* Liens & Navigation */}
-        <nav className="flex items-center gap-2 sm:gap-4">
+        <nav className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileSearchOpen((prev) => !prev)}
+            aria-label="Rechercher"
+            className="flex md:hidden h-8 w-8 items-center justify-center rounded-full bg-white/10 border border-white/15 text-gray-200 hover:bg-white/20 transition"
+          >
+            <Search className="h-4 w-4" />
+          </button>
           <Link
             href="/partenariat"
             className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
@@ -359,6 +368,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <MessageCircle className="h-4 w-4 text-[#00D05B]" />
                       <span>Les CashPlayers</span>
                     </Link>
+                    <Link
+                      href="/partenariat"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex sm:hidden items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                    >
+                      <ShieldAlert className="h-4 w-4 text-[#008A3B]" />
+                      <span>Partenariat</span>
+                    </Link>
                     <div className="my-1 border-t border-white/10" />
                     <button
                       type="button"
@@ -386,6 +403,37 @@ export const Navbar: React.FC<NavbarProps> = ({
           )}
         </nav>
       </div>
+
+      {/* Barre de Recherche Mobile dépliable */}
+      {mobileSearchOpen && (
+        <div className="md:hidden border-t border-white/10 px-3 py-2.5 bg-black/95">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const q = localSearch.trim();
+              if (onSearchChange) {
+                onSearchChange(localSearch);
+              } else if (typeof window !== 'undefined') {
+                window.location.href = q ? `/?q=${encodeURIComponent(q)}` : '/';
+              }
+            }}
+            className="relative w-full"
+          >
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+            <input
+              type="text"
+              autoFocus
+              value={onSearchChange ? (searchQuery ?? '') : localSearch}
+              onChange={(e) => {
+                setLocalSearch(e.target.value);
+                onSearchChange?.(e.target.value);
+              }}
+              placeholder="Rechercher artistes, titres, genres..."
+              className="w-full rounded-full bg-white/10 py-2 pl-10 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+            />
+          </form>
+        </div>
+      )}
     </header>
   );
 };

@@ -43,7 +43,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
   const currentSlide = HERO_SLIDES[slideIdx];
 
   return (
-    <section className="keep-dark relative overflow-hidden rounded-3xl bg-zinc-950 p-8 sm:p-12 border border-white/10 shadow-2xl">
+    <section className="keep-dark relative overflow-hidden rounded-3xl bg-zinc-950 p-5 sm:p-12 border border-white/10 shadow-2xl">
       {/* Carrousel d'arrière-plan (rotation toutes les 5 secondes) */}
       <img
         src={currentSlide.image}
@@ -64,10 +64,10 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
         </p>
 
         {/* Boutons d'action */}
-        <div className="mt-8 flex flex-wrap items-center gap-4">
+        <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-4">
           <button
             onClick={onExploreClick}
-            className="flex items-center gap-2.5 rounded-full bg-[#008A3B] px-6 py-3 text-sm font-bold text-white shadow-xl shadow-[#008A3B]/40 hover:bg-[#006B2E] hover:scale-105 transition"
+            className="flex items-center justify-center gap-2.5 rounded-full bg-[#008A3B] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-xl shadow-[#008A3B]/40 hover:bg-[#006B2E] hover:scale-105 transition"
           >
             <Play className="h-4 w-4 fill-current" />
             <span>Écouter le Catalogue</span>
@@ -77,7 +77,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
             href={getAndroidApkDownloadUrl()}
             download="CashPlay-Music.apk"
             rel="noreferrer"
-            className="flex items-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-sm font-semibold text-white border border-[#008A3B]/40 hover:bg-[#008A3B]/20 transition"
+            className="flex items-center justify-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-xs sm:text-sm font-semibold text-white border border-[#008A3B]/40 hover:bg-[#008A3B]/20 transition"
           >
             <Smartphone className="h-4 w-4 text-[#008A3B]" />
             <span>Télécharger l&apos;App Android</span>
@@ -86,7 +86,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
           <button
             type="button"
             onClick={() => setIosGuideOpen(true)}
-            className="flex items-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-sm font-semibold text-white border border-white/20 hover:bg-white/15 transition"
+            className="flex items-center justify-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-xs sm:text-sm font-semibold text-white border border-white/20 hover:bg-white/15 transition"
           >
             <Smartphone className="h-4 w-4 text-blue-400" />
             <span>Installer sur iPhone/iPad</span>

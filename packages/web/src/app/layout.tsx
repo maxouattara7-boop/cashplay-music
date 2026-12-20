@@ -1,5 +1,5 @@
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { AuthProvider } from '../context/AuthContext';
 import { AudioProvider } from '../context/AudioContext';
 import { ThemeProvider } from '../context/ThemeContext';
@@ -19,6 +19,14 @@ export const metadata: Metadata = {
     statusBarStyle: 'black-translucent',
     title: 'CashPlay Music',
   },
+};
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  maximumScale: 5,
+  viewportFit: 'cover',
+  themeColor: '#008A3B',
 };
 
 export default function RootLayout({

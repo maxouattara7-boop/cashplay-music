@@ -8,11 +8,14 @@
   --bg-dark: #111111;
 }
 
+html,
 body {
   background-color: #0c0d0e;
   color: #ffffff;
   font-family: 'Montserrat', sans-serif;
+  max-width: 100%;
   overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
 }
 
 /* Custom scrollbar */
