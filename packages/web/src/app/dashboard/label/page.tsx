@@ -266,6 +266,9 @@ export default function LabelDashboardPage() {
     totalSales: 0,
     totalStreams: 0,
     totalViews: 0,
+    salesRevenueXOF: 0,
+    playlistRevenueXOF: 0,
+    totalGeneratedXOF: 0,
     withdrawableXOF: 0,
   };
   const catalogue = data?.roster || [];
@@ -389,20 +392,43 @@ export default function LabelDashboardPage() {
               <>
                 {/* KPIs */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
-                  <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
+                  <div className="col-span-2 sm:col-span-1 rounded-xl bg-zinc-900/90 p-5 border border-[#008A3B]/40">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Solde Label Disponible</span>
+                      <span>Solde Label (Total généré)</span>
                       <DollarSign className="h-4 w-4 text-[#008A3B]" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
-                      {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} F
+                      {(
+                        stats.totalGeneratedXOF ??
+                        (stats.salesRevenueXOF || 0) + (stats.playlistRevenueXOF || 0)
+                      ).toLocaleString('fr-FR')}{' '}
+                      F
                     </div>
-                    <button
-                      onClick={() => setPayoutModalOpen(true)}
-                      className="mt-3 rounded-lg bg-white/10 px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#008A3B] transition"
-                    >
-                      Demander Retrait
-                    </button>
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg bg-black/40 border border-white/10 px-2.5 py-1.5">
+                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">Ventes</div>
+                        <div className="text-xs font-bold text-white mt-0.5">
+                          {(stats.salesRevenueXOF || 0).toLocaleString('fr-FR')} F
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 border border-white/10 px-2.5 py-1.5">
+                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">Playlists</div>
+                        <div className="text-xs font-bold text-[#008A3B] mt-0.5">
+                          {(stats.playlistRevenueXOF || 0).toLocaleString('fr-FR')} F
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-gray-400">
+                        Retirable : {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} F
+                      </span>
+                      <button
+                        onClick={() => setPayoutModalOpen(true)}
+                        className="rounded-lg bg-[#008A3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#006B2E] transition"
+                      >
+                        Demander Retrait
+                      </button>
+                    </div>
                   </div>
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">

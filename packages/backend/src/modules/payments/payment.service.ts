@@ -179,10 +179,40 @@ export class PaymentService {
           (order.amountXOF * appConfig.commission.creatorPercent) / 100
         );
 
-        await prisma.artistProfile.update({
-          where: { id: order.track.artistId },
-          data: { withdrawableXOF: { increment: creatorShare } },
-        });
+        let labelCredited = 0;
+        if (order.track.releaseId) {
+          const release = await prisma.release
+            .findUnique({
+              where: { id: order.track.releaseId },
+              select: { labelId: true },
+            })
+            .catch(() => null);
+
+          if (release?.labelId) {
+            const relation = await prisma.labelArtistRelation
+              .findFirst({
+                where: { labelId: release.labelId, artistId: order.track.artistId },
+                select: { labelSplitPct: true },
+              })
+              .catch(() => null);
+            const labelPct = relation?.labelSplitPct ?? 30;
+            labelCredited = Math.floor((creatorShare * labelPct) / 100);
+            if (labelCredited > 0) {
+              await prisma.labelProfile.update({
+                where: { id: release.labelId },
+                data: { withdrawableXOF: { increment: labelCredited } },
+              });
+            }
+          }
+        }
+
+        const artistCredited = creatorShare - labelCredited;
+        if (artistCredited > 0) {
+          await prisma.artistProfile.update({
+            where: { id: order.track.artistId },
+            data: { withdrawableXOF: { increment: artistCredited } },
+          });
+        }
       }
     }
 
@@ -218,7 +248,14 @@ export class PaymentService {
 
       const playlistTracks = await prisma.playlistTrack.findMany({
         where: { playlistId: order.playlistId },
-        include: { track: { select: { artistId: true } } },
+        include: {
+          track: {
+            select: {
+              artistId: true,
+              release: { select: { labelId: true } },
+            },
+          },
+        },
       });
       const uniqueArtistIds = Array.from(
         new Set(playlistTracks.map((pt) => pt.track?.artistId).filter(Boolean) as string[])
@@ -229,10 +266,37 @@ export class PaymentService {
         );
         const perArtistShare = Math.floor(creatorPool / uniqueArtistIds.length);
         if (perArtistShare > 0) {
-          await prisma.artistProfile.updateMany({
-            where: { id: { in: uniqueArtistIds } },
-            data: { withdrawableXOF: { increment: perArtistShare } },
-          });
+          for (const artistId of uniqueArtistIds) {
+            const labelId = playlistTracks.find(
+              (pt) => pt.track?.artistId === artistId && pt.track?.release?.labelId
+            )?.track?.release?.labelId;
+
+            let labelCredited = 0;
+            if (labelId) {
+              const relation = await prisma.labelArtistRelation
+                .findFirst({
+                  where: { labelId, artistId },
+                  select: { labelSplitPct: true },
+                })
+                .catch(() => null);
+              const labelPct = relation?.labelSplitPct ?? 30;
+              labelCredited = Math.floor((perArtistShare * labelPct) / 100);
+              if (labelCredited > 0) {
+                await prisma.labelProfile.update({
+                  where: { id: labelId },
+                  data: { withdrawableXOF: { increment: labelCredited } },
+                });
+              }
+            }
+
+            const artistCredited = perArtistShare - labelCredited;
+            if (artistCredited > 0) {
+              await prisma.artistProfile.update({
+                where: { id: artistId },
+                data: { withdrawableXOF: { increment: artistCredited } },
+              });
+            }
+          }
         }
       }
     }

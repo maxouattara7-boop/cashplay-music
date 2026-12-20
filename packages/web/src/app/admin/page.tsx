@@ -387,6 +387,10 @@ export default function AdminDashboardPage() {
                 <strong className="text-white">{(stats.marginsBreakdown?.commissionsXOF ?? stats.platformCommissionXOF).toLocaleString('fr-FR')} F</strong>
               </div>
               <div className="flex justify-between">
+                <span>Playlists (20% achats) :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.playlistsXOF ?? 0).toLocaleString('fr-FR')} F</strong>
+              </div>
+              <div className="flex justify-between">
                 <span>Frais Distrib. CashPlay :</span>
                 <strong className="text-white">{(stats.marginsBreakdown?.cashplayDistributionXOF ?? 0).toLocaleString('fr-FR')} F</strong>
               </div>

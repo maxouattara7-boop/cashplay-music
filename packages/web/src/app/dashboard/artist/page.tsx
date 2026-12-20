@@ -442,15 +442,34 @@ export default function ArtistDashboard() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-[#008A3B]/40">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Solde Disponible (Retrait)</span>
+                      <span>Solde (Total généré)</span>
                       <Wallet className="h-4 w-4 text-[#008A3B]" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
-                      {withdrawable.toLocaleString('fr-FR')} F CFA
+                      {(
+                        dashboardData?.stats?.totalGeneratedXOF ??
+                        (dashboardData?.stats?.salesRevenueXOF ?? 0) +
+                          (dashboardData?.stats?.playlistRevenueXOF ?? 0)
+                      ).toLocaleString('fr-FR')}{' '}
+                      F CFA
                     </div>
-                    <div className="mt-3 flex items-center justify-between">
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <div className="rounded-lg bg-black/40 border border-white/10 px-2.5 py-2">
+                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">Ventes</div>
+                        <div className="text-xs font-bold text-white mt-0.5">
+                          {(dashboardData?.stats?.salesRevenueXOF ?? 0).toLocaleString('fr-FR')} F
+                        </div>
+                      </div>
+                      <div className="rounded-lg bg-black/40 border border-white/10 px-2.5 py-2">
+                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">Playlists</div>
+                        <div className="text-xs font-bold text-[#008A3B] mt-0.5">
+                          {(dashboardData?.stats?.playlistRevenueXOF ?? 0).toLocaleString('fr-FR')} F
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-[11px] text-gray-400">
-                        Total généré : {totalGrossXOF.toLocaleString('fr-FR')} F CFA
+                        Retirable : {withdrawable.toLocaleString('fr-FR')} F CFA
                       </span>
                       <button
                         onClick={() => setPayoutModalOpen(true)}

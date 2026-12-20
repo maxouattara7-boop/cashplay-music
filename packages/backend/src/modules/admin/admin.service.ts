@@ -89,6 +89,8 @@ export class AdminService {
     let topTrueFan: any = null;
     let marginsBreakdown = {
       commissionsXOF: platformCommissionXOF,
+      playlistsXOF: 0,
+      playlistsGrossXOF: 0,
       cashplayDistributionXOF: 0,
       globalDistributionXOF: 0,
       advertisingXOF: 0,
@@ -96,35 +98,45 @@ export class AdminService {
     };
 
     try {
-      const [trackOrdersAgg, donationsAgg, labelSubsAgg, adOrdersAgg] = await Promise.all([
-        prisma.order.aggregate({
-          where: { status: 'COMPLETED', trackId: { not: null } },
-          _sum: { amountXOF: true },
-        }),
-        prisma.donation.aggregate({
-          where: { status: 'COMPLETED' },
-          _sum: { amountXOF: true },
-        }),
-        prisma.order.aggregate({
-          where: {
-            status: 'COMPLETED',
-            trackId: null,
-            releaseId: null,
-            adBannerId: null,
-            amountXOF: appConfig.pricing.labelAnnualSubscription,
-          },
-          _sum: { amountXOF: true },
-        }),
-        prisma.order.aggregate({
-          where: { status: 'COMPLETED', adBannerId: { not: null } },
-          _sum: { amountXOF: true },
-        }),
-      ]);
+      const [trackOrdersAgg, donationsAgg, labelSubsAgg, adOrdersAgg, playlistOrdersAgg] =
+        await Promise.all([
+          prisma.order.aggregate({
+            where: { status: 'COMPLETED', trackId: { not: null } },
+            _sum: { amountXOF: true },
+          }),
+          prisma.donation.aggregate({
+            where: { status: 'COMPLETED' },
+            _sum: { amountXOF: true },
+          }),
+          prisma.order.aggregate({
+            where: {
+              status: 'COMPLETED',
+              trackId: null,
+              releaseId: null,
+              adBannerId: null,
+              playlistId: null,
+              amountXOF: appConfig.pricing.labelAnnualSubscription,
+            },
+            _sum: { amountXOF: true },
+          }),
+          prisma.order.aggregate({
+            where: { status: 'COMPLETED', adBannerId: { not: null } },
+            _sum: { amountXOF: true },
+          }),
+          prisma.order.aggregate({
+            where: { status: 'COMPLETED', playlistId: { not: null } },
+            _sum: { amountXOF: true },
+          }),
+        ]);
 
       const commissionsBase =
         (trackOrdersAgg?._sum?.amountXOF || 0) + (donationsAgg?._sum?.amountXOF || 0);
       const commissionsXOF = Math.floor(
         (commissionsBase * appConfig.commission.platformPercent) / 100
+      );
+      const playlistsGrossXOF = playlistOrdersAgg?._sum?.amountXOF || 0;
+      const playlistsXOF = Math.floor(
+        (playlistsGrossXOF * appConfig.commission.platformPercent) / 100
       );
 
       let cashplayDistFromReleases = 0;
@@ -163,10 +175,16 @@ export class AdminService {
       const globalDistributionXOF = globalDistFromReleases;
       const advertisingXOF = adOrdersAgg?._sum?.amountXOF || 0;
       const totalMarginsXOF =
-        commissionsXOF + cashplayDistributionXOF + globalDistributionXOF + advertisingXOF;
+        commissionsXOF +
+        playlistsXOF +
+        cashplayDistributionXOF +
+        globalDistributionXOF +
+        advertisingXOF;
 
       marginsBreakdown = {
         commissionsXOF,
+        playlistsXOF,
+        playlistsGrossXOF,
         cashplayDistributionXOF,
         globalDistributionXOF,
         advertisingXOF,

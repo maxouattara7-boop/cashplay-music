@@ -40,6 +40,9 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
     totalSales: 0,
     totalViews: 0,
     totalStreams: 0,
+    salesRevenueXOF: 0,
+    playlistRevenueXOF: 0,
+    totalGeneratedXOF: 0,
     withdrawableXOF: 0,
   });
   const [catalogue, setCatalogue] = useState<any[]>([]);
@@ -83,6 +86,9 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
           totalSales: 0,
           totalViews: 0,
           totalStreams: 0,
+          salesRevenueXOF: 0,
+          playlistRevenueXOF: 0,
+          totalGeneratedXOF: 0,
           withdrawableXOF: 0,
         }
       );
@@ -216,15 +222,38 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
         </View>
 
         <View style={styles.walletCard}>
-          <View>
-            <Text style={styles.walletLabel}>Revenus nets Label</Text>
-            <Text style={styles.walletAmount}>
-              {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} FCFA
-            </Text>
+          <View style={styles.walletTopRow}>
+            <View>
+              <Text style={styles.walletLabel}>Solde Label (Total généré)</Text>
+              <Text style={styles.walletAmount}>
+                {(
+                  stats.totalGeneratedXOF ??
+                  (stats.salesRevenueXOF || 0) + (stats.playlistRevenueXOF || 0)
+                ).toLocaleString('fr-FR')}{' '}
+                FCFA
+              </Text>
+              <Text style={styles.grossSub}>
+                Retirable : {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} FCFA
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.withdrawBtn} onPress={() => setShowPayoutModal(true)}>
+              <Text style={styles.withdrawBtnText}>Retirer</Text>
+            </TouchableOpacity>
           </View>
-          <TouchableOpacity style={styles.withdrawBtn} onPress={() => setShowPayoutModal(true)}>
-            <Text style={styles.withdrawBtnText}>Retirer</Text>
-          </TouchableOpacity>
+          <View style={styles.subAccountsRow}>
+            <View style={styles.subAccountBox}>
+              <Text style={styles.subAccountLabel}>Ventes</Text>
+              <Text style={styles.subAccountVal}>
+                {(stats.salesRevenueXOF || 0).toLocaleString('fr-FR')} FCFA
+              </Text>
+            </View>
+            <View style={styles.subAccountBox}>
+              <Text style={styles.subAccountLabel}>Playlists</Text>
+              <Text style={[styles.subAccountVal, { color: CashPlayColors.primary }]}>
+                {(stats.playlistRevenueXOF || 0).toLocaleString('fr-FR')} FCFA
+              </Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.kpiRow}>
@@ -626,9 +655,6 @@ const styles = StyleSheet.create({
   },
   activateText: { color: '#06281E', fontSize: 12, fontWeight: '900' },
   walletCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
     backgroundColor: '#0A0D0B',
     borderRadius: 14,
     padding: 14,
@@ -636,6 +662,28 @@ const styles = StyleSheet.create({
     borderColor: '#27272A',
     marginBottom: 12,
   },
+  walletTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  grossSub: { color: '#6EE7B7', fontSize: 11, marginTop: 2, fontWeight: '600' },
+  subAccountsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginTop: 12,
+  },
+  subAccountBox: {
+    flex: 1,
+    backgroundColor: '#121517',
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: '#27272A',
+  },
+  subAccountLabel: { color: '#9CA3AF', fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  subAccountVal: { color: '#FFF', fontSize: 13, fontWeight: '800', marginTop: 2 },
   walletLabel: { color: '#A1A1AA', fontSize: 11 },
   walletAmount: { color: '#FFF', fontSize: 21, fontWeight: '900', marginTop: 2 },
   withdrawBtn: {
