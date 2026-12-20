@@ -697,4 +697,45 @@ export const mobileApi = {
       body: JSON.stringify(payload),
     });
   },
+
+  async getPublicPlaylists(token?: string) {
+    return mobileFetch<{ playlists: any[] }>('/api/v1/playlists', { token });
+  },
+
+  async buyPlaylist(token: string, playlistId: string) {
+    return this.executeSasPayCheckout(token, {
+      playlistId,
+      paymentMethod: 'SASPAY_CHECKOUT',
+    });
+  },
+
+  async submitSuggestion(token: string, message: string) {
+    return mobileFetch<{ suggestion: any }>('/api/v1/suggestions', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ message }),
+    });
+  },
+
+  async getCurrencyConfig() {
+    return mobileFetch<{
+      code: string;
+      symbol: string;
+      ratePerEuro: number;
+      baseRateXofPerEuro: number;
+    }>('/api/v1/currency');
+  },
 };
+
+export function formatMobileAmount(
+  amountXOF: number,
+  cfg?: { code: string; symbol: string; ratePerEuro: number; baseRateXofPerEuro?: number } | null
+): string {
+  if (!cfg || cfg.code === 'XOF') {
+    return `${Math.round(amountXOF).toLocaleString('fr-FR')} F CFA`;
+  }
+  const base = cfg.baseRateXofPerEuro || 655.957;
+  const converted = amountXOF * (cfg.ratePerEuro / base);
+  const rounded = converted >= 100 ? Math.round(converted) : Math.round(converted * 100) / 100;
+  return `${rounded.toLocaleString('fr-FR')} ${cfg.symbol}`;
+}

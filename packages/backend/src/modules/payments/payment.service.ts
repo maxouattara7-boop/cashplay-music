@@ -8,6 +8,7 @@ export interface InitiatePaymentDTO {
   trackId?: string;
   releaseId?: string;
   adBannerId?: string;
+  playlistId?: string;
   isLabelSubscription?: boolean;
   customAmountXOF?: number; // Pour Achat Fan VIP
   paymentMethod?: string; // ORANGE_MONEY, MOOV_MONEY, WAVE, CARD, SASPAY_CHECKOUT
@@ -61,6 +62,11 @@ export class PaymentService {
       if (!ad) throw new Error('Campagne publicitaire introuvable');
       amountXOF = ad.amountXOF || ad.daysCount * appConfig.pricing.adDailyFeeXOF;
       description = `Campagne publicitaire (${ad.daysCount} jour${ad.daysCount > 1 ? 's' : ''})`;
+    } else if (data.playlistId) {
+      const playlist = await prisma.playlist.findUnique({ where: { id: data.playlistId } });
+      if (!playlist) throw new Error('Playlist introuvable');
+      amountXOF = Math.min(5000, playlist.priceXOF || 5000);
+      description = `Playlist 7 jours : ${playlist.title}`;
     } else if (data.isLabelSubscription) {
       amountXOF = appConfig.pricing.labelAnnualSubscription; // 15 000 FCFA
       description = 'Abonnement annuel Label CashPlay Music';
@@ -82,6 +88,7 @@ export class PaymentService {
         trackId: data.trackId,
         releaseId: data.releaseId,
         adBannerId: data.adBannerId,
+        playlistId: data.playlistId,
         amountXOF,
         isVipPurchase,
         paymentMethod,
@@ -198,10 +205,43 @@ export class PaymentService {
       });
     }
 
+    if (order.playlistId) {
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      await prisma.playlistPurchase.create({
+        data: {
+          userId: order.userId,
+          playlistId: order.playlistId,
+          amountXOF: order.amountXOF,
+          expiresAt,
+        },
+      });
+
+      const playlistTracks = await prisma.playlistTrack.findMany({
+        where: { playlistId: order.playlistId },
+        include: { track: { select: { artistId: true } } },
+      });
+      const uniqueArtistIds = Array.from(
+        new Set(playlistTracks.map((pt) => pt.track?.artistId).filter(Boolean) as string[])
+      );
+      if (uniqueArtistIds.length > 0) {
+        const creatorPool = Math.floor(
+          (order.amountXOF * appConfig.commission.creatorPercent) / 100
+        );
+        const perArtistShare = Math.floor(creatorPool / uniqueArtistIds.length);
+        if (perArtistShare > 0) {
+          await prisma.artistProfile.updateMany({
+            where: { id: { in: uniqueArtistIds } },
+            data: { withdrawableXOF: { increment: perArtistShare } },
+          });
+        }
+      }
+    }
+
     if (
       !order.trackId &&
       !order.releaseId &&
       !order.adBannerId &&
+      !order.playlistId &&
       order.amountXOF === appConfig.pricing.labelAnnualSubscription
     ) {
       const oneYearLater = new Date();

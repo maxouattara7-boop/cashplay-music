@@ -16,6 +16,7 @@ import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
 import { MobileAdCampaignsSection } from '../../components/MobileAdCampaignsSection';
 import { MobileChangePasswordButton } from '../../components/MobileChangePasswordModal';
+import { MobileSuggestionsButton } from '../../components/MobileSuggestionsButton';
 import { OFFICIAL_GENRES } from '../../constants/music';
 import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
@@ -577,6 +578,7 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
       </Modal>
       <MobileAdCampaignsSection token={user.token} />
       <MobileChangePasswordButton token={user.token} />
+      <MobileSuggestionsButton token={user.token} />
     </ScrollView>
   );
 };

@@ -15,6 +15,7 @@ import {
 import { CashPlayColors } from '../theme/colors';
 import { mobileAudio } from '../services/audioManager.service';
 import { mobileApi } from '../services/api.service';
+import { MobilePlaylistsSection } from '../components/MobilePlaylistsSection';
 
 const { width } = Dimensions.get('window');
 const cardWidth = (width - 40) / 2;
@@ -558,6 +559,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             </View>
           </View>
         )}
+
+        {/* Playlists et découverte (avant l'espace publicitaire) */}
+        <MobilePlaylistsSection authToken={authToken} />
 
         {/* Encart publicitaire rectangulaire agrandi (2x hauteur) */}
         {activeAd ? (

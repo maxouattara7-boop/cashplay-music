@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { X, CheckCircle, CreditCard, ArrowRight, Loader2, Crown } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useCurrency } from '../../context/CurrencyContext';
 import { getApiBaseUrl } from '../../lib/api';
 import { recordAbandonedPayment, clearAbandonedPayment } from './PaymentReminderPopup';
 
@@ -15,7 +16,7 @@ export interface PurchaseTarget {
   priceXOF: number;
   isPreOrder?: boolean;
   isVipFlexible?: boolean;
-  targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION' | 'AD_CAMPAIGN';
+  targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION' | 'AD_CAMPAIGN' | 'PLAYLIST';
 }
 
 interface PurchaseModalProps {
@@ -138,6 +139,8 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         payload.isLabelSubscription = true;
       } else if (target.targetType === 'AD_CAMPAIGN') {
         payload.adBannerId = target.id;
+      } else if (target.targetType === 'PLAYLIST') {
+        payload.playlistId = target.id;
       } else {
         payload.trackId = target.id;
         if (target.isVipFlexible) {

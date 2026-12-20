@@ -81,6 +81,8 @@ model User {
   referredBy      Affiliation?     @relation("ReferredUser")
   notifications   Notification[]
   adBanners       AdBanner[]
+  playlistPurchases PlaylistPurchase[]
+  suggestions       UserSuggestion[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -215,8 +217,9 @@ model Track {
 
   purchases  PurchasedTrack[]
   orders     Order[]
-  comments   TrackComment[]
-  streamLogs TrackStreamLog[]
+  comments       TrackComment[]
+  streamLogs     TrackStreamLog[]
+  playlistTracks PlaylistTrack[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -232,6 +235,8 @@ model Order {
   release         Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
   adBannerId      String?
   adBanner        AdBanner?       @relation(fields: [adBannerId], references: [id], onDelete: SetNull)
+  playlistId      String?
+  playlist        Playlist?       @relation(fields: [playlistId], references: [id], onDelete: SetNull)
 
   amountXOF       Int
   isVipPurchase   Boolean         @default(false)
@@ -453,4 +458,66 @@ model Notification {
   createdAt DateTime @default(now())
 
   @@index([userId, createdAt])
+}
+
+model Playlist {
+  id         String             @id @default(uuid())
+  title      String
+  genre      String?
+  coverUrl   String             @db.Text
+  priceXOF   Int                @default(5000)
+  isAuto     Boolean            @default(false)
+  isSpecial  Boolean            @default(false)
+  isHidden   Boolean            @default(false)
+  isFeatured Boolean            @default(false)
+  tracks     PlaylistTrack[]
+  purchases  PlaylistPurchase[]
+  orders     Order[]
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@index([isHidden, isFeatured])
+}
+
+model PlaylistTrack {
+  id         String   @id @default(uuid())
+  playlistId String
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  trackId    String
+  track      Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  position   Int      @default(1)
+  createdAt  DateTime @default(now())
+
+  @@unique([playlistId, trackId])
+}
+
+model PlaylistPurchase {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  playlistId String
+  playlist   Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  amountXOF  Int
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId, playlistId, expiresAt])
+}
+
+model UserSuggestion {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model PlatformCurrencyConfig {
+  id          String   @id @default("default")
+  code        String   @default("XOF")
+  symbol      String   @default("F CFA")
+  ratePerEuro Float    @default(655.957)
+  updatedAt   DateTime @updatedAt
 }

@@ -6,7 +6,7 @@ import { Navbar } from '../../components/navigation/Navbar';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../lib/api';
-import { ArrowLeft, Zap, MessageSquare, Lock, Camera } from 'lucide-react';
+import { ArrowLeft, Zap, MessageSquare, Lock, Camera, Lightbulb, X, CheckCircle } from 'lucide-react';
 
 export default function MelomaneProfilePage() {
   const { user } = useAuth();
@@ -14,6 +14,10 @@ export default function MelomaneProfilePage() {
   const [profile, setProfile] = useState<any | null>(null);
   const [avatarUrl, setAvatarUrl] = useState('');
   const [saving, setSaving] = useState(false);
+  const [suggestionOpen, setSuggestionOpen] = useState(false);
+  const [suggestionMsg, setSuggestionMsg] = useState('');
+  const [sendingSuggestion, setSendingSuggestion] = useState(false);
+  const [suggestionSent, setSuggestionSent] = useState(false);
 
   const loadProfile = useCallback(async () => {
     if (!user?.token) return;
@@ -119,12 +123,25 @@ export default function MelomaneProfilePage() {
                 {saving && <p className="text-[11px] text-[#00D05B] mt-1">Photo enregistrée...</p>}
               </div>
 
-              <Link
-                href="/cashplayers"
-                className="rounded-xl bg-[#008A3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E]"
-              >
-                Rejoindre Les CashPlayers
-              </Link>
+              <div className="flex flex-col sm:flex-row gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSuggestionSent(false);
+                    setSuggestionOpen(true);
+                  }}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-black hover:bg-amber-400 transition"
+                >
+                  <Lightbulb className="h-4 w-4" />
+                  <span>Suggestions à CashPlay</span>
+                </button>
+                <Link
+                  href="/cashplayers"
+                  className="rounded-xl bg-[#008A3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] text-center"
+                >
+                  Rejoindre Les CashPlayers
+                </Link>
+              </div>
             </section>
 
             <section className="rounded-2xl border border-white/10 bg-zinc-900/60 p-6">
@@ -150,6 +167,74 @@ export default function MelomaneProfilePage() {
       </main>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+
+      {suggestionOpen && user?.token && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">
+          <div className="relative w-full max-w-md rounded-2xl border border-amber-500/40 bg-zinc-950 p-6 shadow-2xl space-y-4">
+            <button
+              type="button"
+              onClick={() => setSuggestionOpen(false)}
+              className="absolute right-4 top-4 text-gray-400 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            {suggestionSent ? (
+              <div className="py-6 text-center space-y-2">
+                <CheckCircle className="mx-auto h-12 w-12 text-[#00D05B]" />
+                <h3 className="text-lg font-black text-white">Merci pour votre suggestion !</h3>
+                <p className="text-xs text-gray-300">
+                  Votre message a bien été transmis à l&apos;équipe CashPlay Music.
+                </p>
+              </div>
+            ) : (
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!suggestionMsg.trim()) return;
+                  setSendingSuggestion(true);
+                  try {
+                    await apiFetch('/api/v1/suggestions', {
+                      method: 'POST',
+                      token: user.token,
+                      body: JSON.stringify({ message: suggestionMsg.trim() }),
+                    });
+                    setSuggestionMsg('');
+                    setSuggestionSent(true);
+                    setTimeout(() => setSuggestionOpen(false), 1600);
+                  } finally {
+                    setSendingSuggestion(false);
+                  }
+                }}
+                className="space-y-4"
+              >
+                <div className="flex items-center gap-2">
+                  <Lightbulb className="h-5 w-5 text-amber-400" />
+                  <h3 className="text-lg font-black text-white">Suggestions à CashPlay</h3>
+                </div>
+                <p className="text-xs text-gray-300 leading-relaxed rounded-xl bg-white/5 p-3 border border-white/10">
+                  Votre avis nous intéresse, dites nous ce que vous pensez de CashPlay et faites nous des suggestions pour son amélioration. Nous ferons de notre mieux pour vous satisfaire.
+                </p>
+                <textarea
+                  rows={4}
+                  required
+                  value={suggestionMsg}
+                  onChange={(e) => setSuggestionMsg(e.target.value)}
+                  placeholder="Écrivez votre avis ou suggestion ici..."
+                  className="w-full rounded-xl bg-white/10 p-3 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                />
+                <button
+                  type="submit"
+                  disabled={sendingSuggestion}
+                  className="w-full rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
+                >
+                  {sendingSuggestion ? 'Envoi en cours...' : 'Envoyer'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -13,6 +13,9 @@ import { communityRouter } from './modules/community/community.controller';
 import { uploadRouter } from './modules/uploads/upload.controller';
 import { notificationRouter } from './modules/notifications/notification.controller';
 import { adRouter } from './modules/ads/ad.controller';
+import { playlistRouter } from './modules/playlists/playlist.controller';
+import { suggestionRouter } from './modules/suggestions/suggestion.controller';
+import { currencyRouter } from './modules/currency/currency.controller';
 import { adminService } from './modules/admin/admin.service';
 import { requireAuth, AuthRequest } from './modules/auth/auth.middleware';
 import { createRateLimiter } from './middlewares/security.middleware';
@@ -68,6 +71,9 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/uploads`, uploadRouter);
   app.use(`${appConfig.apiPrefix}/notifications`, notificationRouter);
   app.use(`${appConfig.apiPrefix}/ads`, adRouter);
+  app.use(`${appConfig.apiPrefix}/playlists`, playlistRouter);
+  app.use(`${appConfig.apiPrefix}/suggestions`, suggestionRouter);
+  app.use(`${appConfig.apiPrefix}/currency`, currencyRouter);
 
   app.post(`${appConfig.apiPrefix}/stats/visit`, async (_req: Request, res: Response) => {
     try {

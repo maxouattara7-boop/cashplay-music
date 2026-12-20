@@ -12,6 +12,7 @@ import { AuthModal } from '../components/auth/AuthModal';
 import { PurchaseModal, PurchaseTarget } from '../components/payments/PurchaseModal';
 import { PaymentReminderPopup } from '../components/payments/PaymentReminderPopup';
 import { CashPlayersSection } from '../components/community/CashPlayersSection';
+import { PlaylistsDiscoverySection } from '../components/home/PlaylistsDiscoverySection';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
 import { apiFetch } from '../lib/api';
@@ -516,6 +517,12 @@ export default function HomePage() {
             </div>
           </section>
         )}
+
+        {/* Section Playlists et découverte (avant l'espace publicitaire) */}
+        <PlaylistsDiscoverySection
+          onBuyPlaylist={(target) => setPurchaseTarget(target)}
+          onRequireAuth={() => setAuthModalOpen(true)}
+        />
 
         {/* Communauté Les CashPlayers en bas de la page d'accueil */}
         <section className="mt-16">

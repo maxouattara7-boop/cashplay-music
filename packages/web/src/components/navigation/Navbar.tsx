@@ -3,9 +3,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Search, Music, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Bell } from 'lucide-react';
+import { Search, Music, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Bell, ChevronDown, Smartphone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getAndroidApkDownloadUrl, apiFetch } from '../../lib/api';
+import { IosInstallGuideModal } from './IosInstallGuideModal';
 
 interface NavbarProps {
   onOpenAuth?: () => void;
@@ -22,11 +23,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 }) => {
   const { logout } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [appMenuOpen, setAppMenuOpen] = useState(false);
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState<any[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [localSearch, setLocalSearch] = useState(searchQuery ?? '');
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const appMenuRef = useRef<HTMLDivElement | null>(null);
   const notifRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -39,6 +43,9 @@ export const Navbar: React.FC<NavbarProps> = ({
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setMenuOpen(false);
+      }
+      if (appMenuRef.current && !appMenuRef.current.contains(event.target as Node)) {
+        setAppMenuOpen(false);
       }
       if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
         setNotifOpen(false);
@@ -156,17 +163,57 @@ export const Navbar: React.FC<NavbarProps> = ({
             <span>Partenariat</span>
           </Link>
 
-          <a
-            href={getAndroidApkDownloadUrl()}
-            download="CashPlay-Music.apk"
-            rel="noreferrer"
-            aria-label="Télécharger l'App"
-            className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white border border-white/15 hover:bg-white/20 transition"
-          >
-            <Download className="h-3.5 w-3.5 text-[#008A3B]" />
-            <span className="hidden lg:inline">Télécharger l'App</span>
-            <span className="lg:hidden">App</span>
-          </a>
+          <div className="relative" ref={appMenuRef}>
+            <button
+              type="button"
+              onClick={() => setAppMenuOpen((prev) => !prev)}
+              aria-label="Télécharger l'App"
+              className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white border border-white/15 hover:bg-white/20 transition"
+            >
+              <Download className="h-3.5 w-3.5 text-[#008A3B]" />
+              <span className="hidden lg:inline">App</span>
+              <span className="lg:hidden">App</span>
+              <ChevronDown className="h-3 w-3 opacity-80" />
+            </button>
+
+            {appMenuOpen && (
+              <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-white/10 bg-zinc-950 p-2 shadow-2xl z-50 space-y-1">
+                <a
+                  href={getAndroidApkDownloadUrl()}
+                  download="CashPlay-Music.apk"
+                  rel="noreferrer"
+                  onClick={() => setAppMenuOpen(false)}
+                  className="flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-xs font-bold text-white hover:bg-[#008A3B]/20 transition"
+                >
+                  <Download className="h-4 w-4 text-[#00D05B]" />
+                  <div>
+                    <div>Android (APK)</div>
+                    <div className="text-[10px] font-normal text-gray-400">
+                      Télécharger &amp; installer l&apos;application
+                    </div>
+                  </div>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppMenuOpen(false);
+                    setIosGuideOpen(true);
+                  }}
+                  className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-xs font-bold text-white hover:bg-white/10 transition"
+                >
+                  <Smartphone className="h-4 w-4 text-blue-400" />
+                  <div>
+                    <div>iPhone / iPad</div>
+                    <div className="text-[10px] font-normal text-gray-400">
+                      Mode d&apos;emploi écran d&apos;accueil
+                    </div>
+                  </div>
+                </button>
+              </div>
+            )}
+          </div>
+
+          <IosInstallGuideModal isOpen={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
 
           {user ? (
             <div className="flex items-center gap-2 sm:gap-3">

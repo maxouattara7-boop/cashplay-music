@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { mobileApi } from '../services/api.service';
+import { MobileSuggestionsButton } from '../components/MobileSuggestionsButton';
 import type { UserAuthData } from './AuthScreen';
 
 interface MelomaneProfileScreenProps {
@@ -104,6 +105,8 @@ export const MelomaneProfileScreen: React.FC<MelomaneProfileScreenProps> = ({
       </View>
 
       {loading && <ActivityIndicator size="small" color={CashPlayColors.primary} />}
+
+      <MobileSuggestionsButton token={user.token} />
 
       <View style={styles.sectionCard}>
         <Text style={styles.sectionTitle}>

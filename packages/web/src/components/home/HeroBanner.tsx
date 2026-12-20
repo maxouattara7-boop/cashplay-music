@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { Play, Smartphone } from 'lucide-react';
 import { getAndroidApkDownloadUrl } from '../../lib/api';
+import { IosInstallGuideModal } from '../navigation/IosInstallGuideModal';
 
 interface HeroBannerProps {
   onExploreClick: () => void;
@@ -30,6 +31,7 @@ const HERO_SLIDES = [
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
   const [slideIdx, setSlideIdx] = useState(0);
+  const [iosGuideOpen, setIosGuideOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -80,7 +82,18 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
             <Smartphone className="h-4 w-4 text-[#008A3B]" />
             <span>Télécharger l&apos;App Android</span>
           </a>
+
+          <button
+            type="button"
+            onClick={() => setIosGuideOpen(true)}
+            className="flex items-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-sm font-semibold text-white border border-white/20 hover:bg-white/15 transition"
+          >
+            <Smartphone className="h-4 w-4 text-blue-400" />
+            <span>Installer sur iPhone/iPad</span>
+          </button>
         </div>
+
+        <IosInstallGuideModal isOpen={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
 
         {/* Indicateurs du carrousel */}
         <div className="mt-8 pt-5 border-t border-white/10 flex items-center justify-between gap-4 text-xs text-gray-300">

@@ -4,6 +4,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../../components/navigation/Navbar';
 import { DistributionExportModal } from '../../components/admin/DistributionExportModal';
+import {
+  AdminPlaylistsTab,
+  AdminSuggestionsTab,
+  AdminCurrencyTab,
+} from '../../components/admin/AdminExtraTabs';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch, uploadAudioFile } from '../../lib/api';
@@ -25,7 +30,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'notifications' | 'rewards' | 'audit';
+type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'playlists' | 'suggestions' | 'currency' | 'notifications' | 'rewards' | 'audit';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -495,6 +500,9 @@ export default function AdminDashboardPage() {
             { id: 'users', label: 'Utilisateurs & Labels' },
             { id: 'moderation', label: 'Communauté & Commentaires' },
             { id: 'ads', label: 'Publicité' },
+            { id: 'playlists', label: 'Playlists' },
+            { id: 'suggestions', label: 'Suggestions' },
+            { id: 'currency', label: 'Devise' },
             { id: 'notifications', label: 'Notifications Push' },
             { id: 'rewards', label: 'Récompenses (Top 5)' },
             { id: 'audit', label: "Journal d'Audit" },
@@ -1307,6 +1315,10 @@ export default function AdminDashboardPage() {
             </div>
           </section>
         )}
+
+        {activeTab === 'playlists' && user?.token && <AdminPlaylistsTab token={user.token} />}
+        {activeTab === 'suggestions' && user?.token && <AdminSuggestionsTab token={user.token} />}
+        {activeTab === 'currency' && user?.token && <AdminCurrencyTab token={user.token} />}
 
         {/* Onglet Notifications Push */}
         {activeTab === 'notifications' && (
