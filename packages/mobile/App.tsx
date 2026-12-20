@@ -202,7 +202,7 @@ function AppContent() {
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]}>
-      <StatusBar style={theme === 'light' ? 'dark' : 'light'} />
+      <StatusBar style="light" />
 
       {/* Écran Détail de l'Œuvre */}
       {selectedTrack ? (
