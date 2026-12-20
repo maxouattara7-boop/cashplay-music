@@ -15,6 +15,7 @@ import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
 import { MobileAdCampaignsSection } from '../../components/MobileAdCampaignsSection';
+import { MobileChangePasswordButton } from '../../components/MobileChangePasswordModal';
 import { OFFICIAL_GENRES } from '../../constants/music';
 import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
@@ -49,6 +50,7 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
   const [showAddArtist, setShowAddArtist] = useState(false);
   const [artistStageName, setArtistStageName] = useState('');
   const [artistEmail, setArtistEmail] = useState('');
+  const [artistPassword, setArtistPassword] = useState('');
   const [artistSplitPct, setArtistSplitPct] = useState('70');
   const [savingArtist, setSavingArtist] = useState(false);
 
@@ -124,12 +126,14 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
     try {
       await mobileApi.addLabelRosterArtist(user.token, {
         stageName: artistStageName.trim(),
-        email: artistEmail.trim() || undefined,
+        identifier: artistEmail.trim() || undefined,
+        password: artistPassword.trim() || undefined,
         artistSplitPct: Number(artistSplitPct) || 70,
       });
       setShowAddArtist(false);
       setArtistStageName('');
       setArtistEmail('');
+      setArtistPassword('');
       loadLabel();
     } catch (e: any) {
       Alert.alert('Erreur Catalogue', e?.message || "Impossible d'ajouter cet artiste.");
@@ -351,12 +355,19 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
             />
             <TextInput
               style={styles.input}
-              placeholder="Email du compte artiste (optionnel)"
+              placeholder="Email ou Téléphone du compte artiste"
               placeholderTextColor="#6B7280"
               autoCapitalize="none"
-              keyboardType="email-address"
               value={artistEmail}
               onChangeText={setArtistEmail}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Mot de passe du compte artiste (min. 6 car.)"
+              placeholderTextColor="#6B7280"
+              secureTextEntry
+              value={artistPassword}
+              onChangeText={setArtistPassword}
             />
             <TextInput
               style={styles.input}
@@ -565,6 +576,7 @@ export const LabelSpace: React.FC<LabelSpaceProps> = ({ user, onLogout }) => {
         </View>
       </Modal>
       <MobileAdCampaignsSection token={user.token} />
+      <MobileChangePasswordButton token={user.token} />
     </ScrollView>
   );
 };

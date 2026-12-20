@@ -39,3 +39,17 @@ authRouter.get('/me', requireAuth, async (req: AuthRequest, res: Response) => {
     res.status(404).json({ error: error.message });
   }
 });
+
+authRouter.post('/change-password', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    const result = await authService.changePassword(
+      req.user!.userId,
+      currentPassword || '',
+      newPassword || ''
+    );
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
+  }
+});

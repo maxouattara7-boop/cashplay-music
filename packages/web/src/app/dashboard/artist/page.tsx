@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
+import { ChangePasswordModal } from '../../../components/auth/ChangePasswordModal';
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
 import { AdCampaignManager } from '../../../components/ads/AdCampaignManager';
 import { useAuth } from '../../../context/AuthContext';
@@ -59,6 +60,7 @@ const ARTIST_STATUS_MAP: Record<string, { label: string; style: string }> = {
 export default function ArtistDashboard() {
   const { user, updateAvatarUrl } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [purchaseTarget, setPurchaseTarget] = useState<PurchaseTarget | null>(null);
 
   const [publishModalOpen, setPublishModalOpen] = useState(false);
@@ -361,7 +363,7 @@ export default function ArtistDashboard() {
         ) : (
           <>
             {/* En-tête Studio Artiste */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-amber-950/35 via-zinc-900 to-zinc-950 p-6 border border-amber-500/30">
+            <div className="keep-dark flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-amber-950/35 via-zinc-900 to-zinc-950 p-6 border border-amber-500/30">
               <div>
                 {dashboardData?.profile?.isVerifiedArtist && (
                   <div className="flex items-center gap-2 mb-2">
@@ -402,6 +404,14 @@ export default function ArtistDashboard() {
                 >
                   <ShieldCheck className="h-4 w-4 text-[#00D05B]" />
                   <span>Profil &amp; Carte BBDA/BURIDA</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalOpen(true)}
+                  className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
+                >
+                  <Lock className="h-4 w-4 text-amber-400" />
+                  <span>Mot de passe</span>
                 </button>
                 {dashboardData?.profile?.id && (
                   <Link
@@ -1226,6 +1236,13 @@ export default function ArtistDashboard() {
         }}
       />
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      {user?.token && (
+        <ChangePasswordModal
+          isOpen={passwordModalOpen}
+          onClose={() => setPasswordModalOpen(false)}
+          token={user.token}
+        />
+      )}
     </div>
   );
 }

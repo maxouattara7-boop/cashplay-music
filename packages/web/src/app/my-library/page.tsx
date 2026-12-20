@@ -138,7 +138,7 @@ export default function MyLibraryPage() {
         ) : (
           <>
             {/* Identité visuelle distincte Mélomane / Auditeur */}
-            <div className="mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-950/40 via-zinc-900 to-zinc-950 p-6">
+            <div className="keep-dark mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-950/40 via-zinc-900 to-zinc-950 p-6">
               <div>
                 <span className="inline-flex items-center rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-violet-300 uppercase mb-2">
                   Espace Mélomane • Auditeur
@@ -165,7 +165,7 @@ export default function MyLibraryPage() {
             </div>
 
             {/* Programme d'Affiliation & Viralité */}
-            <section className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#006B2E]/60 via-zinc-900 to-black p-6 border border-[#008A3B]/30 shadow-xl mb-10">
+            <section className="keep-dark relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#006B2E]/60 via-zinc-900 to-black p-6 border border-[#008A3B]/30 shadow-xl mb-10">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
                 <div className="max-w-xl">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-yellow-400/20 px-3 py-1 text-xs font-bold text-yellow-400 border border-yellow-400/30 mb-2">

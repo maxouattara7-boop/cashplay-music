@@ -270,12 +270,20 @@ export const mobileApi = {
 
   async addLabelRosterArtist(
     token: string,
-    payload: { stageName: string; email?: string; artistSplitPct: number }
+    payload: { stageName: string; email?: string; identifier?: string; password?: string; artistSplitPct: number }
   ) {
     return mobileFetch<{ relation: any }>('/api/v1/labels/roster', {
       method: 'POST',
       token,
       body: JSON.stringify(payload),
+    });
+  },
+
+  async changePassword(token: string, currentPassword: string, newPassword: string) {
+    return mobileFetch<{ ok: boolean; message: string }>('/api/v1/auth/change-password', {
+      method: 'POST',
+      token,
+      body: JSON.stringify({ currentPassword, newPassword }),
     });
   },
 

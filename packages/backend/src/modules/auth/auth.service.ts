@@ -396,6 +396,38 @@ export class AuthService {
       labelProfile: user.labelProfile,
     };
   }
+
+  /**
+   * Modification du mot de passe de l'utilisateur connecté (Artiste, Label, Auditeur, Admin)
+   */
+  async changePassword(userId: string, currentPassword: string, newPassword: string) {
+    if (!newPassword || newPassword.trim().length < 6) {
+      throw new Error('Le nouveau mot de passe doit contenir au moins 6 caractères.');
+    }
+
+    const user = await prisma.user.findUnique({ where: { id: userId } });
+    if (!user) {
+      throw new Error('Utilisateur non trouvé');
+    }
+
+    if (user.passwordHash) {
+      if (!currentPassword) {
+        throw new Error('Veuillez saisir votre mot de passe actuel.');
+      }
+      const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+      if (!isValid) {
+        throw new Error('Mot de passe actuel incorrect.');
+      }
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword.trim(), 10);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+
+    return { ok: true, message: 'Mot de passe mis à jour avec succès.' };
+  }
 }
 
 export const authService = new AuthService();

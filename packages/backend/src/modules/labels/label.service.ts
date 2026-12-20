@@ -1,9 +1,13 @@
+import bcrypt from 'bcryptjs';
 import { prisma } from '../../database/prisma.service';
 import { UserRole } from '@prisma/client';
 
 export interface AddRosterArtistDTO {
   stageName: string;
   email?: string;
+  phone?: string;
+  identifier?: string;
+  password?: string;
   artistSplitPct: number;
 }
 
@@ -114,30 +118,65 @@ export class LabelService {
     }
     const labelSplit = 100 - artistSplit;
 
-    let artistProfile = data.email
+    const rawIdentifier = data.identifier?.trim();
+    const resolvedEmail =
+      data.email?.trim() || (rawIdentifier && rawIdentifier.includes('@') ? rawIdentifier : undefined);
+    const resolvedPhone =
+      data.phone?.trim() ||
+      (rawIdentifier && !rawIdentifier.includes('@') ? rawIdentifier : undefined);
+
+    if (data.password && data.password.trim().length < 6) {
+      throw new Error('Le mot de passe artiste doit contenir au moins 6 caractères.');
+    }
+
+    const passwordHash = data.password?.trim()
+      ? await bcrypt.hash(data.password.trim(), 10)
+      : undefined;
+
+    let artistProfile = resolvedEmail
       ? await prisma.artistProfile.findFirst({
-          where: { user: { email: data.email } },
+          where: { user: { email: resolvedEmail } },
         })
-      : null;
+      : resolvedPhone
+        ? await prisma.artistProfile.findFirst({
+            where: { user: { phone: resolvedPhone } },
+          })
+        : null;
 
     if (!artistProfile) {
       const normalizedSlug = data.stageName
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
-      const syntheticEmail =
-        data.email?.trim() || `${normalizedSlug || 'artist'}-${Date.now()}@roster.cashplay.africa`;
+      const finalEmail =
+        resolvedEmail ||
+        (resolvedPhone ? undefined : `${normalizedSlug || 'artist'}-${Date.now()}@roster.cashplay.africa`);
 
-      const existingUser = await prisma.user.findUnique({ where: { email: syntheticEmail } });
+      const existingUser = finalEmail
+        ? await prisma.user.findUnique({ where: { email: finalEmail } })
+        : resolvedPhone
+          ? await prisma.user.findUnique({ where: { phone: resolvedPhone } })
+          : null;
+
       const targetUser =
         existingUser ||
         (await prisma.user.create({
           data: {
-            email: syntheticEmail,
+            email: finalEmail,
+            phone: resolvedPhone,
+            passwordHash,
             fullName: data.stageName,
             role: UserRole.ARTIST,
+            isVerified: Boolean(passwordHash),
           },
         }));
+
+      if (existingUser && passwordHash && !existingUser.passwordHash) {
+        await prisma.user.update({
+          where: { id: existingUser.id },
+          data: { passwordHash },
+        });
+      }
 
       artistProfile =
         (await prisma.artistProfile.findUnique({ where: { userId: targetUser.id } })) ||
@@ -145,7 +184,7 @@ export class LabelService {
           data: {
             userId: targetUser.id,
             stageName: data.stageName,
-            isClaimed: false,
+            isClaimed: Boolean(passwordHash),
           },
         }));
     }

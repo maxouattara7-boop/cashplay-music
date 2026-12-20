@@ -88,8 +88,12 @@ html.light-theme .keep-dark .bg-zinc-950 {
   border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
-html.light-theme .keep-dark .bg-zinc-900\/90 {
-  background-color: rgba(24, 24, 27, 0.9) !important;
+html.light-theme .keep-dark .bg-zinc-900,
+html.light-theme .keep-dark .bg-zinc-900\/90,
+html.light-theme .keep-dark .bg-zinc-900\/80,
+html.light-theme .keep-dark .bg-zinc-900\/70 {
+  background-color: rgba(24, 24, 27, 0.92) !important;
+  border-color: rgba(255, 255, 255, 0.12) !important;
 }
 
 html.light-theme .keep-dark .text-white,
@@ -107,4 +111,22 @@ html.light-theme .keep-dark .text-gray-300 {
 
 html.light-theme .keep-dark .text-gray-400 {
   color: #9ca3af !important;
+}
+
+html.light-theme .keep-dark .text-emerald-200,
+html.light-theme .keep-dark .text-emerald-300 {
+  color: #a7f3d0 !important;
+}
+
+html.light-theme .keep-dark .text-violet-200,
+html.light-theme .keep-dark .text-violet-300 {
+  color: #ddd6fe !important;
+}
+
+html.light-theme input:not(.keep-dark input),
+html.light-theme textarea:not(.keep-dark textarea),
+html.light-theme select:not(.keep-dark select) {
+  background-color: #f3f4f6 !important;
+  color: #111827 !important;
+  border-color: rgba(0, 0, 0, 0.15) !important;
 }

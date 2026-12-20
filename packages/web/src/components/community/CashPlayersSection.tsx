@@ -144,7 +144,7 @@ export const CashPlayersSection: React.FC<CashPlayersSectionProps> = ({
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-[#008A3B]/30 bg-gradient-to-r from-[#006B2E]/30 via-zinc-900 to-zinc-950 p-6">
+      <section className="keep-dark rounded-2xl border border-[#008A3B]/30 bg-gradient-to-r from-[#006B2E]/30 via-zinc-900 to-zinc-950 p-6">
         <div className="flex items-center gap-2.5">
           <MessageCircle className="h-6 w-6 text-[#00D05B]" />
           <h2 className="text-xl sm:text-2xl font-black text-white">

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
+import { ChangePasswordModal } from '../../../components/auth/ChangePasswordModal';
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
 import { AdCampaignManager } from '../../../components/ads/AdCampaignManager';
 import { useAuth } from '../../../context/AuthContext';
@@ -49,8 +50,10 @@ export default function LabelDashboardPage() {
   const [catalogueModalOpen, setCatalogueModalOpen] = useState(false);
   const [stageName, setStageName] = useState('');
   const [artistEmail, setArtistEmail] = useState('');
+  const [artistPassword, setArtistPassword] = useState('');
   const [artistSplitPct, setArtistSplitPct] = useState('70');
   const [savingArtist, setSavingArtist] = useState(false);
+  const [passwordModalOpen, setPasswordModalOpen] = useState(false);
 
   const [payoutModalOpen, setPayoutModalOpen] = useState(false);
   const [payoutAmount, setPayoutAmount] = useState('5000');
@@ -134,12 +137,14 @@ export default function LabelDashboardPage() {
         token: user.token,
         body: JSON.stringify({
           stageName: stageName.trim(),
-          email: artistEmail.trim() || undefined,
+          identifier: artistEmail.trim() || undefined,
+          password: artistPassword.trim() || undefined,
           artistSplitPct: Number(artistSplitPct),
         }),
       });
       setStageName('');
       setArtistEmail('');
+      setArtistPassword('');
       setCatalogueModalOpen(false);
       await loadLabelData();
     } catch (err: any) {
@@ -296,7 +301,7 @@ export default function LabelDashboardPage() {
         ) : (
           <>
             {/* En-tête Label */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#006B2E]/30 via-zinc-950 to-black p-6 border border-[#008A3B]/30">
+            <div className="keep-dark flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-[#006B2E]/30 via-zinc-950 to-black p-6 border border-[#008A3B]/30">
               <div>
                 <div className="flex items-center gap-2">
                   <Building2 className="h-6 w-6 text-[#008A3B]" />
@@ -352,6 +357,13 @@ export default function LabelDashboardPage() {
                 >
                   <Music className="h-4 w-4 text-emerald-400" />
                   <span>Publier un projet</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPasswordModalOpen(true)}
+                  className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
+                >
+                  <span>Mot de passe</span>
                 </button>
               </div>
             </div>
@@ -618,12 +630,27 @@ export default function LabelDashboardPage() {
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-gray-300 block mb-1">Email (optionnel)</label>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">
+                Email ou Téléphone de l&apos;artiste
+              </label>
               <input
-                type="email"
+                type="text"
                 value={artistEmail}
                 onChange={(e) => setArtistEmail(e.target.value)}
-                placeholder="artiste@email.com"
+                placeholder="artiste@email.com ou +226 70 XX XX XX"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">
+                Mot de passe du compte artiste (min. 6 caractères)
+              </label>
+              <input
+                type="password"
+                minLength={6}
+                value={artistPassword}
+                onChange={(e) => setArtistPassword(e.target.value)}
+                placeholder="Permet à l'artiste de se connecter"
                 className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
               />
             </div>
@@ -1164,6 +1191,13 @@ export default function LabelDashboardPage() {
         onSuccess={() => loadLabelData()}
       />
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
+      {user?.token && (
+        <ChangePasswordModal
+          isOpen={passwordModalOpen}
+          onClose={() => setPasswordModalOpen(false)}
+          token={user.token}
+        />
+      )}
     </div>
   );
 }

@@ -33,7 +33,7 @@ export default function PartenariatPage() {
         </Link>
 
         {/* En-tête Partenariat */}
-        <section className="rounded-3xl border border-[#008A3B]/30 bg-gradient-to-br from-[#006B2E]/35 via-zinc-900 to-black p-8 sm:p-12 shadow-2xl">
+        <section className="keep-dark rounded-3xl border border-[#008A3B]/30 bg-gradient-to-br from-[#006B2E]/35 via-zinc-900 to-black p-8 sm:p-12 shadow-2xl">
           <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight">
             Monétisez votre musique directement avec <span className="text-[#008A3B]">CashPlay Music</span>
           </h1>
@@ -128,7 +128,7 @@ export default function PartenariatPage() {
         </section>
 
         {/* Encart Distribution Globale (+150 plateformes) */}
-        <section className="mt-8 rounded-2xl border border-[#008A3B]/40 bg-gradient-to-r from-[#006B2E]/25 via-zinc-900 to-zinc-950 p-7">
+        <section className="keep-dark mt-8 rounded-2xl border border-[#008A3B]/40 bg-gradient-to-r from-[#006B2E]/25 via-zinc-900 to-zinc-950 p-7">
           <h2 className="text-lg sm:text-xl font-black text-white">
             Offre de distribution globale (+150 plateformes musicales)
           </h2>

@@ -15,6 +15,7 @@ import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
 import { MobilePayoutModal } from '../../components/MobilePayoutModal';
 import { MobileAdCampaignsSection } from '../../components/MobileAdCampaignsSection';
+import { MobileChangePasswordButton } from '../../components/MobileChangePasswordModal';
 import { OFFICIAL_GENRES, hasForbiddenStreamingLink } from '../../constants/music';
 import { pickAndUploadAudioFile } from '../../utils/audioPicker';
 import type { UserAuthData } from '../AuthScreen';
@@ -800,6 +801,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         </View>
       </Modal>
       <MobileAdCampaignsSection token={user.token} />
+      <MobileChangePasswordButton token={user.token} />
     </ScrollView>
   );
 };
