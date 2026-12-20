@@ -20,6 +20,67 @@ import { mobileApi, getGoogleOAuthConfig } from '../services/api.service';
 
 WebBrowser.maybeCompleteAuthSession();
 
+interface GoogleOAuthButtonProps {
+  webClientId?: string;
+  androidClientId?: string;
+  iosClientId?: string;
+  isLoading: boolean;
+  onStart: () => void;
+  onSuccessToken: (tokens: { accessToken?: string; idToken?: string }) => void;
+  onError: (msg: string) => void;
+}
+
+const GoogleOAuthButton: React.FC<GoogleOAuthButtonProps> = ({
+  webClientId,
+  androidClientId,
+  iosClientId,
+  isLoading,
+  onStart,
+  onSuccessToken,
+  onError,
+}) => {
+  const [request, response, promptAsync] = Google.useAuthRequest({
+    webClientId,
+    androidClientId,
+    iosClientId,
+  });
+
+  useEffect(() => {
+    if (response?.type === 'success') {
+      const accessToken = response.authentication?.accessToken;
+      const idToken = response.params?.id_token;
+      if (!accessToken && !idToken) {
+        onError('Jeton Google manquant lors de la réponse OAuth.');
+        return;
+      }
+      onSuccessToken({ accessToken, idToken });
+    } else if (response?.type === 'error') {
+      onError('Connexion Google annulée ou refusée.');
+    }
+  }, [response]);
+
+  return (
+    <TouchableOpacity
+      style={[styles.googleButton, isLoading && { opacity: 0.65 }]}
+      onPress={() => {
+        if (!request) {
+          onError('Initialisation Google OAuth en cours...');
+          return;
+        }
+        onStart();
+        void promptAsync();
+      }}
+      disabled={isLoading}
+      activeOpacity={0.85}
+    >
+      <View style={styles.googleBadge}>
+        <Text style={styles.googleLetter}>G</Text>
+      </View>
+      <Text style={styles.googleText}>Continuer avec Google</Text>
+    </TouchableOpacity>
+  );
+};
+
 export interface UserAuthData {
   id?: string;
   name: string;
@@ -52,67 +113,51 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
 
   const googleConfig = getGoogleOAuthConfig();
   const isGoogleConfigured = Boolean(
-    googleConfig.webClientId || googleConfig.androidClientId || googleConfig.iosClientId
+    Platform.OS === 'android'
+      ? googleConfig.androidClientId
+      : Platform.OS === 'ios'
+        ? googleConfig.iosClientId
+        : googleConfig.webClientId
   );
 
-  const [request, response, promptAsync] = Google.useAuthRequest({
-    webClientId: googleConfig.webClientId || 'unconfigured-web-client-id',
-    androidClientId: googleConfig.androidClientId,
-    iosClientId: googleConfig.iosClientId,
-  });
-
-  useEffect(() => {
-    if (response?.type === 'success') {
-      const accessToken = response.authentication?.accessToken;
-      const idToken = response.params?.id_token;
-      if (!accessToken && !idToken) {
-        setErrorMessage('Jeton Google manquant lors de la réponse OAuth.');
-        return;
-      }
-
-      setIsLoading(true);
-      setErrorMessage('');
-      mobileApi
-        .loginWithGoogle({
-          accessToken,
-          idToken,
-          role,
-          stageName: role === 'artist' ? stageName.trim() || undefined : undefined,
-          labelName: role === 'label' ? labelName.trim() || undefined : undefined,
-          referralCode: referralCode.trim() || undefined,
-        })
-        .then((session) => {
-          onLoginSuccess({
-            id: session.id,
-            name: session.name,
-            identifier: session.identifier,
-            role: session.role,
-            token: session.token,
-            referralCode: session.referralCode,
-          });
-        })
-        .catch((err: any) => {
-          setErrorMessage(err?.message || 'Erreur lors de la connexion Google.');
-        })
-        .finally(() => setIsLoading(false));
-    } else if (response?.type === 'error') {
-      setErrorMessage('Connexion Google annulée ou refusée.');
-    }
-  }, [response]);
-
-  const handleGoogleLogin = async () => {
+  const handleGoogleSuccessTokens = ({
+    accessToken,
+    idToken,
+  }: {
+    accessToken?: string;
+    idToken?: string;
+  }) => {
+    setIsLoading(true);
     setErrorMessage('');
-    if (!isGoogleConfigured) {
-      setErrorMessage(
-        'Connexion Gmail non configurée : renseignez EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID / googleAndroidClientId.'
-      );
-      return;
-    }
-    if (!request) {
-      setErrorMessage('Initialisation Google OAuth en cours...');
-      return;
-    }
-    await promptAsync();
+    mobileApi
+      .loginWithGoogle({
+        accessToken,
+        idToken,
+        role,
+        stageName: role === 'artist' ? stageName.trim() || undefined : undefined,
+        labelName: role === 'label' ? labelName.trim() || undefined : undefined,
+        referralCode: referralCode.trim() || undefined,
+      })
+      .then((session) => {
+        onLoginSuccess({
+          id: session.id,
+          name: session.name,
+          identifier: session.identifier,
+          role: session.role,
+          token: session.token,
+          referralCode: session.referralCode,
+        });
+      })
+      .catch((err: any) => {
+        setErrorMessage(err?.message || 'Erreur lors de la connexion Google.');
+      })
+      .finally(() => setIsLoading(false));
+  };
+
+  const handleGoogleFallbackPress = () => {
+    setErrorMessage(
+      'Connexion Gmail non configurée sur cette build : utilisez votre email/téléphone et mot de passe.'
+    );
   };
 
   const handleSubmit = async () => {
@@ -192,17 +237,29 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
           </View>
 
           {/* Bouton Google Officiel (en haut, identique au Web) */}
-          <TouchableOpacity
-            style={[styles.googleButton, isLoading && { opacity: 0.65 }]}
-            onPress={handleGoogleLogin}
-            disabled={isLoading}
-            activeOpacity={0.85}
-          >
-            <View style={styles.googleBadge}>
-              <Text style={styles.googleLetter}>G</Text>
-            </View>
-            <Text style={styles.googleText}>Continuer avec Google</Text>
-          </TouchableOpacity>
+          {isGoogleConfigured ? (
+            <GoogleOAuthButton
+              webClientId={googleConfig.webClientId}
+              androidClientId={googleConfig.androidClientId}
+              iosClientId={googleConfig.iosClientId}
+              isLoading={isLoading}
+              onStart={() => setErrorMessage('')}
+              onSuccessToken={handleGoogleSuccessTokens}
+              onError={setErrorMessage}
+            />
+          ) : (
+            <TouchableOpacity
+              style={[styles.googleButton, isLoading && { opacity: 0.65 }]}
+              onPress={handleGoogleFallbackPress}
+              disabled={isLoading}
+              activeOpacity={0.85}
+            >
+              <View style={styles.googleBadge}>
+                <Text style={styles.googleLetter}>G</Text>
+              </View>
+              <Text style={styles.googleText}>Continuer avec Google</Text>
+            </TouchableOpacity>
+          )}
 
           {/* Séparateur */}
           <View style={styles.dividerRow}>
