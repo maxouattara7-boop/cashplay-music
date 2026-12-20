@@ -5,6 +5,7 @@ import { AudioProvider } from '../context/AudioContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { CurrencyProvider } from '../context/CurrencyContext';
 import { GlobalAdFooter } from '../components/navigation/GlobalAdFooter';
+import { PwaInstallBanner } from '../components/navigation/PwaInstallBanner';
 
 export const metadata: Metadata = {
   title: 'CashPlay Music — Distribuer, Vendre, Écouter',
@@ -55,6 +56,7 @@ export default function RootLayout({
               <AudioProvider>
                 {children}
                 <GlobalAdFooter />
+                <PwaInstallBanner />
               </AudioProvider>
             </AuthProvider>
           </CurrencyProvider>
