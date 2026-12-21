@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Play, Pause, ShoppingBag, Heart, Share2, Headphones, Eye } from 'lucide-react';
+import { Play, Pause, ShoppingBag, Heart, Share2, Headphones, Eye, Check } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
 import { useAuth } from '../../context/AuthContext';
 import { apiFetch } from '../../lib/api';
@@ -49,6 +49,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
   const [liked, setLiked] = useState(Boolean(track.likedByMe));
   const [likeCount, setLikeCount] = useState(track.likeCount ?? 0);
   const [liking, setLiking] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
 
   useEffect(() => {
     setLiked(Boolean(track.likedByMe));
@@ -84,6 +85,32 @@ export const TrackCard: React.FC<TrackCardProps> = ({
     } finally {
       setLiking(false);
     }
+  };
+
+  const handleShare = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (typeof window === 'undefined') return;
+    const shareUrl = `${window.location.origin}/?track=${encodeURIComponent(track.id)}`;
+    const shareText = `Écoute et achète "${track.title}" de ${track.artistName} sur CashPlay Music`;
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({
+          title: `${track.title} — ${track.artistName}`,
+          text: shareText,
+          url: shareUrl,
+        });
+        return;
+      } catch {
+        // Fallback copie presse-papiers si annulé ou non supporté
+      }
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(shareUrl).catch(() => null);
+    }
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
   };
 
   return (
@@ -202,11 +229,13 @@ export const TrackCard: React.FC<TrackCardProps> = ({
             </button>
             <button
               type="button"
-              onClick={(e) => e.stopPropagation()}
-              className="p-1 hover:text-white transition"
-              title="Partager"
+              onClick={handleShare}
+              className={`inline-flex items-center gap-1 rounded-md p-1 transition ${
+                copiedLink ? 'text-[#00D05B]' : 'hover:text-white'
+              }`}
+              title={copiedLink ? 'Lien copié !' : "Partager le lien d'achat"}
             >
-              <Share2 className="h-3.5 w-3.5" />
+              {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
             </button>
           </div>
         </div>

@@ -12,6 +12,7 @@ import {
   RefreshControl,
   Linking,
   Alert,
+  Share,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { mobileAudio } from '../services/audioManager.service';
@@ -326,6 +327,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
     }
   };
 
+  const handleShareTrack = async (item: CatalogTrackCard) => {
+    try {
+      const shareUrl = `https://cashplay-music.onrender.com/?track=${encodeURIComponent(item.id)}`;
+      await Share.share({
+        message: `Écoute et achète "${item.title}" de ${item.artist} sur CashPlay Music : ${shareUrl}`,
+        url: shareUrl,
+      });
+    } catch {
+      // Ignore si annulé
+    }
+  };
+
   return (
     <View style={styles.container}>
       {/* Barre de Recherche dépliable */}
@@ -552,27 +565,42 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {/* Prix en XOF et Nombre de Ventes (avec badge net et espacé) */}
                 <View style={styles.priceAndSalesRow}>
                   <Text style={styles.priceXOFText}>{item.priceXOF}</Text>
-                  <TouchableOpacity
-                    onPress={() => handleToggleLike(item.id)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                      paddingHorizontal: 8,
-                      paddingVertical: 3,
-                      borderRadius: 99,
-                      backgroundColor: item.likedByMe ? 'rgba(239, 68, 68, 0.16)' : '#18181B',
-                      borderWidth: 1,
-                      borderColor: item.likedByMe ? 'rgba(239, 68, 68, 0.45)' : '#27272A',
-                    }}
-                  >
-                    <Text style={{ color: item.likedByMe ? '#EF4444' : '#A1A1AA', fontSize: 12 }}>
-                      {item.likedByMe ? '♥' : '♡'}
-                    </Text>
-                    <Text style={{ color: item.likedByMe ? '#FCA5A5' : '#D4D4D8', fontSize: 11, fontWeight: '700' }}>
-                      {item.likeCount ?? 0}
-                    </Text>
-                  </TouchableOpacity>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <TouchableOpacity
+                      onPress={() => handleToggleLike(item.id)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        gap: 4,
+                        paddingHorizontal: 8,
+                        paddingVertical: 3,
+                        borderRadius: 99,
+                        backgroundColor: item.likedByMe ? 'rgba(239, 68, 68, 0.16)' : '#18181B',
+                        borderWidth: 1,
+                        borderColor: item.likedByMe ? 'rgba(239, 68, 68, 0.45)' : '#27272A',
+                      }}
+                    >
+                      <Text style={{ color: item.likedByMe ? '#EF4444' : '#A1A1AA', fontSize: 12 }}>
+                        {item.likedByMe ? '♥' : '♡'}
+                      </Text>
+                      <Text style={{ color: item.likedByMe ? '#FCA5A5' : '#D4D4D8', fontSize: 11, fontWeight: '700' }}>
+                        {item.likeCount ?? 0}
+                      </Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => handleShareTrack(item)}
+                      style={{
+                        paddingHorizontal: 7,
+                        paddingVertical: 3,
+                        borderRadius: 99,
+                        backgroundColor: '#18181B',
+                        borderWidth: 1,
+                        borderColor: '#27272A',
+                      }}
+                    >
+                      <Text style={{ color: '#D4D4D8', fontSize: 11, fontWeight: '700' }}>↗</Text>
+                    </TouchableOpacity>
+                  </View>
                 </View>
                 <View style={[styles.salesBadge, { marginTop: 4, alignSelf: 'flex-start' }]}>
                   <Text style={styles.salesCountText}>
