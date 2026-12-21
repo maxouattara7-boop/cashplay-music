@@ -11,6 +11,7 @@ import {
   ActivityIndicator,
   RefreshControl,
   Linking,
+  Alert,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
 import { mobileAudio } from '../services/audioManager.service';
@@ -42,6 +43,8 @@ interface CatalogTrackCard {
   salesCount: number;
   streamCount: number;
   viewCount: number;
+  likeCount?: number;
+  likedByMe?: boolean;
   coverUrl: string;
   audioUri: string;
   isPreOrder: boolean;
@@ -104,7 +107,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
     try {
       const [{ tracks }, preRes] = await Promise.all([
-        mobileApi.getTracks(),
+        mobileApi.getTracks(undefined, authToken),
         mobileApi.getPreOrders().catch(() => ({ releases: [] })),
       ]);
       const mapped: CatalogTrackCard[] = (tracks || []).map((t: any) => ({
@@ -118,6 +121,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         salesCount: t.saleCount ?? 0,
         streamCount: t.streamCount ?? 0,
         viewCount: t.viewCount ?? 0,
+        likeCount: t.likeCount ?? 0,
+        likedByMe: Boolean(t.likedByMe),
         coverUrl:
           t.release?.coverUrl ||
           'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
@@ -144,6 +149,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             salesCount: lead.saleCount ?? 0,
             streamCount: lead.streamCount ?? 0,
             viewCount: lead.viewCount ?? 0,
+            likeCount: lead.likeCount ?? 0,
+            likedByMe: Boolean(lead.likedByMe),
             coverUrl:
               r.coverUrl ||
               'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
@@ -190,6 +197,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             salesCount: t.saleCount ?? 0,
             streamCount: t.streamCount ?? 0,
             viewCount: t.viewCount ?? 0,
+            likeCount: t.likeCount ?? 0,
+            likedByMe: Boolean(t.likedByMe),
             isExplicit: Boolean(t.isExplicit),
             featuringNames: t.featuringNames || null,
             coverUrl:
@@ -276,6 +285,45 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       isPreview: true,
     });
     mobileAudio.play();
+  };
+
+  const handleToggleLike = async (trackId: string) => {
+    if (!authToken) {
+      Alert.alert('Connexion requise', 'Connectez-vous pour aimer ce morceau.');
+      return;
+    }
+    const updateList = (list: CatalogTrackCard[], nextLiked?: boolean, nextCount?: number) =>
+      list.map((t) => {
+        if (t.id !== trackId) return t;
+        const wasLiked = Boolean(t.likedByMe);
+        const curCount = t.likeCount ?? 0;
+        return {
+          ...t,
+          likedByMe: nextLiked !== undefined ? nextLiked : !wasLiked,
+          likeCount:
+            nextCount !== undefined
+              ? nextCount
+              : wasLiked
+                ? Math.max(0, curCount - 1)
+                : curCount + 1,
+        };
+      });
+
+    setCatalogTracks((prev) => updateList(prev));
+    setExclusives((prev) => updateList(prev));
+    setRecommendations((prev) => updateList(prev));
+
+    try {
+      const res = await mobileApi.toggleTrackLike(trackId, authToken);
+      setCatalogTracks((prev) => updateList(prev, res.likedByMe, res.likeCount));
+      setExclusives((prev) => updateList(prev, res.likedByMe, res.likeCount));
+      setRecommendations((prev) => updateList(prev, res.likedByMe, res.likeCount));
+    } catch {
+      // Revert if network error
+      setCatalogTracks((prev) => updateList(prev));
+      setExclusives((prev) => updateList(prev));
+      setRecommendations((prev) => updateList(prev));
+    }
   };
 
   return (
@@ -504,11 +552,32 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 {/* Prix en XOF et Nombre de Ventes (avec badge net et espacé) */}
                 <View style={styles.priceAndSalesRow}>
                   <Text style={styles.priceXOFText}>{item.priceXOF}</Text>
-                  <View style={styles.salesBadge}>
-                    <Text style={styles.salesCountText}>
-                      {item.viewCount} vues • {item.streamCount} écoutes • {item.salesCount} {item.salesCount > 1 ? 'achats' : 'achat'}
+                  <TouchableOpacity
+                    onPress={() => handleToggleLike(item.id)}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 4,
+                      paddingHorizontal: 8,
+                      paddingVertical: 3,
+                      borderRadius: 99,
+                      backgroundColor: item.likedByMe ? 'rgba(239, 68, 68, 0.16)' : '#18181B',
+                      borderWidth: 1,
+                      borderColor: item.likedByMe ? 'rgba(239, 68, 68, 0.45)' : '#27272A',
+                    }}
+                  >
+                    <Text style={{ color: item.likedByMe ? '#EF4444' : '#A1A1AA', fontSize: 12 }}>
+                      {item.likedByMe ? '♥' : '♡'}
                     </Text>
-                  </View>
+                    <Text style={{ color: item.likedByMe ? '#FCA5A5' : '#D4D4D8', fontSize: 11, fontWeight: '700' }}>
+                      {item.likeCount ?? 0}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+                <View style={[styles.salesBadge, { marginTop: 4, alignSelf: 'flex-start' }]}>
+                  <Text style={styles.salesCountText}>
+                    {item.viewCount} vues • {item.streamCount} écoutes • {item.salesCount} {item.salesCount > 1 ? 'achats' : 'achat'}
+                  </Text>
                 </View>
               </View>
             </TouchableOpacity>

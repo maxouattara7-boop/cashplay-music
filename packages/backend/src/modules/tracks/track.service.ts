@@ -42,7 +42,12 @@ function validateSocialUrl(url: string | undefined, platform: 'facebook' | 'snap
 }
 
 export class TrackService {
-  async getPublicTracks(query?: { genre?: string; search?: string; limit?: number }) {
+  async getPublicTracks(query?: {
+    genre?: string;
+    search?: string;
+    limit?: number;
+    viewerUserId?: string;
+  }) {
     const releaseFilter: any = {
       status: ReleaseStatus.APPROVED,
     };
@@ -94,7 +99,57 @@ export class TrackService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return tracks;
+    let likedTrackIds = new Set<string>();
+    if (query?.viewerUserId && tracks.length > 0 && prisma.trackLike) {
+      const likes = await prisma.trackLike
+        .findMany({
+          where: {
+            userId: query.viewerUserId,
+            trackId: { in: tracks.map((t) => t.id) },
+          },
+          select: { trackId: true },
+        })
+        .catch(() => []);
+      likedTrackIds = new Set(likes.map((l) => l.trackId));
+    }
+
+    return tracks.map((t) => ({
+      ...t,
+      likedByMe: likedTrackIds.has(t.id),
+    }));
+  }
+
+  async toggleTrackLike(trackId: string, userId: string) {
+    const track = await prisma.track.findUnique({
+      where: { id: trackId },
+      select: { id: true, likeCount: true },
+    });
+    if (!track) {
+      throw new Error('Morceau introuvable');
+    }
+
+    const existing = await prisma.trackLike.findUnique({
+      where: { trackId_userId: { trackId, userId } },
+      select: { id: true },
+    });
+
+    if (existing) {
+      await prisma.trackLike.delete({ where: { id: existing.id } });
+      const nextCount = Math.max(0, (track.likeCount || 0) - 1);
+      await prisma.track.update({
+        where: { id: trackId },
+        data: { likeCount: nextCount },
+      });
+      return { id: trackId, likeCount: nextCount, likedByMe: false };
+    } else {
+      await prisma.trackLike.create({ data: { trackId, userId } });
+      const updated = await prisma.track.update({
+        where: { id: trackId },
+        data: { likeCount: { increment: 1 } },
+        select: { likeCount: true },
+      });
+      return { id: trackId, likeCount: updated.likeCount, likedByMe: true };
+    }
   }
 
   async getMyPurchasedTracks(userId: string) {

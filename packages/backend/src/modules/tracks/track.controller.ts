@@ -14,10 +14,21 @@ export const artistRouter = Router();
 trackRouter.get('/', async (req: Request, res: Response) => {
   try {
     const { genre, search, limit } = req.query;
+    let viewerUserId: string | undefined;
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer ')) {
+      try {
+        const decoded = jwt.verify(authHeader.slice(7), appConfig.jwt.secret) as { userId?: string };
+        viewerUserId = decoded.userId;
+      } catch {
+        // ignore optional invalid token
+      }
+    }
     const tracks = await trackService.getPublicTracks({
       genre: genre as string,
       search: search as string,
       limit: limit ? Number(limit) : undefined,
+      viewerUserId,
     });
     res.status(200).json({ tracks });
   } catch (error: any) {
@@ -95,6 +106,18 @@ trackRouter.post('/:id/stream', requireAuth, async (req: AuthRequest, res: Respo
 trackRouter.post('/:id/view', async (req: Request, res: Response) => {
   try {
     const result = await trackService.incrementViewCount(req.params.id as string);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(404).json({ error: error.message });
+  }
+});
+
+trackRouter.post('/:id/like', requireAuth, async (req: AuthRequest, res: Response) => {
+  try {
+    const result = await trackService.toggleTrackLike(
+      req.params.id as string,
+      req.user!.userId
+    );
     res.status(200).json(result);
   } catch (error: any) {
     res.status(404).json({ error: error.message });

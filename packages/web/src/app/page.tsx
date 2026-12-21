@@ -70,7 +70,7 @@ export default function HomePage() {
     setError(null);
     try {
       const [tracksRes, releasesRes] = await Promise.all([
-        apiFetch<{ tracks: any[] }>('/api/v1/tracks', { token: null }),
+        apiFetch<{ tracks: any[] }>('/api/v1/tracks', { token: user?.token || null }),
         apiFetch<{ releases: any[] }>('/api/v1/releases?preOrder=true', { token: null }),
       ]);
 
@@ -87,6 +87,8 @@ export default function HomePage() {
         streamCount: t.streamCount ?? 0,
         saleCount: t.saleCount ?? 0,
         viewCount: t.viewCount ?? 0,
+        likeCount: t.likeCount ?? 0,
+        likedByMe: Boolean(t.likedByMe),
         isExplicit: Boolean(t.isExplicit),
         featuringNames: t.featuringNames || null,
         releaseTracks: t.release?.tracks || [],
@@ -123,7 +125,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [user?.token]);
 
   const loadUserPurchases = useCallback(async () => {
     if (!user?.token) {

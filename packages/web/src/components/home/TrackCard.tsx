@@ -1,10 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Play, Pause, ShoppingBag, Heart, Share2, Headphones, Eye } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
+import { useAuth } from '../../context/AuthContext';
+import { apiFetch } from '../../lib/api';
 
 export interface CatalogTrackItem {
   id: string;
@@ -19,6 +21,8 @@ export interface CatalogTrackItem {
   streamCount?: number;
   saleCount?: number;
   viewCount?: number;
+  likeCount?: number;
+  likedByMe?: boolean;
   isExplicit?: boolean;
   featuringNames?: string | null;
   releaseTracks?: any[];
@@ -29,6 +33,7 @@ interface TrackCardProps {
   onBuyClick: (track: CatalogTrackItem) => void;
   onOpenDetail?: (track: CatalogTrackItem) => void;
   onPreviewPlay?: (track: CatalogTrackItem) => void;
+  onRequireAuth?: () => void;
 }
 
 export const TrackCard: React.FC<TrackCardProps> = ({
@@ -36,9 +41,50 @@ export const TrackCard: React.FC<TrackCardProps> = ({
   onBuyClick,
   onOpenDetail,
   onPreviewPlay,
+  onRequireAuth,
 }) => {
   const { playTrack, currentTrack, isPlaying } = useAudio();
+  const { user } = useAuth();
   const isThisPlaying = isPlaying && currentTrack?.id === track.id;
+  const [liked, setLiked] = useState(Boolean(track.likedByMe));
+  const [likeCount, setLikeCount] = useState(track.likeCount ?? 0);
+  const [liking, setLiking] = useState(false);
+
+  useEffect(() => {
+    setLiked(Boolean(track.likedByMe));
+    setLikeCount(track.likeCount ?? 0);
+  }, [track.likedByMe, track.likeCount]);
+
+  const handleToggleLike = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!user?.token) {
+      if (onRequireAuth) {
+        onRequireAuth();
+      } else {
+        alert('Connectez-vous pour aimer ce morceau.');
+      }
+      return;
+    }
+    if (liking) return;
+    const prevLiked = liked;
+    const prevCount = likeCount;
+    setLiked(!prevLiked);
+    setLikeCount(prevLiked ? Math.max(0, prevCount - 1) : prevCount + 1);
+    setLiking(true);
+    try {
+      const res = await apiFetch<{ likeCount: number; likedByMe: boolean }>(
+        `/api/v1/tracks/${track.id}/like`,
+        { method: 'POST', token: user.token }
+      );
+      setLiked(Boolean(res.likedByMe));
+      setLikeCount(res.likeCount ?? 0);
+    } catch {
+      setLiked(prevLiked);
+      setLikeCount(prevCount);
+    } finally {
+      setLiking(false);
+    }
+  };
 
   return (
     <div
@@ -145,11 +191,14 @@ export const TrackCard: React.FC<TrackCardProps> = ({
           <div className="flex items-center gap-1 text-gray-400">
             <button
               type="button"
-              onClick={(e) => e.stopPropagation()}
-              className="p-1 hover:text-red-400 transition"
-              title="Aimer"
+              onClick={handleToggleLike}
+              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs transition ${
+                liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'
+              }`}
+              title={liked ? 'Retirer le J’aime' : 'Aimer ce morceau'}
             >
-              <Heart className="h-3.5 w-3.5" />
+              <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
+              <span className="text-[11px] font-semibold tabular-nums">{likeCount}</span>
             </button>
             <button
               type="button"

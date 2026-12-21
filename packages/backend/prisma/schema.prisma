@@ -72,6 +72,7 @@ model User {
   purchasedTracks PurchasedTrack[]
   comments        TrackComment[]
   commentLikes    TrackCommentLike[]
+  trackLikes      TrackLike[]
   communityPosts  CommunityPost[]
   communityLikes  CommunityPostLike[]
   presenceSession PresenceSession?
@@ -213,11 +214,13 @@ model Track {
   viewCount        Int            @default(0)
   streamCount      Int            @default(0)
   saleCount        Int            @default(0)
+  likeCount        Int            @default(0)
   isrc             String?
 
   purchases  PurchasedTrack[]
   orders     Order[]
   comments       TrackComment[]
+  likes          TrackLike[]
   streamLogs     TrackStreamLog[]
   playlistTracks PlaylistTrack[]
 
@@ -502,6 +505,17 @@ model PlaylistPurchase {
   createdAt  DateTime @default(now())
 
   @@index([userId, playlistId, expiresAt])
+}
+
+model TrackLike {
+  id        String   @id @default(uuid())
+  trackId   String
+  track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([trackId, userId])
 }
 
 model UserSuggestion {

@@ -241,9 +241,16 @@ export const mobileApi = {
     return session;
   },
 
-  async getTracks(search?: string) {
+  async getTracks(search?: string, token?: string) {
     const qs = search ? `?search=${encodeURIComponent(search)}` : '';
-    return mobileFetch<{ tracks: any[] }>(`/api/v1/tracks${qs}`);
+    return mobileFetch<{ tracks: any[] }>(`/api/v1/tracks${qs}`, token ? { token } : undefined);
+  },
+
+  async toggleTrackLike(trackId: string, token: string) {
+    return mobileFetch<{ id: string; likeCount: number; likedByMe: boolean }>(
+      `/api/v1/tracks/${trackId}/like`,
+      { method: 'POST', token }
+    );
   },
 
   async getPreOrders() {
