@@ -199,15 +199,6 @@ export default function HomePage() {
     [purchasedTrackIds]
   );
 
-  const recordTrackStream = useCallback((trackId: string) => {
-    setCatalog((prev) =>
-      prev.map((item) =>
-        item.id === trackId ? { ...item, streamCount: (item.streamCount ?? 0) + 1 } : item
-      )
-    );
-    apiFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST', token: null }).catch(() => null);
-  }, []);
-
   const filteredCatalog = catalog.filter((t) => {
     const matchesGenre =
       selectedGenre === 'Tous' || t.genre.toLowerCase().includes(selectedGenre.toLowerCase());
@@ -266,7 +257,6 @@ export default function HomePage() {
                     track={track}
                     onPreviewPlay={(t) => {
                       recordTrackView(t.id);
-                      recordTrackStream(t.id);
                     }}
                     onOpenDetail={(t) => {
                       recordTrackView(t.id);
@@ -347,7 +337,6 @@ export default function HomePage() {
                   track={track}
                   onPreviewPlay={(t) => {
                     recordTrackView(t.id);
-                    recordTrackStream(t.id);
                   }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);
@@ -429,9 +418,8 @@ export default function HomePage() {
                   key={track.id}
                   track={track}
                   onPreviewPlay={(t) => {
-              recordTrackView(t.id);
-              recordTrackStream(t.id);
-            }}
+                    recordTrackView(t.id);
+                  }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);
                     setSelectedTrackForDetail(t);
@@ -462,9 +450,8 @@ export default function HomePage() {
                   key={`stream-${track.id}`}
                   track={track}
                   onPreviewPlay={(t) => {
-              recordTrackView(t.id);
-              recordTrackStream(t.id);
-            }}
+                    recordTrackView(t.id);
+                  }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);
                     setSelectedTrackForDetail(t);
@@ -496,7 +483,6 @@ export default function HomePage() {
                   track={track}
                   onPreviewPlay={(t) => {
                     recordTrackView(t.id);
-                    recordTrackStream(t.id);
                   }}
                   onOpenDetail={(t) => {
                     recordTrackView(t.id);

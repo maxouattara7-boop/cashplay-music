@@ -79,12 +79,16 @@ trackRouter.get('/artist/me', requireAuth, requireRole(UserRole.ARTIST), async (
   }
 });
 
-trackRouter.post('/:id/stream', async (req: Request, res: Response) => {
+trackRouter.post('/:id/stream', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
-    const result = await trackService.incrementStreamCount(req.params.id as string);
+    const result = await trackService.incrementStreamCount(
+      req.params.id as string,
+      req.user!.userId
+    );
     res.status(200).json(result);
   } catch (error: any) {
-    res.status(404).json({ error: error.message });
+    const status = error.message?.includes('Achat requis') ? 403 : 404;
+    res.status(status).json({ error: error.message });
   }
 });
 

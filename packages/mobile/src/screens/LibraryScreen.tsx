@@ -155,6 +155,9 @@ export const LibraryScreen: React.FC<LibraryScreenProps> = ({ authToken }) => {
       isOfflineEncrypted: track.isOfflineSaved,
     });
     mobileAudio.play();
+    if (authToken) {
+      mobileApi.recordStream(track.id, authToken).catch(() => null);
+    }
   };
 
   return (

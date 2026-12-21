@@ -1,6 +1,7 @@
 'use client';
 
 import React, { createContext, useContext, useState, useRef, useEffect } from 'react';
+import { apiFetch } from '../lib/api';
 
 export interface AudioTrack {
   id: string;
@@ -114,7 +115,25 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     audioRef.current.load();
     audioRef.current
       .play()
-      .then(() => setIsPlaying(true))
+      .then(() => {
+        setIsPlaying(true);
+        // Les extraits gratuits ne sont jamais comptabilisés dans les écoutes :
+        // seule l'écoute d'un morceau acheté (lecture intégrale) est enregistrée.
+        if (!track.isPreview) {
+          try {
+            const rawUser = localStorage.getItem('cashplay_user');
+            const parsed = rawUser ? JSON.parse(rawUser) : null;
+            if (parsed?.token) {
+              apiFetch(`/api/v1/tracks/${track.id}/stream`, {
+                method: 'POST',
+                token: parsed.token,
+              }).catch(() => null);
+            }
+          } catch {
+            // Ignore si localStorage indisponible
+          }
+        }
+      })
       .catch((err) => console.log('Audio autoplay prevented:', err));
   };
 

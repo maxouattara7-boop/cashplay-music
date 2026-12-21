@@ -257,6 +257,9 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
                       isPreview: !hasPurchased,
                     });
                     mobileAudio.play();
+                    if (hasPurchased && authToken) {
+                      mobileApi.recordStream(sub.id, authToken).catch(() => null);
+                    }
                   }}
                 >
                   <Text style={{ color: '#E4E4E7', fontSize: 12 }}>

@@ -370,8 +370,8 @@ export const mobileApi = {
     return mobileFetch<{ tracks: any[] }>('/api/v1/tracks/recommendations', { token });
   },
 
-  async recordStream(trackId: string) {
-    return mobileFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST' });
+  async recordStream(trackId: string, token: string) {
+    return mobileFetch(`/api/v1/tracks/${trackId}/stream`, { method: 'POST', token });
   },
 
   async getActiveAd() {

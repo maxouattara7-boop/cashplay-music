@@ -255,7 +255,23 @@ export class TrackService {
     };
   }
 
-  async incrementStreamCount(id: string) {
+  async incrementStreamCount(id: string, userId: string) {
+    if (!userId) {
+      throw new Error('Achat requis pour comptabiliser une écoute');
+    }
+    const purchased = await prisma.purchasedTrack.findUnique({
+      where: {
+        userId_trackId: {
+          userId,
+          trackId: id,
+        },
+      },
+      select: { id: true },
+    });
+    if (!purchased) {
+      throw new Error('Achat requis pour comptabiliser une écoute');
+    }
+
     const updated = await prisma.track.update({
       where: { id },
       data: { streamCount: { increment: 1 } },
