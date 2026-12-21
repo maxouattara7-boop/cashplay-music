@@ -468,7 +468,7 @@ model Playlist {
   title      String
   genre      String?
   coverUrl   String             @db.Text
-  priceXOF   Int                @default(5000)
+  priceXOF   Int                @default(2000)
   isAuto     Boolean            @default(false)
   isSpecial  Boolean            @default(false)
   isHidden   Boolean            @default(false)

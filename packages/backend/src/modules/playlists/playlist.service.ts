@@ -40,7 +40,7 @@ export class PlaylistService {
             title: `Découverte ${genre}`,
             genre,
             coverUrl: tracks[0]?.release?.coverUrl || '/cashplay-logo.jpg',
-            priceXOF: 5000,
+            priceXOF: 2000,
             isAuto: true,
             isSpecial: false,
           },
@@ -108,7 +108,7 @@ export class PlaylistService {
           title: p.title,
           genre: p.genre,
           coverUrl: p.coverUrl,
-          priceXOF: Math.min(5000, p.priceXOF),
+          priceXOF: Math.min(2000, p.priceXOF),
           isAuto: p.isAuto,
           isSpecial: p.isSpecial,
           isFeatured: p.isFeatured,
@@ -159,7 +159,7 @@ export class PlaylistService {
       throw new Error('Titre et au moins une chanson requis pour créer une playlist.');
     }
 
-    const cappedPrice = Math.min(5000, Math.max(100, Math.round(Number(data.priceXOF) || 5000)));
+    const cappedPrice = Math.min(2000, Math.max(100, Math.round(Number(data.priceXOF) || 2000)));
     return prisma.playlist.create({
       data: {
         title: data.title.trim(),
@@ -194,7 +194,7 @@ export class PlaylistService {
     if (data.title !== undefined) updateData.title = data.title.trim();
     if (data.coverUrl !== undefined) updateData.coverUrl = data.coverUrl.trim();
     if (data.priceXOF !== undefined) {
-      updateData.priceXOF = Math.min(5000, Math.max(100, Math.round(Number(data.priceXOF))));
+      updateData.priceXOF = Math.min(2000, Math.max(100, Math.round(Number(data.priceXOF))));
     }
     if (typeof data.isHidden === 'boolean') updateData.isHidden = data.isHidden;
     if (typeof data.isFeatured === 'boolean') updateData.isFeatured = data.isFeatured;

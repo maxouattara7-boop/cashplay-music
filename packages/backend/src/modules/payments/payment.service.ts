@@ -65,7 +65,7 @@ export class PaymentService {
     } else if (data.playlistId) {
       const playlist = await prisma.playlist.findUnique({ where: { id: data.playlistId } });
       if (!playlist) throw new Error('Playlist introuvable');
-      amountXOF = Math.min(5000, playlist.priceXOF || 5000);
+      amountXOF = Math.min(2000, playlist.priceXOF || 2000);
       description = `Playlist 7 jours : ${playlist.title}`;
     } else if (data.isLabelSubscription) {
       amountXOF = appConfig.pricing.labelAnnualSubscription; // 15 000 FCFA

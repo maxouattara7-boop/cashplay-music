@@ -12,7 +12,7 @@ export const AdminPlaylistsTab: React.FC<{ token: string }> = ({ token }) => {
   const [createOpen, setCreateOpen] = useState(false);
   const [title, setTitle] = useState('');
   const [coverUrl, setCoverUrl] = useState('/cashplay-logo.jpg');
-  const [priceXOF, setPriceXOF] = useState('5000');
+  const [priceXOF, setPriceXOF] = useState('2000');
   const [selectedTrackIds, setSelectedTrackIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
 
@@ -57,7 +57,7 @@ export const AdminPlaylistsTab: React.FC<{ token: string }> = ({ token }) => {
             <span>Gestion des Playlists &amp; Découverte</span>
           </h3>
           <p className="text-xs text-gray-400">
-            Playlists auto par genre + Playlists spéciales CashPlay (max 5 000 F CFA / 7 jours).
+            Playlists auto par genre + Playlists spéciales CashPlay (max 2 000 F CFA / 7 jours).
           </p>
         </div>
         <button
@@ -175,7 +175,7 @@ export const AdminPlaylistsTab: React.FC<{ token: string }> = ({ token }) => {
                   body: JSON.stringify({
                     title,
                     coverUrl,
-                    priceXOF: Math.min(5000, Math.max(100, Number(priceXOF) || 5000)),
+                    priceXOF: Math.min(2000, Math.max(100, Number(priceXOF) || 2000)),
                     trackIds: selectedTrackIds,
                     isFeatured: true,
                   }),
@@ -203,10 +203,10 @@ export const AdminPlaylistsTab: React.FC<{ token: string }> = ({ token }) => {
               <input
                 type="number"
                 min={100}
-                max={5000}
+                max={2000}
                 value={priceXOF}
                 onChange={(e) => setPriceXOF(e.target.value)}
-                placeholder="Prix (max 5000 F)"
+                placeholder="Prix (max 2000 F)"
                 className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
               />
               <input
