@@ -41,6 +41,7 @@ interface CatalogTrackCard {
   priceNumber: number;
   salesCount: number;
   streamCount: number;
+  viewCount: number;
   coverUrl: string;
   audioUri: string;
   isPreOrder: boolean;
@@ -116,6 +117,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         priceNumber: Number(t.priceXOF) || 200,
         salesCount: t.saleCount ?? 0,
         streamCount: t.streamCount ?? 0,
+        viewCount: t.viewCount ?? 0,
         coverUrl:
           t.release?.coverUrl ||
           'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
@@ -141,6 +143,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             priceNumber: Number(lead.priceXOF) || 200,
             salesCount: lead.saleCount ?? 0,
             streamCount: lead.streamCount ?? 0,
+            viewCount: lead.viewCount ?? 0,
             coverUrl:
               r.coverUrl ||
               'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=600&auto=format&fit=crop&q=80',
@@ -186,6 +189,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             priceXOF: `${t.priceXOF} FCFA`,
             salesCount: t.saleCount ?? 0,
             streamCount: t.streamCount ?? 0,
+            viewCount: t.viewCount ?? 0,
             isExplicit: Boolean(t.isExplicit),
             featuringNames: t.featuringNames || null,
             coverUrl:
@@ -347,7 +351,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     <Text style={{ color: '#A1A1AA', fontSize: 11 }} numberOfLines={1}>{ex.artist}</Text>
                   </TouchableOpacity>
                   <Text style={{ color: '#71717A', fontSize: 10, marginTop: 3 }}>
-                    🎧 {ex.streamCount} écoutes • 🛒 {ex.salesCount} achats
+                    👁 {ex.viewCount} vues • 🎧 {ex.streamCount} écoutes • 🛒 {ex.salesCount} achats
                   </Text>
                   <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 6 }}>
                     <Text style={{ color: '#34D399', fontSize: 11, fontWeight: '800' }}>{ex.priceXOF}</Text>
@@ -502,7 +506,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   <Text style={styles.priceXOFText}>{item.priceXOF}</Text>
                   <View style={styles.salesBadge}>
                     <Text style={styles.salesCountText}>
-                      {item.streamCount} écoutes • {item.salesCount} {item.salesCount > 1 ? 'achats' : 'achat'}
+                      {item.viewCount} vues • {item.streamCount} écoutes • {item.salesCount} {item.salesCount > 1 ? 'achats' : 'achat'}
                     </Text>
                   </View>
                 </View>

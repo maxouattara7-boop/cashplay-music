@@ -79,7 +79,7 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
             <span>Playlists et découverte</span>
           </h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            Écoute illimitée pendant 7 jours dans n&apos;importe quel ordre • Plafonnée à {formatAmount(5000)}
+            Écoute illimitée pendant 7 jours dans n&apos;importe quel ordre
           </p>
         </div>
       </div>

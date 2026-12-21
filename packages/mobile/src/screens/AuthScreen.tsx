@@ -492,7 +492,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
                 2. Artistes Créateurs
               </Text>
               <Text style={{ color: '#D4D4D8', fontSize: 12, lineHeight: 18, marginTop: 2 }}>
-                L&apos;artiste garantit détenir 100% des droits. Répartition : 80% ayant droit / 20% CashPlay. Retraits Mobile Money dès 2 000 F CFA. Distribution intégrale (+150 plateformes) : +5 000 / +10 000 / +15 000 F CFA (délai min. 14 jours ouvrables).
+                L&apos;artiste garantit détenir 100% des droits. Répartition : 80% ayant droit (ou selon le contrat Label) hors frais de transaction des moyens de paiement / 20% CashPlay. Les revenus générés par l&apos;achat des playlists reviennent à part égale aux artistes propriétaires des œuvres composant la playlist, après déduction de la commission de la plateforme (hors frais de transaction des moyens de paiement). Retraits Mobile Money dès 2 000 F CFA. Distribution intégrale (+150 plateformes) : +5 000 / +10 000 / +15 000 F CFA (délai min. 14 jours ouvrables).
               </Text>
               <Text style={{ color: '#60A5FA', fontWeight: '800', fontSize: 12, marginTop: 10 }}>
                 3. Labels &amp; Maisons de Production

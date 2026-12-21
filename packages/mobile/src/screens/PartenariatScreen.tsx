@@ -78,7 +78,7 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
         <Text style={styles.footerText}>© Jodala Industry 2026-2027 • Tous droits réservés</Text>
         <Text style={styles.footerContact}>jodalaindustry@gmail.com • +226 56196345</Text>
         <Text style={[styles.footerText, { marginTop: 4 }]}>
-          Répartition : 80% pour l&apos;artiste (ou selon le contrat Label) hors frais de transaction des moyens de paiement.
+          Répartition : 80% pour l&apos;artiste (ou selon le contrat Label) hors frais de transaction des moyens de paiement, 20% commission plateforme. Les revenus générés par l&apos;achat des playlists reviennent à part égale aux artistes propriétaires des œuvres composant la playlist, après déduction de la commission de la plateforme (hors frais de transaction des moyens de paiement).
         </Text>
       </View>
     </ScrollView>

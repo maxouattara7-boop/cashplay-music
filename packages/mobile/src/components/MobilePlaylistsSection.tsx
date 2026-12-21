@@ -49,7 +49,7 @@ export const MobilePlaylistsSection: React.FC<MobilePlaylistsSectionProps> = ({ 
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>Playlists et découverte</Text>
       <Text style={styles.sectionSub}>
-        Écoute illimitée 7 jours • Plafonnée à {formatMobileAmount(5000, currencyCfg)}
+        Écoute illimitée pendant 7 jours dans n&apos;importe quel ordre
       </Text>
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }}>

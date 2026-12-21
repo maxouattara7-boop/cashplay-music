@@ -64,7 +64,7 @@ export default function CguPage() {
               L&apos;artiste garantit détenir 100% des droits sur les œuvres, instrumentales et visuels mis en ligne sur CashPlay Music.
             </li>
             <li>
-              Répartition des revenus : <strong>80%</strong> pour l&apos;artiste (ou selon le contrat Label) <strong>hors frais de transaction des moyens de paiement</strong>, <strong>20%</strong> couvrent la commission plateforme.
+              Répartition des revenus : <strong>80%</strong> pour l&apos;artiste (ou selon le contrat Label) <strong>hors frais de transaction des moyens de paiement</strong>, <strong>20%</strong> couvrent la commission plateforme. Les revenus générés par l&apos;achat des playlists reviennent à part égale aux artistes propriétaires des œuvres composant la playlist, après déduction de la commission de la plateforme, également hors frais de transaction des moyens de paiement.
             </li>
             <li>
               Les demandes de retrait Mobile Money (Orange Money, Moov Money, Wave) sont disponibles à partir de <strong>2 000 F CFA</strong>.

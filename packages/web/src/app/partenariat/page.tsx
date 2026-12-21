@@ -72,7 +72,7 @@ export default function PartenariatPage() {
               <div>
                 <h2 className="text-xl font-black text-white">Offre Artiste Indépendant</h2>
                 <p className="text-xs text-amber-300 font-semibold">
-                  80% pour l’artiste (ou selon le contrat Label) hors frais de transaction des moyens de paiement
+                  80% pour l’artiste (ou selon le contrat Label) hors frais de transaction des moyens de paiement, 20% commission plateforme. Les revenus générés par l’achat des playlists reviennent à part égale aux artistes propriétaires des œuvres composant la playlist, après déduction de la commission de la plateforme (hors frais de transaction des moyens de paiement).
                 </p>
               </div>
             </div>
