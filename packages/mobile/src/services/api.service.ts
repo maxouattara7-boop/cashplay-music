@@ -495,6 +495,9 @@ export const mobileApi = {
       description?: string;
       artistId?: string;
       isGlobalDistribution?: boolean;
+      isAlloMusicDistribution?: boolean;
+      tracksCount?: number;
+      priceXOF?: number;
       isPreOrder?: boolean;
       officialReleaseDate?: string;
     }
@@ -602,6 +605,31 @@ export const mobileApi = {
       paymentMethod: mapMobileOperatorToSasPay(paymentMethod),
       customerPhone,
     });
+  },
+
+  async getAlloMusicStatus() {
+    return mobileFetch<{ isServiceSuspended: boolean; isAccountSuspended: boolean }>(
+      '/api/v1/allomusic/status'
+    ).catch(() => ({ isServiceSuspended: false, isAccountSuspended: false }));
+  },
+
+  async getGenres() {
+    return mobileFetch<{ genres: Array<{ id: string; name: string; tracksCount: number }> }>(
+      '/api/v1/platform/genres'
+    ).catch(() => ({ genres: [] }));
+  },
+
+  async getPartnerLogos() {
+    return mobileFetch<{ partners: Array<{ id: string; name: string; logoUrl: string; websiteUrl?: string | null }> }>(
+      '/api/v1/platform/partners'
+    ).catch(() => ({ partners: [] }));
+  },
+
+  async getNextAudioAd(genre?: string) {
+    const qs = genre ? `?genre=${encodeURIComponent(genre)}` : '';
+    return mobileFetch<{ audioAd: { audioAdId?: string | null; title: string; artistName: string; audioUrl: string } | null }>(
+      `/api/v1/ads/audio/next${qs}`
+    ).catch(() => ({ audioAd: null }));
   },
 
   async initiateAndConfirmTrackPurchase(

@@ -2,6 +2,7 @@ import { prisma } from '../../database/prisma.service';
 import { appConfig } from '../../config/env';
 import { getAccountTitle } from '../community/community.service';
 import { ReleaseStatus } from '@prisma/client';
+import { aggregateTopLocations } from '../../utils/geo.util';
 
 export interface CreateTrackDTO {
   releaseId: string;
@@ -277,6 +278,22 @@ export class TrackService {
 
     const totalGeneratedXOF = salesRevenueXOF + playlistRevenueXOF;
 
+    let topLocations: Array<{ city: string; country: string; count: number }> = [];
+    if (prisma.trackStreamLog) {
+      try {
+        const logs = await prisma.trackStreamLog.findMany({
+          where: {
+            artistId: artist.id,
+            OR: [{ city: { not: null } }, { country: { not: null } }],
+          },
+          select: { city: true, country: true },
+        });
+        topLocations = aggregateTopLocations(logs, 5);
+      } catch {
+        // Ignore si trackStreamLog non mocké
+      }
+    }
+
     return {
       profile: {
         id: artist.id,
@@ -301,6 +318,7 @@ export class TrackService {
         totalGeneratedXOF,
         totalStreams,
         totalViews,
+        topLocations,
         withdrawableXOF: artist.withdrawableXOF,
         totalWithdrawnXOF,
       },
@@ -310,7 +328,11 @@ export class TrackService {
     };
   }
 
-  async incrementStreamCount(id: string, userId: string) {
+  async incrementStreamCount(
+    id: string,
+    userId: string,
+    location?: { city?: string | null; country?: string | null }
+  ) {
     if (!userId) {
       throw new Error('Achat requis pour comptabiliser une écoute');
     }
@@ -335,7 +357,12 @@ export class TrackService {
     if (prisma.trackStreamLog) {
       await prisma.trackStreamLog
         .create({
-          data: { trackId: updated.id, artistId: updated.artistId || null },
+          data: {
+            trackId: updated.id,
+            artistId: updated.artistId || null,
+            city: location?.city || null,
+            country: location?.country || null,
+          },
         })
         .catch(() => null);
     }

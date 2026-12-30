@@ -1,19 +1,26 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
   ScrollView,
+  Image,
   TouchableOpacity,
   Linking,
 } from 'react-native';
 import { CashPlayColors } from '../theme/colors';
+import { mobileApi } from '../services/api.service';
 
 interface PartenariatScreenProps {
   onOpenCatalog: () => void;
 }
 
 export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCatalog }) => {
+  const [partners, setPartners] = useState<Array<{ id: string; name: string; logoUrl: string; websiteUrl?: string | null }>>([]);
+
+  useEffect(() => {
+    mobileApi.getPartnerLogos().then((res) => setPartners(res.partners || []));
+  }, []);
   return (
     <ScrollView
       style={styles.container}
@@ -73,6 +80,53 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
           Avec CashPlay Music optez pour une distribution musicale qui monétise votre musique avant, pendant et après sa sortie.
         </Text>
       </View>
+
+      <View style={[styles.offerCard, { borderColor: 'rgba(245, 158, 11, 0.45)' }]}>
+        <Text style={styles.offerTitle}>
+          Offre de Distribution allomusic (sonnerie d’appel téléphones mobiles)
+        </Text>
+        <Text style={styles.offerBullet}>
+          Distribuez en même temps votre musique auprès du service allomusic des téléphones mobiles. Soumettez votre musique et recevez vos codes de souscription allomusic en 24h. NB: Il faut être un artiste cashplay vérifié (avoir soumis une carte de membre BBDA/BURIDA valide) pour bénéficier de cette offre (10 000 F CFA / chanson).
+        </Text>
+        <TouchableOpacity
+          onPress={() => Linking.openURL('https://cashplay-music.onrender.com/allomusic-cgu')}
+        >
+          <Text style={{ color: '#00D05B', fontSize: 12, fontWeight: '800', textDecorationLine: 'underline', marginTop: 4 }}>
+            Consulter les conditions d’adhésion au service allomusic →
+          </Text>
+        </TouchableOpacity>
+      </View>
+
+      {partners.length > 0 && (
+        <View style={styles.offerCard}>
+          <Text style={styles.offerTitle}>ILS NOUS FONT CONFIANCE</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+            {partners.map((p) => (
+              <TouchableOpacity
+                key={p.id}
+                onPress={() => p.websiteUrl && Linking.openURL(p.websiteUrl)}
+                style={{
+                  width: '47%',
+                  backgroundColor: '#0A0D0B',
+                  borderRadius: 10,
+                  padding: 10,
+                  borderWidth: 1,
+                  borderColor: '#27272A',
+                  alignItems: 'center',
+                }}
+              >
+                <Image
+                  source={{ uri: p.logoUrl }}
+                  style={{ width: '100%', height: 42, resizeMode: 'contain' }}
+                />
+                <Text style={{ color: '#D4D4D8', fontSize: 11, fontWeight: '700', marginTop: 4 }} numberOfLines={1}>
+                  {p.name}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+      )}
 
       <View style={styles.footer}>
         <Text style={styles.footerText}>© Jodala Industry 2026-2027 • Tous droits réservés</Text>

@@ -10,7 +10,7 @@ interface AudioPlayerProps {
 }
 
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({ onBuyTrack }) => {
-  const { currentTrack, isPlaying, progress, duration, togglePlay, seek, volume, setVolume } = useAudio();
+  const { currentTrack, isPlaying, isPlayingAd, progress, duration, togglePlay, seek, volume, setVolume } = useAudio();
 
   if (!currentTrack) return null;
 
@@ -64,10 +64,16 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ onBuyTrack }) => {
               <div className="overflow-hidden min-w-0">
                 <div className="flex items-center gap-1.5">
                   <h4 className="truncate text-xs sm:text-sm font-bold text-white">{currentTrack.title}</h4>
-                  {currentTrack.isPreview && (
-                    <span className="flex-shrink-0 rounded bg-yellow-500/20 px-1 py-0.5 text-[9px] font-semibold text-yellow-400 border border-yellow-500/30">
-                      30s
+                  {isPlayingAd ? (
+                    <span className="flex-shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 border border-amber-500/40">
+                      PUB 30s
                     </span>
+                  ) : (
+                    currentTrack.isPreview && (
+                      <span className="flex-shrink-0 rounded bg-yellow-500/20 px-1 py-0.5 text-[9px] font-semibold text-yellow-400 border border-yellow-500/30">
+                        30s
+                      </span>
+                    )
                   )}
                 </div>
                 <p className="truncate text-[11px] sm:text-xs text-gray-400">{currentTrack.artistName}</p>
@@ -122,8 +128,11 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ onBuyTrack }) => {
               min={0}
               max={duration || 100}
               value={progress}
+              disabled={isPlayingAd}
               onChange={(e) => seek(Number(e.target.value))}
-              className="h-1.5 flex-1 cursor-pointer appearance-none rounded-lg bg-zinc-700 accent-[#008A3B]"
+              className={`h-1.5 flex-1 appearance-none rounded-lg bg-zinc-700 accent-[#008A3B] ${
+                isPlayingAd ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
+              }`}
             />
             <span className="text-[10px] sm:text-[11px] font-medium text-gray-400 w-8">
               {formatTime(duration)}

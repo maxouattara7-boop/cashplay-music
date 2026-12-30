@@ -13,11 +13,13 @@ export interface AudioTrack {
   priceXOF: number;
   isPreview: boolean;
   isPurchased?: boolean;
+  genre?: string;
 }
 
 interface AudioContextType {
   currentTrack: AudioTrack | null;
   isPlaying: boolean;
+  isPlayingAd: boolean;
   progress: number;
   duration: number;
   volume: number;
@@ -35,6 +37,7 @@ const AudioContext = createContext<AudioContextType | undefined>(undefined);
 export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isPlayingAd, setIsPlayingAd] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(0.85);
@@ -44,10 +47,17 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentTrackRef = useRef<AudioTrack | null>(null);
+  const isPlayingAdRef = useRef(false);
+  const pendingTrackRef = useRef<AudioTrack | null>(null);
+  const listenCounterRef = useRef(0);
 
   useEffect(() => {
     currentTrackRef.current = currentTrack;
   }, [currentTrack]);
+
+  useEffect(() => {
+    isPlayingAdRef.current = isPlayingAd;
+  }, [isPlayingAd]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -56,6 +66,25 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
       audioRef.current.ontimeupdate = () => {
         if (audioRef.current) {
+          if (isPlayingAdRef.current) {
+            if (audioRef.current.currentTime >= 30) {
+              audioRef.current.pause();
+              setIsPlayingAd(false);
+              isPlayingAdRef.current = false;
+              const nextTrack = pendingTrackRef.current;
+              pendingTrackRef.current = null;
+              if (nextTrack) {
+                startActualTrack(nextTrack);
+              } else {
+                setIsPlaying(false);
+              }
+              return;
+            }
+            setProgress(audioRef.current.currentTime);
+            setDuration(Math.min(30, audioRef.current.duration || 30));
+            return;
+          }
+
           const active = currentTrackRef.current;
           if (active?.isPreview && !active?.isPurchased && audioRef.current.currentTime >= 30) {
             audioRef.current.pause();
@@ -71,6 +100,16 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       };
 
       audioRef.current.onended = () => {
+        if (isPlayingAdRef.current) {
+          setIsPlayingAd(false);
+          isPlayingAdRef.current = false;
+          const nextTrack = pendingTrackRef.current;
+          pendingTrackRef.current = null;
+          if (nextTrack) {
+            startActualTrack(nextTrack);
+            return;
+          }
+        }
         setIsPlaying(false);
       };
     }
@@ -102,14 +141,8 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => clearInterval(timer);
   }, [isPlaying, currentTrack, hasPrompted30Sec]);
 
-  const playTrack = (track: AudioTrack) => {
+  const startActualTrack = (track: AudioTrack) => {
     if (!audioRef.current) return;
-
-    if (currentTrack?.id === track.id) {
-      togglePlay();
-      return;
-    }
-
     setCurrentTrack(track);
     audioRef.current.src = track.audioUrl;
     audioRef.current.load();
@@ -117,8 +150,6 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .play()
       .then(() => {
         setIsPlaying(true);
-        // Les extraits gratuits ne sont jamais comptabilisés dans les écoutes :
-        // seule l'écoute d'un morceau acheté (lecture intégrale) est enregistrée.
         if (!track.isPreview) {
           try {
             const rawUser = localStorage.getItem('cashplay_user');
@@ -137,6 +168,65 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .catch((err) => console.log('Audio autoplay prevented:', err));
   };
 
+  const playTrack = (track: AudioTrack) => {
+    if (!audioRef.current) return;
+
+    // Impossible de zapper pendant la pub audio de 30s (seule la pause reste autorisée)
+    if (isPlayingAdRef.current) {
+      pendingTrackRef.current = track;
+      return;
+    }
+
+    if (currentTrack?.id === track.id) {
+      togglePlay();
+      return;
+    }
+
+    listenCounterRef.current += 1;
+    const count = listenCounterRef.current;
+    if (count === 5 || count >= 10) {
+      if (count >= 10) listenCounterRef.current = 0;
+      apiFetch<{ audioAd: { audioAdId?: string | null; title: string; artistName: string; audioUrl: string } | null }>(
+        `/api/v1/ads/audio/next${track.genre ? `?genre=${encodeURIComponent(track.genre)}` : ''}`,
+        { token: null }
+      )
+        .then((res) => {
+          if (res?.audioAd?.audioUrl && audioRef.current) {
+            pendingTrackRef.current = track;
+            setIsPlayingAd(true);
+            isPlayingAdRef.current = true;
+            setCurrentTrack({
+              id: `ad-${res.audioAd.audioAdId || 'spot'}`,
+              title: res.audioAd.title,
+              artistName: res.audioAd.artistName,
+              coverUrl: '/cashplay-logo.jpg',
+              audioUrl: res.audioAd.audioUrl,
+              durationSeconds: 30,
+              priceXOF: 0,
+              isPreview: false,
+            });
+            audioRef.current.src = res.audioAd.audioUrl;
+            audioRef.current.load();
+            audioRef.current
+              .play()
+              .then(() => setIsPlaying(true))
+              .catch(() => {
+                setIsPlayingAd(false);
+                isPlayingAdRef.current = false;
+                pendingTrackRef.current = null;
+                startActualTrack(track);
+              });
+          } else {
+            startActualTrack(track);
+          }
+        })
+        .catch(() => startActualTrack(track));
+      return;
+    }
+
+    startActualTrack(track);
+  };
+
   const togglePlay = () => {
     if (!audioRef.current || !currentTrack) return;
 
@@ -152,6 +242,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const seek = (seconds: number) => {
+    if (isPlayingAdRef.current) return;
     if (audioRef.current) {
       audioRef.current.currentTime = seconds;
       setProgress(seconds);
@@ -174,6 +265,7 @@ export const AudioProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       value={{
         currentTrack,
         isPlaying,
+        isPlayingAd,
         progress,
         duration,
         volume,

@@ -91,6 +91,10 @@ export default function HomePage() {
         likedByMe: Boolean(t.likedByMe),
         isExplicit: Boolean(t.isExplicit),
         featuringNames: t.featuringNames || null,
+        releaseId: t.release?.id,
+        releaseType: t.release?.type,
+        releaseTitle: t.release?.title,
+        releasePriceXOF: t.release?.priceXOF || 0,
         releaseTracks: t.release?.tracks || [],
       }));
 
@@ -565,14 +569,23 @@ export default function HomePage() {
             setAuthModalOpen(true);
             return;
           }
+          const isBundle =
+            !isVip &&
+            Boolean(t.releaseId) &&
+            (t.releaseType === 'EP' || t.releaseType === 'ALBUM') &&
+            (t.releaseTracks?.length || 0) > 1;
           setPurchaseTarget({
-            id: t.id,
-            title: isVip ? `${t.title} (Fan VIP)` : t.title,
+            id: isBundle ? t.releaseId! : t.id,
+            title: isVip
+              ? `${t.title} (Fan VIP)`
+              : isBundle
+                ? `${t.releaseTitle || t.title} (${t.releaseType})`
+                : t.title,
             artistName: t.artistName,
             coverUrl: t.coverUrl,
-            priceXOF: t.priceXOF,
+            priceXOF: isBundle && (t.releasePriceXOF || 0) > 0 ? t.releasePriceXOF! : t.priceXOF,
             isVipFlexible: isVip,
-            targetType: 'TRACK',
+            targetType: isBundle ? 'RELEASE_BUY' : 'TRACK',
           });
         }}
       />

@@ -348,9 +348,15 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                 {/* Montant bien visible et distinct de la croix de fermeture */}
                 <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 px-3.5 py-2 text-right flex-shrink-0">
                   <div className="text-xl font-black text-[#00D05B] whitespace-nowrap">
-                    {track.priceXOF.toLocaleString('fr-FR')} F
+                    {(albumTracks.length > 0 && (track.releasePriceXOF || 0) > 0
+                      ? track.releasePriceXOF!
+                      : track.priceXOF
+                    ).toLocaleString('fr-FR')}{' '}
+                    F
                   </div>
-                  <span className="text-[10px] text-gray-300 font-semibold block">FCFA</span>
+                  <span className="text-[10px] text-gray-300 font-semibold block">
+                    {albumTracks.length > 0 ? `Prix ${track.releaseType || 'Album/EP'}` : 'FCFA'}
+                  </span>
                 </div>
               </div>
 
@@ -362,7 +368,14 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   className="flex items-center justify-center gap-2 rounded-xl bg-[#008A3B] py-3 px-4 text-xs font-black text-white shadow-lg shadow-[#008A3B]/25 hover:bg-[#006B2E] transition active:scale-[0.98]"
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  <span>Achat Vrai Fan ({track.priceXOF} F)</span>
+                  <span>
+                    Achat Vrai Fan (
+                    {(albumTracks.length > 0 && (track.releasePriceXOF || 0) > 0
+                      ? track.releasePriceXOF!
+                      : track.priceXOF
+                    ).toLocaleString('fr-FR')}{' '}
+                    F)
+                  </span>
                 </button>
 
                 <button
@@ -374,6 +387,16 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   <span>Achat Fan VIP</span>
                 </button>
               </div>
+
+              {isPurchased && albumTracks.length > 0 && track.releaseId && (
+                <Link
+                  href={`/releases/${track.releaseId}`}
+                  onClick={onClose}
+                  className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#008A3B]/50 bg-[#008A3B]/20 py-2.5 text-xs font-bold text-[#00D05B] hover:bg-[#008A3B]/30 transition"
+                >
+                  <span>Ouvrir la page playlist de l&apos;Album / EP (écoute illimitée) →</span>
+                </Link>
+              )}
 
               {/* Section Commentaires */}
               <div className="mt-6 pt-4 border-t border-white/10">

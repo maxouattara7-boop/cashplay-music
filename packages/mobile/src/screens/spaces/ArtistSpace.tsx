@@ -10,6 +10,7 @@ import {
   TextInput,
   Alert,
   Image,
+  Linking,
 } from 'react-native';
 import { CashPlayColors } from '../../theme/colors';
 import { mobileApi } from '../../services/api.service';
@@ -78,6 +79,8 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
   const [singleFeaturing, setSingleFeaturing] = useState('');
   const [singleExplicit, setSingleExplicit] = useState(false);
   const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
+  const [isAlloMusicDistribution, setIsAlloMusicDistribution] = useState(false);
+  const [releasePriceXOF, setReleasePriceXOF] = useState('2000');
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
     { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
@@ -225,6 +228,12 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
         genre,
         coverUrl: coverUrl.trim(),
         isGlobalDistribution,
+        isAlloMusicDistribution,
+        tracksCount: items.length,
+        priceXOF:
+          releaseType === 'SINGLE'
+            ? Number(singlePriceXOF) || 500
+            : Number(releasePriceXOF) || 2000,
       });
 
       for (let i = 0; i < items.length; i++) {
@@ -686,10 +695,47 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                   {(() => {
                     const base = releaseType === 'SINGLE' ? 2000 : 5000;
                     const surplus = releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
-                    const total = isGlobalDistribution ? base + surplus : base;
+                    const tracksCount = releaseType === 'SINGLE' ? 1 : Math.max(1, albumTracks.length);
+                    const alloSurplus = isAlloMusicDistribution ? tracksCount * 10000 : 0;
+                    const total = (isGlobalDistribution ? base + surplus : base) + alloSurplus;
                     return `${total.toLocaleString('fr-FR')} F CFA`;
                   })()}
                   {isGlobalDistribution ? ' • Délai min. : 14 jours ouvrables' : ''}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{
+                  backgroundColor: isAlloMusicDistribution ? 'rgba(245, 158, 11, 0.14)' : '#18181B',
+                  borderWidth: 1,
+                  borderColor: isAlloMusicDistribution ? '#F59E0B' : '#27272A',
+                  borderRadius: 12,
+                  padding: 12,
+                  marginTop: 8,
+                }}
+                onPress={() => {
+                  if (!profile?.isVerifiedArtist) {
+                    Alert.alert(
+                      'Vérification BBDA/BURIDA requise',
+                      'Votre carte BBDA/BURIDA doit être validée par l’administration pour activer Allo Music Burkina.'
+                    );
+                    return;
+                  }
+                  setIsAlloMusicDistribution((prev) => !prev);
+                }}
+              >
+                <Text style={{ color: '#FCD34D', fontSize: 12, fontWeight: '800' }}>
+                  {isAlloMusicDistribution ? '☑' : '☐'} Distribution Allo Music Burkina — +
+                  {((releaseType === 'SINGLE' ? 1 : Math.max(1, albumTracks.length)) * 10000).toLocaleString('fr-FR')} F CFA
+                </Text>
+                <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
+                  10 000 F CFA / chanson • Vérification BBDA requise • En cochant, vous acceptez les{' '}
+                  <Text
+                    style={{ color: '#00D05B', textDecorationLine: 'underline', fontWeight: '700' }}
+                    onPress={() => Linking.openURL('https://cashplay-music.onrender.com/allomusic-cgu')}
+                  >
+                    Conditions générales Allo Music
+                  </Text>
                 </Text>
               </TouchableOpacity>
 
@@ -796,10 +842,47 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                   {(() => {
                     const base = releaseType === 'SINGLE' ? 2000 : 5000;
                     const surplus = releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
-                    const total = isGlobalDistribution ? base + surplus : base;
+                    const tracksCount = releaseType === 'SINGLE' ? 1 : Math.max(1, albumTracks.length);
+                    const alloSurplus = isAlloMusicDistribution ? tracksCount * 10000 : 0;
+                    const total = (isGlobalDistribution ? base + surplus : base) + alloSurplus;
                     return `${total.toLocaleString('fr-FR')} F CFA`;
                   })()}
                   {isGlobalDistribution ? ' • Délai min. : 14 jours ouvrables' : ''}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={{
+                  backgroundColor: isAlloMusicDistribution ? 'rgba(245, 158, 11, 0.14)' : '#18181B',
+                  borderWidth: 1,
+                  borderColor: isAlloMusicDistribution ? '#F59E0B' : '#27272A',
+                  borderRadius: 12,
+                  padding: 12,
+                  marginTop: 8,
+                }}
+                onPress={() => {
+                  if (!profile?.isVerifiedArtist) {
+                    Alert.alert(
+                      'Vérification BBDA/BURIDA requise',
+                      'Votre carte BBDA/BURIDA doit être validée par l’administration pour activer Allo Music Burkina.'
+                    );
+                    return;
+                  }
+                  setIsAlloMusicDistribution((prev) => !prev);
+                }}
+              >
+                <Text style={{ color: '#FCD34D', fontSize: 12, fontWeight: '800' }}>
+                  {isAlloMusicDistribution ? '☑' : '☐'} Distribution Allo Music Burkina — +
+                  {((releaseType === 'SINGLE' ? 1 : Math.max(1, albumTracks.length)) * 10000).toLocaleString('fr-FR')} F CFA
+                </Text>
+                <Text style={{ color: '#A1A1AA', fontSize: 11, marginTop: 4 }}>
+                  10 000 F CFA / chanson • Vérification BBDA requise • En cochant, vous acceptez les{' '}
+                  <Text
+                    style={{ color: '#00D05B', textDecorationLine: 'underline', fontWeight: '700' }}
+                    onPress={() => Linking.openURL('https://cashplay-music.onrender.com/allomusic-cgu')}
+                  >
+                    Conditions générales Allo Music
+                  </Text>
                 </Text>
               </TouchableOpacity>
 

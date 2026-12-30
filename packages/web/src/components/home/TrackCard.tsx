@@ -25,6 +25,10 @@ export interface CatalogTrackItem {
   likedByMe?: boolean;
   isExplicit?: boolean;
   featuringNames?: string | null;
+  releaseId?: string;
+  releaseType?: 'SINGLE' | 'EP' | 'ALBUM';
+  releaseTitle?: string;
+  releasePriceXOF?: number;
   releaseTracks?: any[];
 }
 
@@ -141,6 +145,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
               durationSeconds: 30,
               priceXOF: track.priceXOF,
               isPreview: true,
+              genre: track.genre,
             });
           }}
           className={`absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-[#008A3B] text-white shadow-lg shadow-black/50 transition-all duration-200 hover:scale-110 hover:bg-[#006B2E] ${

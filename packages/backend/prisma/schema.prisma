@@ -12,6 +12,7 @@ enum UserRole {
   ARTIST
   LABEL
   ADMIN
+  ALLOMUSIC
 }
 
 enum ReleaseType {
@@ -62,6 +63,7 @@ model User {
   avatarUrl    String?
   role         UserRole  @default(AUDITOR)
   isVerified   Boolean   @default(false)
+  isSuspended  Boolean   @default(false)
   boostScore   Int       @default(0)
   referralCode String    @unique @default(uuid())
   
@@ -82,6 +84,8 @@ model User {
   referredBy      Affiliation?     @relation("ReferredUser")
   notifications   Notification[]
   adBanners       AdBanner[]
+  audioAds        AudioAd[]
+  purchasedReleases PurchasedRelease[]
   playlistPurchases PlaylistPurchase[]
   suggestions       UserSuggestion[]
 
@@ -171,15 +175,18 @@ model Release {
   labelId            String?
   label              LabelProfile?  @relation(fields: [labelId], references: [id], onDelete: SetNull)
 
-  isGlobalDistribution Boolean            @default(false) // Option +30% sur 150+ plateformes
-  isDistributionPaid   Boolean            @default(false)
-  distributionFeeXOF   Int                @default(2000)
-  paymentMode          ReleasePaymentMode @default(STANDARD)
-  adminSettledAt       DateTime?
-  status               ReleaseStatus      @default(PENDING_REVIEW)
-  moderationNote       String?           @db.Text
-  dspStatus            DspDeliveryStatus @default(NOT_APPLICABLE)
-  upc                  String?
+  isGlobalDistribution     Boolean            @default(false) // Option +30% sur 150+ plateformes
+  isAlloMusicDistribution  Boolean            @default(false) // Option Allo Music Burkina (10 000 F / son)
+  alloMusicFeeXOF          Int                @default(0)
+  priceXOF                 Int                @default(0)     // Prix global EP/Album
+  isDistributionPaid       Boolean            @default(false)
+  distributionFeeXOF       Int                @default(2000)
+  paymentMode              ReleasePaymentMode @default(STANDARD)
+  adminSettledAt           DateTime?
+  status                   ReleaseStatus      @default(PENDING_REVIEW)
+  moderationNote           String?           @db.Text
+  dspStatus                DspDeliveryStatus @default(NOT_APPLICABLE)
+  upc                      String?
 
   // Pilier Prévente (J-14 à J-7 avant sortie officielle)
   isPreOrder           Boolean    @default(false)
@@ -187,8 +194,11 @@ model Release {
   officialReleaseDate  DateTime?
   viewCount            Int        @default(0)
 
-  tracks Track[]
-  orders Order[]
+  tracks            Track[]
+  orders            Order[]
+  buyOrders         Order[]            @relation("BuyReleaseOrders")
+  purchasedReleases PurchasedRelease[]
+  alloMusicRequests AlloMusicRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -223,6 +233,7 @@ model Track {
   likes          TrackLike[]
   streamLogs     TrackStreamLog[]
   playlistTracks PlaylistTrack[]
+  audioAds       AudioAd[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -236,8 +247,12 @@ model Order {
   track           Track?          @relation(fields: [trackId], references: [id], onDelete: SetNull)
   releaseId       String?
   release         Release?        @relation(fields: [releaseId], references: [id], onDelete: SetNull)
+  buyReleaseId    String?
+  buyRelease      Release?        @relation("BuyReleaseOrders", fields: [buyReleaseId], references: [id], onDelete: SetNull)
   adBannerId      String?
   adBanner        AdBanner?       @relation(fields: [adBannerId], references: [id], onDelete: SetNull)
+  audioAdId       String?
+  audioAd         AudioAd?        @relation(fields: [audioAdId], references: [id], onDelete: SetNull)
   playlistId      String?
   playlist        Playlist?       @relation(fields: [playlistId], references: [id], onDelete: SetNull)
 
@@ -347,6 +362,8 @@ model TrackStreamLog {
   trackId   String
   track     Track    @relation(fields: [trackId], references: [id], onDelete: Cascade)
   artistId  String?
+  city      String?
+  country   String?
   createdAt DateTime @default(now())
 
   @@index([createdAt])
@@ -434,6 +451,7 @@ model AdBanner {
   targetUrl   String?
   daysCount   Int       @default(1)
   amountXOF   Int       @default(0)
+  refundedXOF Int       @default(0)
   startDate   DateTime?
   endDate     DateTime?
   isPaid      Boolean   @default(false)
@@ -534,4 +552,100 @@ model PlatformCurrencyConfig {
   symbol      String   @default("F CFA")
   ratePerEuro Float    @default(655.957)
   updatedAt   DateTime @updatedAt
+}
+
+model PurchasedRelease {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  releaseId String
+  release   Release  @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  pricePaid Int
+  createdAt DateTime @default(now())
+
+  @@unique([userId, releaseId])
+}
+
+model AlloMusicAccount {
+  id                 String   @id @default("default")
+  withdrawableXOF    Int      @default(0)
+  totalEarnedXOF     Int      @default(0)
+  totalWithdrawnXOF  Int      @default(0)
+  isServiceSuspended Boolean  @default(false)
+  isAccountSuspended Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
+}
+
+model AlloMusicRequest {
+  id                String    @id @default(uuid())
+  releaseId         String
+  release           Release   @relation(fields: [releaseId], references: [id], onDelete: Cascade)
+  artistId          String?
+  submitterUserId   String
+  tracksCount       Int       @default(1)
+  totalFeeXOF       Int
+  platformShareXOF  Int
+  alloMusicShareXOF Int
+  status            String    @default("PENDING") // PENDING | VALIDATED | SUSPENDED
+  validationMessage String?
+  validatedAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@index([status, createdAt])
+}
+
+model AlloMusicPayout {
+  id              String       @id @default(uuid())
+  amountXOF       Int
+  phoneNumber     String
+  paymentMethod   String
+  status          PayoutStatus @default(PENDING)
+  processedAt     DateTime?
+  rejectionReason String?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  @@index([status])
+}
+
+model AudioAd {
+  id          String    @id @default(uuid())
+  ownerUserId String?
+  ownerUser   User?     @relation(fields: [ownerUserId], references: [id], onDelete: SetNull)
+  trackId     String?
+  track       Track?    @relation(fields: [trackId], references: [id], onDelete: SetNull)
+  title       String
+  genre       String?
+  audioUrl    String    @db.Text
+  isAdminSpot Boolean   @default(false)
+  weeksCount  Int       @default(1)
+  amountXOF   Int       @default(0)
+  refundedXOF Int       @default(0)
+  startDate   DateTime?
+  endDate     DateTime?
+  isPaid      Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  status      String    @default("ACTIVE") // PENDING_PAYMENT | ACTIVE | SUSPENDED | REFUNDED
+  listenCount Int       @default(0)
+  orders      Order[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([isActive, status])
+}
+
+model MusicGenre {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model PartnerLogo {
+  id         String   @id @default(uuid())
+  name       String
+  logoUrl    String   @db.Text
+  websiteUrl String?
+  createdAt  DateTime @default(now())
 }

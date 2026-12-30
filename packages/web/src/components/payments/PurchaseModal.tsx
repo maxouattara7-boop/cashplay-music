@@ -16,7 +16,14 @@ export interface PurchaseTarget {
   priceXOF: number;
   isPreOrder?: boolean;
   isVipFlexible?: boolean;
-  targetType?: 'TRACK' | 'RELEASE' | 'LABEL_SUBSCRIPTION' | 'AD_CAMPAIGN' | 'PLAYLIST';
+  targetType?:
+    | 'TRACK'
+    | 'RELEASE'
+    | 'RELEASE_BUY'
+    | 'LABEL_SUBSCRIPTION'
+    | 'AD_CAMPAIGN'
+    | 'AUDIO_AD'
+    | 'PLAYLIST';
 }
 
 interface PurchaseModalProps {
@@ -135,10 +142,14 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       };
       if (target.targetType === 'RELEASE') {
         payload.releaseId = target.id;
+      } else if (target.targetType === 'RELEASE_BUY') {
+        payload.buyReleaseId = target.id;
       } else if (target.targetType === 'LABEL_SUBSCRIPTION') {
         payload.isLabelSubscription = true;
       } else if (target.targetType === 'AD_CAMPAIGN') {
         payload.adBannerId = target.id;
+      } else if (target.targetType === 'AUDIO_AD') {
+        payload.audioAdId = target.id;
       } else if (target.targetType === 'PLAYLIST') {
         payload.playlistId = target.id;
       } else {

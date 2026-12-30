@@ -92,6 +92,24 @@ export default function CguPage() {
             </li>
           </ul>
         </section>
+
+        <section className="rounded-2xl border border-amber-500/30 bg-zinc-900/70 p-6 space-y-3">
+          <div className="flex items-center gap-2 text-amber-400 font-bold text-sm">
+            <Music className="h-4 w-4" />
+            <h2>4. Offre de Distribution Allo Music (sonnerie d’appel téléphones mobiles)</h2>
+          </div>
+          <p className="text-xs sm:text-sm text-gray-300 leading-relaxed">
+            Distribuez en même temps votre musique auprès du service allomusic des téléphones mobiles. Soumettez votre musique et recevez vos codes de souscription allomusic en 24h.{' '}
+            <strong>NB :</strong> Il faut être un artiste CashPlay vérifié (avoir soumis une carte de membre BBDA/BURIDA valide) pour bénéficier de cette offre. Tarif : 10 000 F CFA par chanson. Pour tout besoin d’information supplémentaire, consultez les{' '}
+            <Link
+              href="/allomusic-cgu"
+              className="font-bold text-[#00D05B] underline decoration-[#00D05B] hover:text-white transition"
+            >
+              conditions d’adhésion au service allomusic
+            </Link>{' '}
+            ou contactez notre service d’assistance.
+          </p>
+        </section>
       </main>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />

@@ -9,7 +9,10 @@ export interface CreateReleaseDTO {
   coverUrl: string;
   description?: string;
   artistId?: string;
+  priceXOF?: number;
+  tracksCount?: number;
   isGlobalDistribution?: boolean;
+  isAlloMusicDistribution?: boolean;
   isPreOrder?: boolean;
   preOrderStartDate?: string | Date;
   officialReleaseDate?: string | Date;
@@ -71,6 +74,38 @@ export class ReleaseService {
 
     const fee = this.calculateDistributionFee(data.type, Boolean(data.isGlobalDistribution), role);
 
+    let alloMusicFeeXOF = 0;
+    const isAlloMusic = Boolean(data.isAlloMusicDistribution);
+    if (isAlloMusic) {
+      if (prisma.alloMusicAccount) {
+        const account = await prisma.alloMusicAccount
+          .findUnique({ where: { id: 'default' } })
+          .catch(() => null);
+        if (account?.isServiceSuspended) {
+          throw new Error('Le service Distribution Allo Music Burkina est actuellement suspendu.');
+        }
+      }
+      let isArtistVerified = false;
+      if (artistId) {
+        const art = await prisma.artistProfile.findUnique({
+          where: { id: artistId },
+          select: { isVerifiedArtist: true },
+        });
+        isArtistVerified = Boolean(art?.isVerifiedArtist);
+      }
+      if (!isArtistVerified) {
+        throw new Error(
+          'Vérification de l’artiste requise (carte BBDA/BURIDA validée) pour souscrire à Allo Music Burkina.'
+        );
+      }
+      const tracksCount =
+        data.type === ReleaseType.SINGLE ? 1 : Math.max(1, Math.round(Number(data.tracksCount) || 1));
+      alloMusicFeeXOF = tracksCount * 10000;
+    }
+
+    const totalFee = fee + alloMusicFeeXOF;
+    const globalPriceXOF = data.priceXOF ? Math.max(100, Math.round(Number(data.priceXOF))) : 0;
+
     const release = await prisma.release.create({
       data: {
         title: data.title,
@@ -78,12 +113,15 @@ export class ReleaseService {
         genre: data.genre,
         coverUrl: data.coverUrl,
         description: data.description,
+        priceXOF: globalPriceXOF,
         isGlobalDistribution: Boolean(data.isGlobalDistribution),
+        isAlloMusicDistribution: isAlloMusic,
+        alloMusicFeeXOF,
         isPreOrder: Boolean(data.isPreOrder),
         preOrderStartDate: data.preOrderStartDate ? new Date(data.preOrderStartDate) : null,
         officialReleaseDate: data.officialReleaseDate ? new Date(data.officialReleaseDate) : null,
-        distributionFeeXOF: fee,
-        isDistributionPaid: fee === 0,
+        distributionFeeXOF: totalFee,
+        isDistributionPaid: totalFee === 0,
         status: ReleaseStatus.PENDING_REVIEW,
         dspStatus: data.isGlobalDistribution
           ? DspDeliveryStatus.PENDING_DELIVERY

@@ -25,14 +25,20 @@ interface AdCampaignManagerProps {
   token: string;
   externalOpen?: boolean;
   onExternalClose?: () => void;
+  availableTracks?: Array<{ id: string; title: string; releaseStatus?: string }>;
 }
 
 export const AdCampaignManager: React.FC<AdCampaignManagerProps> = ({
   token,
   externalOpen,
   onExternalClose,
+  availableTracks = [],
 }) => {
   const [campaigns, setCampaigns] = useState<AdCampaign[]>([]);
+  const [audioAds, setAudioAds] = useState<any[]>([]);
+  const [selectedAudioTrackId, setSelectedAudioTrackId] = useState('');
+  const [audioWeeks, setAudioWeeks] = useState('1');
+  const [creatingAudioAd, setCreatingAudioAd] = useState(false);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
   const [relaunchTarget, setRelaunchTarget] = useState<AdCampaign | null>(null);
@@ -49,14 +55,53 @@ export const AdCampaignManager: React.FC<AdCampaignManagerProps> = ({
   const loadCampaigns = useCallback(async () => {
     if (!token) return;
     try {
-      const res = await apiFetch<{ campaigns: AdCampaign[] }>('/api/v1/ads/my-campaigns', { token });
+      const [res, audioRes] = await Promise.all([
+        apiFetch<{ campaigns: AdCampaign[] }>('/api/v1/ads/my-campaigns', { token }),
+        apiFetch<{ audioAds: any[] }>('/api/v1/ads/audio/my', { token }).catch(() => ({
+          audioAds: [],
+        })),
+      ]);
       setCampaigns(res.campaigns || []);
+      setAudioAds(audioRes.audioAds || []);
     } catch {
       setCampaigns([]);
     } finally {
       setLoading(false);
     }
   }, [token]);
+
+  const handleCreateAudioAd = async () => {
+    if (!selectedAudioTrackId) {
+      alert('Sélectionnez une chanson déjà distribuée sur la plateforme.');
+      return;
+    }
+    setCreatingAudioAd(true);
+    try {
+      const res = await apiFetch<{ audioAd: any }>('/api/v1/ads/audio/campaigns', {
+        method: 'POST',
+        token,
+        body: JSON.stringify({
+          trackId: selectedAudioTrackId,
+          weeksCount: Math.max(1, Number(audioWeeks) || 1),
+        }),
+      });
+      await loadCampaigns();
+      if (res.audioAd) {
+        setPurchaseTarget({
+          id: res.audioAd.id,
+          title: `Pub Audio : ${res.audioAd.title} (${res.audioAd.weeksCount} sem.)`,
+          artistName: 'Sponsoring Audio CashPlay',
+          coverUrl: '/cashplay-logo.jpg',
+          priceXOF: res.audioAd.amountXOF,
+          targetType: 'AUDIO_AD',
+        });
+      }
+    } catch (err: any) {
+      alert(err.message || 'Impossible de créer la publicité audio.');
+    } finally {
+      setCreatingAudioAd(false);
+    }
+  };
 
   useEffect(() => {
     loadCampaigns();
@@ -282,6 +327,105 @@ export const AdCampaignManager: React.FC<AdCampaignManagerProps> = ({
           ))}
         </div>
       )}
+
+      {/* Sous-section Pub Audio (5 000 F CFA / semaine) */}
+      <div className="mt-6 pt-5 border-t border-white/10 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-sm font-black text-white">
+              Publicité Audio Lecteur (5 000 F CFA / semaine)
+            </h4>
+            <p className="text-[11px] text-gray-400">
+              Mettez en avant l’extrait 30s d’un de vos titres déjà distribués dans la boucle publicitaire du lecteur.
+            </p>
+          </div>
+        </div>
+
+        {(() => {
+          const approvedTracks = availableTracks.filter(
+            (t) => !t.releaseStatus || t.releaseStatus === 'APPROVED'
+          );
+          return (
+            <div className="flex flex-wrap items-center gap-2 rounded-xl bg-black/40 border border-white/10 p-3">
+              <select
+                value={selectedAudioTrackId}
+                onChange={(e) => setSelectedAudioTrackId(e.target.value)}
+                className="flex-1 min-w-[180px] rounded-lg bg-zinc-900 border border-white/10 px-3 py-2 text-xs text-white"
+              >
+                <option value="">Choisir un titre distribué...</option>
+                {approvedTracks.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.title}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="number"
+                min={1}
+                value={audioWeeks}
+                onChange={(e) => setAudioWeeks(e.target.value)}
+                className="w-24 rounded-lg bg-zinc-900 border border-white/10 px-2.5 py-2 text-xs text-white"
+                placeholder="Sem."
+                title="Nombre de semaines"
+              />
+              <button
+                type="button"
+                disabled={creatingAudioAd || !selectedAudioTrackId}
+                onClick={handleCreateAudioAd}
+                className="rounded-lg bg-[#008A3B] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
+              >
+                {creatingAudioAd
+                  ? 'Préparation...'
+                  : `Sponsoriser (${((Math.max(1, Number(audioWeeks) || 1)) * 5000).toLocaleString('fr-FR')} F)`}
+              </button>
+            </div>
+          );
+        })()}
+
+        {audioAds.length > 0 && (
+          <div className="space-y-2">
+            {audioAds.map((aa) => (
+              <div
+                key={aa.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-black/40 border border-white/10 px-3 py-2 text-xs"
+              >
+                <div>
+                  <strong className="text-white">{aa.title}</strong>
+                  <span className="text-gray-400 ml-2">
+                    {aa.weeksCount} sem. ({aa.amountXOF.toLocaleString('fr-FR')} F)
+                  </span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <span className="text-[#00D05B] font-bold">
+                    {aa.listenCount ?? 0} écoute(s) générée(s)
+                  </span>
+                  <span className="rounded bg-white/10 px-2 py-0.5 text-[10px] font-bold text-gray-200">
+                    {aa.status}
+                  </span>
+                  {!aa.isPaid && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPurchaseTarget({
+                          id: aa.id,
+                          title: `Pub Audio : ${aa.title}`,
+                          artistName: 'Sponsoring Audio CashPlay',
+                          coverUrl: '/cashplay-logo.jpg',
+                          priceXOF: aa.amountXOF,
+                          targetType: 'AUDIO_AD',
+                        })
+                      }
+                      className="rounded bg-[#008A3B] px-2.5 py-1 text-[10px] font-bold text-white"
+                    >
+                      Payer
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
 
       {modalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-4 backdrop-blur-md">

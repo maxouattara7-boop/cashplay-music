@@ -498,7 +498,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
                 3. Labels &amp; Maisons de Production
               </Text>
               <Text style={{ color: '#D4D4D8', fontSize: 12, lineHeight: 18, marginTop: 2 }}>
-                Licence annuelle de 15 000 F CFA/an incluant la publication sur CashPlay Music. Distribution globale optionnelle : 5 000 / 10 000 / 15 000 F CFA.
+                Licence annuelle de 15 000 F CFA/an incluant la publication sur CashPlay Music. Distribution globale optionnelle : 5 000 / 10 000 / 15 000 F CFA. Offre Allo Music Burkina (sonnerie d’appel) : 10 000 F CFA/chanson (artiste vérifié BBDA/BURIDA requis, codes sous 24h).
               </Text>
             </ScrollView>
             <TouchableOpacity

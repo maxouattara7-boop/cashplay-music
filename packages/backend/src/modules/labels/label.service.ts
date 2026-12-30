@@ -2,6 +2,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../../database/prisma.service';
 import { appConfig } from '../../config/env';
 import { UserRole } from '@prisma/client';
+import { aggregateTopLocations } from '../../utils/geo.util';
 
 export interface AddRosterArtistDTO {
   stageName: string;
@@ -150,6 +151,25 @@ export class LabelService {
 
     const totalGeneratedXOF = salesRevenueXOF + playlistRevenueXOF;
 
+    let topLocations: Array<{ city: string; country: string; count: number }> = [];
+    if (prisma.trackStreamLog) {
+      try {
+        const labelTrackIds = label.releases.flatMap((r) => r.tracks.map((t) => t.id));
+        if (labelTrackIds.length > 0) {
+          const logs = await prisma.trackStreamLog.findMany({
+            where: {
+              trackId: { in: labelTrackIds },
+              OR: [{ city: { not: null } }, { country: { not: null } }],
+            },
+            select: { city: true, country: true },
+          });
+          topLocations = aggregateTopLocations(logs, 5);
+        }
+      } catch {
+        // Ignore si trackStreamLog non mocké
+      }
+    }
+
     return {
       profile: {
         id: label.id,
@@ -168,6 +188,7 @@ export class LabelService {
         salesRevenueXOF,
         playlistRevenueXOF,
         totalGeneratedXOF,
+        topLocations,
         withdrawableXOF: label.withdrawableXOF,
         totalWithdrawnXOF,
       },

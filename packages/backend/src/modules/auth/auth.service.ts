@@ -167,6 +167,9 @@ export class AuthService {
     if (!user || !user.passwordHash || !data.password) {
       throw new Error('Identifiants invalides');
     }
+    if ((user as any).isSuspended) {
+      throw new Error('Ce compte a été suspendu par l’administration.');
+    }
 
     const isMatch = await bcrypt.compare(data.password, user.passwordHash);
     if (!isMatch) {

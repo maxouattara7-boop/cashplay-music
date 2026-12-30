@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { Search, Music, User, LogOut, ShieldAlert, Download, Zap, MessageCircle, Bell, ChevronDown, Smartphone } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { getAndroidApkDownloadUrl, apiFetch } from '../../lib/api';
 import { IosInstallGuideModal } from './IosInstallGuideModal';
 
@@ -22,6 +23,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSearchChange,
 }) => {
   const { logout } = useAuth();
+  const { lang, setLang, t } = useLanguage();
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [appMenuOpen, setAppMenuOpen] = useState(false);
@@ -169,8 +171,17 @@ export const Navbar: React.FC<NavbarProps> = ({
             href="/partenariat"
             className="hidden sm:flex items-center gap-1.5 rounded-full bg-[#008A3B]/10 px-3.5 py-1.5 text-xs font-semibold text-[#008A3B] border border-[#008A3B]/30 hover:bg-[#008A3B]/20 transition"
           >
-            <span>Partenariat</span>
+            <span>{t('Partenariat', 'Partnership')}</span>
           </Link>
+
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'fr' ? 'en' : 'fr')}
+            title={t('Passer en anglais', 'Switch to French')}
+            className="rounded-full bg-white/10 px-2.5 py-1.5 text-[11px] font-black text-gray-200 border border-white/15 hover:bg-white/20 transition uppercase"
+          >
+            {lang}
+          </button>
 
           <div className="relative" ref={appMenuRef}>
             <button
@@ -226,6 +237,14 @@ export const Navbar: React.FC<NavbarProps> = ({
 
           {user ? (
             <div className="flex items-center gap-2 sm:gap-3">
+              {user.role === 'ALLOMUSIC' && (
+                <Link
+                  href="/dashboard/allomusic"
+                  className="rounded-lg bg-[#008A3B] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E] transition shadow-md shadow-[#008A3B]/25"
+                >
+                  Allo Music
+                </Link>
+              )}
               {user.role === 'ARTIST' && (
                 <Link
                   href="/dashboard/artist"
@@ -376,6 +395,16 @@ export const Navbar: React.FC<NavbarProps> = ({
                       <ShieldAlert className="h-4 w-4 text-[#008A3B]" />
                       <span>Partenariat</span>
                     </Link>
+                    {user?.role === 'ALLOMUSIC' && (
+                      <Link
+                        href="/dashboard/allomusic"
+                        onClick={() => setMenuOpen(false)}
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#00D05B] hover:bg-white/10 transition"
+                      >
+                        <Music className="h-4 w-4 text-[#00D05B]" />
+                        <span>Espace Allo Music</span>
+                      </Link>
+                    )}
                     <div className="my-1 border-t border-white/10" />
                     <button
                       type="button"

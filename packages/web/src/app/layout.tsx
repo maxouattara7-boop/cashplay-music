@@ -4,6 +4,7 @@ import { AuthProvider } from '../context/AuthContext';
 import { AudioProvider } from '../context/AudioContext';
 import { ThemeProvider } from '../context/ThemeContext';
 import { CurrencyProvider } from '../context/CurrencyContext';
+import { LanguageProvider } from '../context/LanguageContext';
 import { GlobalAdFooter } from '../components/navigation/GlobalAdFooter';
 import { PwaInstallBanner } from '../components/navigation/PwaInstallBanner';
 
@@ -51,15 +52,17 @@ export default function RootLayout({
       </head>
       <body className="bg-[#0c0d0e] text-white font-sans antialiased selection:bg-[#008A3B] selection:text-white">
         <ThemeProvider>
-          <CurrencyProvider>
-            <AuthProvider>
-              <AudioProvider>
-                {children}
-                <GlobalAdFooter />
-                <PwaInstallBanner />
-              </AudioProvider>
-            </AuthProvider>
-          </CurrencyProvider>
+          <LanguageProvider>
+            <CurrencyProvider>
+              <AuthProvider>
+                <AudioProvider>
+                  {children}
+                  <GlobalAdFooter />
+                  <PwaInstallBanner />
+                </AudioProvider>
+              </AuthProvider>
+            </CurrencyProvider>
+          </LanguageProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -12,6 +12,7 @@ import {
 import { releaseService } from '../releases/release.service';
 import { notificationService } from '../notifications/notification.service';
 import { adService } from '../ads/ad.service';
+import { aggregateTopLocations } from '../../utils/geo.util';
 
 export class AdminService {
   async logAudit(
@@ -91,6 +92,8 @@ export class AdminService {
       commissionsXOF: platformCommissionXOF,
       playlistsXOF: 0,
       playlistsGrossXOF: 0,
+      alloMusicXOF: 0,
+      audioAdsXOF: 0,
       cashplayDistributionXOF: 0,
       globalDistributionXOF: 0,
       advertisingXOF: 0,
@@ -173,10 +176,38 @@ export class AdminService {
       const cashplayDistributionXOF =
         cashplayDistFromReleases + (labelSubsAgg?._sum?.amountXOF || 0);
       const globalDistributionXOF = globalDistFromReleases;
-      const advertisingXOF = adOrdersAgg?._sum?.amountXOF || 0;
+
+      const [adBannerRefundAgg, alloMusicAgg, audioAdAgg] = await Promise.all([
+        prisma.adBanner
+          ? prisma.adBanner.aggregate({ _sum: { refundedXOF: true } }).catch(() => null)
+          : Promise.resolve(null),
+        prisma.alloMusicRequest
+          ? prisma.alloMusicRequest.aggregate({ _sum: { platformShareXOF: true } }).catch(() => null)
+          : Promise.resolve(null),
+        prisma.audioAd
+          ? prisma.audioAd
+              .aggregate({
+                where: { isPaid: true },
+                _sum: { amountXOF: true, refundedXOF: true },
+              })
+              .catch(() => null)
+          : Promise.resolve(null),
+      ]);
+
+      const advertisingXOF = Math.max(
+        0,
+        (adOrdersAgg?._sum?.amountXOF || 0) - (adBannerRefundAgg?._sum?.refundedXOF || 0)
+      );
+      const alloMusicXOF = alloMusicAgg?._sum?.platformShareXOF || 0;
+      const audioAdsXOF = Math.max(
+        0,
+        (audioAdAgg?._sum?.amountXOF || 0) - (audioAdAgg?._sum?.refundedXOF || 0)
+      );
       const totalMarginsXOF =
         commissionsXOF +
         playlistsXOF +
+        alloMusicXOF +
+        audioAdsXOF +
         cashplayDistributionXOF +
         globalDistributionXOF +
         advertisingXOF;
@@ -185,6 +216,8 @@ export class AdminService {
         commissionsXOF,
         playlistsXOF,
         playlistsGrossXOF,
+        alloMusicXOF,
+        audioAdsXOF,
         cashplayDistributionXOF,
         globalDistributionXOF,
         advertisingXOF,
@@ -349,6 +382,19 @@ export class AdminService {
       // Garde la compatibilité si un test unitaire ne mocke pas tous les modèles
     }
 
+    let topLocations: Array<{ city: string; country: string; count: number }> = [];
+    if (prisma.trackStreamLog) {
+      try {
+        const logs = await prisma.trackStreamLog.findMany({
+          where: { OR: [{ city: { not: null } }, { country: { not: null } }] },
+          select: { city: true, country: true },
+        });
+        topLocations = aggregateTopLocations(logs, 5);
+      } catch {
+        // Ignore
+      }
+    }
+
     return {
       totalSalesXOF,
       platformCommissionXOF, // 20% marge CashPlay
@@ -361,6 +407,7 @@ export class AdminService {
       salesBreakdown,
       reversedBreakdown,
       visitorsTotal,
+      topLocations,
       connectedRealtime,
       bestSellingProject,
       mostListenedProject,

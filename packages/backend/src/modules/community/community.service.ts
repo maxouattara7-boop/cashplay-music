@@ -257,6 +257,28 @@ export class CommunityService {
       include: POST_INCLUDE,
     });
 
+    // Notifier tous les autres utilisateurs de la plateforme
+    if (prisma.notification) {
+      prisma.user
+        .findMany({
+          where: { id: { not: userId } },
+          select: { id: true },
+        })
+        .then((users) => {
+          if (users.length === 0) return;
+          return prisma.notification.createMany({
+            data: users.map((u) => ({
+              userId: u.id,
+              title: 'Nouvelle publication dans Les CashPlayers',
+              message: `${post.author?.fullName || 'Un membre'} a publié dans Les CashPlayers. Cliquez pour interagir ou acheter un titre afin de participer.`,
+              type: 'COMMUNITY_POST',
+              linkUrl: '/cashplayers',
+            })),
+          });
+        })
+        .catch(() => null);
+    }
+
     return serializePost(post, userId);
   }
 

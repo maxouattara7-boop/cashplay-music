@@ -9,7 +9,7 @@ export interface UserSession {
   email?: string;
   phone?: string;
   avatarUrl?: string | null;
-  role: 'AUDITOR' | 'ARTIST' | 'LABEL' | 'ADMIN';
+  role: 'AUDITOR' | 'ARTIST' | 'LABEL' | 'ADMIN' | 'ALLOMUSIC';
   referralCode: string;
   token: string;
 }

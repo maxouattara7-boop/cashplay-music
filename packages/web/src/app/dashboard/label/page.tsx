@@ -67,6 +67,7 @@ export default function LabelDashboardPage() {
   const [releaseTitle, setReleaseTitle] = useState('');
   const [releaseType, setReleaseType] = useState<'SINGLE' | 'EP' | 'ALBUM'>('SINGLE');
   const [releaseGenre, setReleaseGenre] = useState<string>(OFFICIAL_GENRES[0]);
+  const [releasePriceXOF, setReleasePriceXOF] = useState('2000');
   const [trackPrice, setTrackPrice] = useState('500');
   const [audioUrl, setAudioUrl] = useState(DEFAULT_AUDIO);
   const [audioFileName, setAudioFileName] = useState('');
@@ -77,6 +78,7 @@ export default function LabelDashboardPage() {
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [isExplicit, setIsExplicit] = useState(false);
   const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
+  const [isAlloMusicDistribution, setIsAlloMusicDistribution] = useState(false);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
     { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
   ]);
@@ -215,8 +217,14 @@ export default function LabelDashboardPage() {
           type: releaseType,
           genre: releaseGenre,
           coverUrl: coverUrl.trim(),
+          priceXOF:
+            releaseType === 'SINGLE'
+              ? Number(trackPrice) || 500
+              : Number(releasePriceXOF) || 2000,
           artistId: selectedArtistId || undefined,
           isGlobalDistribution,
+          isAlloMusicDistribution,
+          tracksCount: tracksToCreate.length,
         }),
       });
 
@@ -623,10 +631,47 @@ export default function LabelDashboardPage() {
                 </section>
               </>
             )}
+            {/* Top 5 des lieux d'écoute (Web & App) */}
+            <div className="mt-6 rounded-xl bg-zinc-900/90 p-5 border border-white/10">
+              <h3 className="text-sm font-black text-white mb-3">
+                Top 5 des lieux d&apos;écoute du Label (Web &amp; App)
+              </h3>
+              {(stats.topLocations || []).length === 0 ? (
+                <p className="text-xs text-gray-400">
+                  Aucune donnée de localisation d&apos;écoute pour le moment.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+                  {(stats.topLocations || []).map((loc: any, i: number) => (
+                    <div
+                      key={`${loc.city}-${loc.country}-${i}`}
+                      className="rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-xs"
+                    >
+                      <div className="font-semibold text-gray-200 truncate">
+                        #{i + 1} {loc.city}, {loc.country}
+                      </div>
+                      <div className="text-[#00D05B] font-bold mt-0.5">
+                        {loc.count} écoute(s)
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
             {/* Publicité payante & Suivi des publicités */}
             {user?.token && (
               <div className="mt-6">
-                <AdCampaignManager token={user.token} />
+                <AdCampaignManager
+                  token={user.token}
+                  availableTracks={releases.flatMap((r: any) =>
+                    (r.tracks || []).map((t: any) => ({
+                      id: t.id,
+                      title: `${r.title} — ${t.title}`,
+                      releaseStatus: r.status,
+                    }))
+                  )}
+                />
               </div>
             )}
           </>
@@ -971,6 +1016,19 @@ export default function LabelDashboardPage() {
                       + Ajouter une piste
                     </button>
                   </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-gray-300 block mb-1">
+                      Prix global de l&apos;ensemble du {releaseType} (F CFA)
+                    </label>
+                    <input
+                      type="number"
+                      min={100}
+                      required
+                      value={releasePriceXOF}
+                      onChange={(e) => setReleasePriceXOF(e.target.value)}
+                      className="w-full rounded-xl bg-white/10 border border-white/15 py-2 px-3 text-xs text-white"
+                    />
+                  </div>
                   {albumTracks.map((tr, idx) => (
                     <div key={idx} className="rounded-xl border border-white/10 bg-white/5 p-2.5 space-y-2">
                       <div className="flex justify-between items-center text-[11px] text-gray-400">
@@ -1000,34 +1058,19 @@ export default function LabelDashboardPage() {
                         }
                         className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
                       />
-                      <div className="grid grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          placeholder="Featuring (optionnel)"
-                          value={tr.featuringNames}
-                          onChange={(e) =>
-                            setAlbumTracks((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, featuringNames: e.target.value } : item
-                              )
+                      <input
+                        type="text"
+                        placeholder="Featuring (optionnel)"
+                        value={tr.featuringNames}
+                        onChange={(e) =>
+                          setAlbumTracks((prev) =>
+                            prev.map((item, i) =>
+                              i === idx ? { ...item, featuringNames: e.target.value } : item
                             )
-                          }
-                          className="rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
-                        />
-                        <input
-                          type="number"
-                          min={100}
-                          value={tr.priceXOF}
-                          onChange={(e) =>
-                            setAlbumTracks((prev) =>
-                              prev.map((item, i) =>
-                                i === idx ? { ...item, priceXOF: e.target.value } : item
-                              )
-                            )
-                          }
-                          className="rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
-                        />
-                      </div>
+                          )
+                        }
+                        className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
+                      />
                       <label className="flex cursor-pointer items-center justify-between rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-gray-200 hover:bg-white/10 transition">
                         <span className="truncate">
                           {tr.audioUrl && tr.audioUrl !== DEFAULT_AUDIO
@@ -1077,40 +1120,86 @@ export default function LabelDashboardPage() {
                 </div>
               )}
 
-              {/* Option Distribution globale (+150 plateformes) pour Label */}
-              <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-1.5">
-                <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
-                  <input
-                    type="checkbox"
-                    checked={isGlobalDistribution}
-                    onChange={(e) => setIsGlobalDistribution(e.target.checked)}
-                    className="mt-0.5 rounded accent-[#008A3B]"
-                  />
-                  <span>
-                    <span className="font-bold text-[#00D05B]">
-                      Distribution intégrale (+150 plateformes) —{' '}
-                      {releaseType === 'ALBUM'
-                        ? '15 000 F CFA'
-                        : releaseType === 'EP'
-                        ? '10 000 F CFA'
-                        : '5 000 F CFA'}
-                    </span>
-                    <span className="block text-[11px] text-gray-300 mt-0.5">
-                      Publication sur CashPlay Music incluse gratuitement dans votre licence Label. Cochez pour diffuser également sur Spotify, Deezer, iTunes, YouTube Music… (délai minimum : 14 jours ouvrables).
-                    </span>
-                  </span>
-                </label>
-                <p className="text-[11px] font-bold text-white pt-1 border-t border-white/10">
-                  Total à payer pour cette sortie :{' '}
-                  {isGlobalDistribution
-                    ? releaseType === 'ALBUM'
-                      ? '15 000 F CFA'
-                      : releaseType === 'EP'
-                      ? '10 000 F CFA'
-                      : '5 000 F CFA'
-                    : '0 F CFA (inclus)'}
-                </p>
-              </div>
+              {/* Option Distribution globale (+150 plateformes) & Allo Music Burkina pour Label */}
+              {(() => {
+                const globalSurplus = isGlobalDistribution
+                  ? releaseType === 'ALBUM'
+                    ? 15000
+                    : releaseType === 'EP'
+                    ? 10000
+                    : 5000
+                  : 0;
+                const tracksCount = releaseType === 'SINGLE' ? 1 : Math.max(1, albumTracks.length);
+                const alloMusicSurplus = isAlloMusicDistribution ? tracksCount * 10000 : 0;
+                const totalFee = globalSurplus + alloMusicSurplus;
+                const selectedArtistVerified = Boolean(selectedArtistProfile?.isVerifiedArtist);
+                return (
+                  <div className="space-y-2.5">
+                    <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-1.5">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                        <input
+                          type="checkbox"
+                          checked={isGlobalDistribution}
+                          onChange={(e) => setIsGlobalDistribution(e.target.checked)}
+                          className="mt-0.5 rounded accent-[#008A3B]"
+                        />
+                        <span>
+                          <span className="font-bold text-[#00D05B]">
+                            Distribution intégrale (+150 plateformes) —{' '}
+                            {releaseType === 'ALBUM'
+                              ? '15 000 F CFA'
+                              : releaseType === 'EP'
+                              ? '10 000 F CFA'
+                              : '5 000 F CFA'}
+                          </span>
+                          <span className="block text-[11px] text-gray-300 mt-0.5">
+                            Publication sur CashPlay Music incluse gratuitement dans votre licence Label. Cochez pour diffuser également sur Spotify, Deezer, iTunes, YouTube Music… (délai minimum : 14 jours ouvrables).
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 space-y-1.5">
+                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                        <input
+                          type="checkbox"
+                          disabled={!selectedArtistVerified}
+                          checked={isAlloMusicDistribution}
+                          onChange={(e) => setIsAlloMusicDistribution(e.target.checked)}
+                          className="mt-0.5 rounded accent-amber-500 disabled:opacity-50"
+                        />
+                        <span>
+                          <span className="font-bold text-amber-300">
+                            Distribution Allo Music Burkina — +{(tracksCount * 10000).toLocaleString('fr-FR')} F CFA
+                          </span>{' '}
+                          <span className="text-gray-300">
+                            : distribuez votre musique auprès des téléphones mobiles (10 000 F CFA / chanson). Vérification de l&apos;artiste requis (BBDA). Pour souscrire à allomusic des autres pays contactez nous. En cochant cette case vous déclarez avoir lu et accepté les{' '}
+                            <Link
+                              href="/allomusic-cgu"
+                              target="_blank"
+                              onClick={(e) => e.stopPropagation()}
+                              className="font-bold text-[#00D05B] underline decoration-[#00D05B] hover:text-white"
+                            >
+                              Conditions générales de souscription allomusic
+                            </Link>
+                            .
+                          </span>
+                        </span>
+                      </label>
+                      {!selectedArtistVerified && (
+                        <p className="text-[11px] text-amber-300/90 pl-6">
+                          ⚠️ L’artiste sélectionné doit avoir une carte BBDA/BURIDA validée pour activer cette option.
+                        </p>
+                      )}
+                    </div>
+
+                    <p className="text-[11px] font-bold text-white px-1 pt-1">
+                      Total à payer pour cette sortie :{' '}
+                      {totalFee > 0 ? `${totalFee.toLocaleString('fr-FR')} F CFA` : '0 F CFA (inclus)'}
+                    </p>
+                  </div>
+                );
+              })()}
 
               <div className="flex gap-2 pt-2">
                 <button

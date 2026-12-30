@@ -8,6 +8,10 @@ import {
   AdminPlaylistsTab,
   AdminSuggestionsTab,
   AdminCurrencyTab,
+  AdminAlloMusicTab,
+  AdminGenresTab,
+  AdminPartnersTab,
+  AdminAudioAdsSection,
 } from '../../components/admin/AdminExtraTabs';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
@@ -30,7 +34,22 @@ import {
   Trash2,
 } from 'lucide-react';
 
-type AdminTab = 'releases' | 'payouts' | 'orders' | 'users' | 'moderation' | 'ads' | 'playlists' | 'suggestions' | 'currency' | 'notifications' | 'rewards' | 'audit';
+type AdminTab =
+  | 'releases'
+  | 'payouts'
+  | 'orders'
+  | 'users'
+  | 'moderation'
+  | 'ads'
+  | 'allomusic'
+  | 'playlists'
+  | 'genres'
+  | 'partners'
+  | 'suggestions'
+  | 'currency'
+  | 'notifications'
+  | 'rewards'
+  | 'audit';
 
 export default function AdminDashboardPage() {
   const { user } = useAuth();
@@ -98,6 +117,7 @@ export default function AdminDashboardPage() {
   const [previewUserProfile, setPreviewUserProfile] = useState<any | null>(null);
   const [rewardsPeriod, setRewardsPeriod] = useState<30 | 90 | 365>(30);
   const [rewardsData, setRewardsData] = useState<any | null>(null);
+  const [platformGenres, setPlatformGenres] = useState<Array<{ id: string; name: string }>>([]);
 
   const loadAdminData = useCallback(async () => {
     if (!user?.token || user.role !== 'ADMIN') return;
@@ -118,6 +138,9 @@ export default function AdminDashboardPage() {
           apiFetch<{ ad: any }>('/api/v1/ads/active', { token: null }).catch(() => ({ ad: null })),
           apiFetch<{ campaigns: any[] }>('/api/v1/admin/ads/campaigns', { token: user.token }).catch(() => ({ campaigns: [] })),
         ]);
+      apiFetch<{ genres: any[] }>('/api/v1/platform/genres', { token: null })
+        .then((gRes) => setPlatformGenres(gRes.genres || []))
+        .catch(() => null);
       setStats(statsRes);
       setReleases(releasesRes.releases || []);
       setPayoutsList(payoutsRes.payouts || []);
@@ -391,6 +414,14 @@ export default function AdminDashboardPage() {
                 <strong className="text-white">{(stats.marginsBreakdown?.playlistsXOF ?? 0).toLocaleString('fr-FR')} F</strong>
               </div>
               <div className="flex justify-between">
+                <span>Allomusic (20%) :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.alloMusicXOF ?? 0).toLocaleString('fr-FR')} F</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Pub audio :</span>
+                <strong className="text-white">{(stats.marginsBreakdown?.audioAdsXOF ?? 0).toLocaleString('fr-FR')} F</strong>
+              </div>
+              <div className="flex justify-between">
                 <span>Frais Distrib. CashPlay :</span>
                 <strong className="text-white">{(stats.marginsBreakdown?.cashplayDistributionXOF ?? 0).toLocaleString('fr-FR')} F</strong>
               </div>
@@ -495,6 +526,30 @@ export default function AdminDashboardPage() {
           </div>
         </div>
 
+        {/* Top 5 des lieux d'écoute (Plateforme Web & App) */}
+        {(stats.topLocations || []).length > 0 && (
+          <div className="mb-6 rounded-xl border border-white/10 bg-zinc-900/80 p-4">
+            <h3 className="text-xs font-black uppercase tracking-wider text-gray-300 mb-2.5">
+              Top 5 des lieux d&apos;écoute sur la plateforme (Web &amp; App)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2 text-xs">
+              {(stats.topLocations || []).map((loc: any, i: number) => (
+                <div
+                  key={`${loc.city}-${loc.country}-${i}`}
+                  className="rounded-lg bg-black/40 border border-white/10 px-3 py-2"
+                >
+                  <div className="font-bold text-white truncate">
+                    #{i + 1} {loc.city}, {loc.country}
+                  </div>
+                  <div className="text-[11px] text-[#00D05B] font-semibold">
+                    {loc.count} écoute(s)
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Onglets Tour de Contrôle */}
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-white/5 p-1.5 mb-6">
           {[
@@ -504,7 +559,10 @@ export default function AdminDashboardPage() {
             { id: 'users', label: 'Utilisateurs & Labels' },
             { id: 'moderation', label: 'Communauté & Commentaires' },
             { id: 'ads', label: 'Publicité' },
+            { id: 'allomusic', label: 'Allo Music' },
             { id: 'playlists', label: 'Playlists' },
+            { id: 'genres', label: 'Genres musicaux' },
+            { id: 'partners', label: 'Ils nous font confiance' },
             { id: 'suggestions', label: 'Suggestions' },
             { id: 'currency', label: 'Devise' },
             { id: 'notifications', label: 'Notifications Push' },
@@ -953,6 +1011,11 @@ export default function AdminDashboardPage() {
                       <td className="p-3.5">
                         <div className="font-bold text-white">{u.fullName}</div>
                         <div className="text-[11px] text-gray-400">{u.email || u.phone}</div>
+                        {u.createdAt && (
+                          <div className="text-[10px] text-gray-500 mt-0.5">
+                            Créé le {new Date(u.createdAt).toLocaleDateString('fr-FR')}
+                          </div>
+                        )}
                       </td>
                       <td className="p-3.5 font-bold text-[#008A3B]">{u.role}</td>
                       <td className="p-3.5">
@@ -984,6 +1047,12 @@ export default function AdminDashboardPage() {
                         {u.labelProfile && (
                           <div className="text-[11px] text-yellow-300 mt-0.5">
                             Label : {u.labelProfile.isSubscriptionActive ? 'Abonnement Actif' : 'Abonnement Gelé'}
+                            {u.labelProfile.isSubscriptionActive && u.labelProfile.subscriptionExpiresAt && (
+                              <span className="text-gray-300 ml-1">
+                                (Expire le{' '}
+                                {new Date(u.labelProfile.subscriptionExpiresAt).toLocaleDateString('fr-FR')})
+                              </span>
+                            )}
                           </div>
                         )}
                       </td>
@@ -1176,7 +1245,39 @@ export default function AdminDashboardPage() {
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <a
+                            href={camp.imageUrl}
+                            download={`pub-banniere-${camp.id}.png`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-lg bg-white/10 px-2.5 py-1.5 text-xs font-bold text-gray-200 hover:bg-white/20"
+                          >
+                            Télécharger
+                          </a>
+                          <label className="cursor-pointer rounded-lg bg-blue-500/20 border border-blue-500/40 px-2.5 py-1.5 text-xs font-bold text-blue-300 hover:bg-blue-500/30">
+                            Remplacer image
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file || !user?.token) return;
+                                const reader = new FileReader();
+                                reader.onload = async () => {
+                                  if (typeof reader.result !== 'string') return;
+                                  await apiFetch(`/api/v1/ads/admin/${camp.id}/image`, {
+                                    method: 'PATCH',
+                                    token: user.token,
+                                    body: JSON.stringify({ imageUrl: reader.result }),
+                                  });
+                                  await loadAdminData();
+                                };
+                                reader.readAsDataURL(file);
+                              }}
+                            />
+                          </label>
                           <button
                             type="button"
                             onClick={async () => {
@@ -1206,6 +1307,29 @@ export default function AdminDashboardPage() {
                             className="rounded-lg bg-red-600/25 border border-red-500/40 px-3 py-1.5 text-xs font-bold text-red-300 hover:bg-red-600/40"
                           >
                             Refuser
+                          </button>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!user?.token) return;
+                              if (
+                                !window.confirm(
+                                  'Supprimer cette publicité bannière et rembourser le soumissionnaire ?'
+                                )
+                              )
+                                return;
+                              const res = await apiFetch<{ refundedXOF: number }>(
+                                `/api/v1/ads/admin/${camp.id}/refund`,
+                                { method: 'DELETE', token: user.token }
+                              );
+                              if (res.refundedXOF > 0) {
+                                alert(`${res.refundedXOF.toLocaleString('fr-FR')} F CFA remboursés.`);
+                              }
+                              await loadAdminData();
+                            }}
+                            className="rounded-lg bg-red-500/20 px-2.5 py-1.5 text-xs font-bold text-red-400 hover:bg-red-500/35"
+                          >
+                            Supprimer &amp; Rembourser
                           </button>
                         </div>
                       </div>
@@ -1317,23 +1441,51 @@ export default function AdminDashboardPage() {
               </button>
             </div>
             </div>
+            {user?.token && <AdminAudioAdsSection token={user.token} />}
           </section>
         )}
 
+        {activeTab === 'allomusic' && user?.token && <AdminAlloMusicTab token={user.token} />}
         {activeTab === 'playlists' && user?.token && <AdminPlaylistsTab token={user.token} />}
+        {activeTab === 'genres' && user?.token && (
+          <AdminGenresTab token={user.token} onGenresChanged={() => void loadAdminData()} />
+        )}
+        {activeTab === 'partners' && user?.token && <AdminPartnersTab token={user.token} />}
         {activeTab === 'suggestions' && user?.token && <AdminSuggestionsTab token={user.token} />}
         {activeTab === 'currency' && user?.token && <AdminCurrencyTab token={user.token} />}
 
         {/* Onglet Notifications Push */}
         {activeTab === 'notifications' && (
           <section className="rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-xl space-y-4 max-w-2xl">
-            <div>
-              <h3 className="text-base font-black text-white">
-                Envoyer une notification Push (Web &amp; App Mobile)
-              </h3>
-              <p className="text-xs text-gray-400 mt-0.5">
-                Diffusez une annonce importante directement dans la cloche de notifications de tous les utilisateurs.
-              </p>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base font-black text-white">
+                  Envoyer une notification Push (Web &amp; App Mobile)
+                </h3>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  Diffusez une annonce ou déclenchez le bilan hebdomadaire Artistes &amp; Labels.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!user?.token) return;
+                  try {
+                    const res = await apiFetch<{ sentCount: number }>(
+                      '/api/v1/platform/admin/weekly-digest',
+                      { method: 'POST', token: user.token }
+                    );
+                    setPushStatusMsg(
+                      `Bilan hebdomadaire envoyé à ${res.sentCount} compte(s) Artiste/Label !`
+                    );
+                  } catch (err: any) {
+                    setPushStatusMsg(err.message || 'Erreur envoi bilan');
+                  }
+                }}
+                className="rounded-xl bg-amber-500/20 border border-amber-500/40 px-3.5 py-2 text-xs font-bold text-amber-300 hover:bg-amber-500/30"
+              >
+                Envoyer bilan hebdomadaire
+              </button>
             </div>
 
             {pushStatusMsg && (
@@ -1727,13 +1879,21 @@ export default function AdminDashboardPage() {
                 <option value="EP">EP</option>
                 <option value="ALBUM">ALBUM</option>
               </select>
-              <input
-                type="text"
+              <select
                 value={pubGenre}
                 onChange={(e) => setPubGenre(e.target.value)}
-                placeholder="Genre (ex: Afrobeats)"
-                className="rounded-xl bg-white/10 py-2 px-3 text-xs text-white"
-              />
+                className="rounded-xl bg-zinc-900 border border-white/15 py-2 px-3 text-xs text-white"
+              >
+                {platformGenres.length === 0 ? (
+                  <option value={pubGenre || 'Afrobeats'}>{pubGenre || 'Afrobeats'}</option>
+                ) : (
+                  platformGenres.map((g) => (
+                    <option key={g.id} value={g.name}>
+                      {g.name}
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
             <input
               type="number"

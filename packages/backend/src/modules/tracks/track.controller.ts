@@ -5,6 +5,7 @@ import { releaseService } from '../releases/release.service';
 import { requireAuth, requireRole, AuthRequest } from '../auth/auth.middleware';
 import { appConfig } from '../../config/env';
 import { UserRole } from '@prisma/client';
+import { resolveRequestLocation } from '../../utils/geo.util';
 
 export const trackRouter = Router();
 export const releaseRouter = Router();
@@ -92,9 +93,14 @@ trackRouter.get('/artist/me', requireAuth, requireRole(UserRole.ARTIST), async (
 
 trackRouter.post('/:id/stream', requireAuth, async (req: AuthRequest, res: Response) => {
   try {
+    const location = await resolveRequestLocation(req).catch(() => ({
+      city: null,
+      country: null,
+    }));
     const result = await trackService.incrementStreamCount(
       req.params.id as string,
-      req.user!.userId
+      req.user!.userId,
+      location
     );
     res.status(200).json(result);
   } catch (error: any) {

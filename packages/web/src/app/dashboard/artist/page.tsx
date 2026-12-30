@@ -77,12 +77,15 @@ export default function ArtistDashboard() {
   const [genre, setGenre] = useState<string>(OFFICIAL_GENRES[0]);
   const [coverUrl, setCoverUrl] = useState(DEFAULT_COVER);
   const [singlePriceXOF, setSinglePriceXOF] = useState('500');
+  const [releasePriceXOF, setReleasePriceXOF] = useState('2000');
   const [singleAudioUrl, setSingleAudioUrl] = useState(DEFAULT_AUDIO);
   const [singleAudioName, setSingleAudioName] = useState('');
   const [uploadingAudio, setUploadingAudio] = useState(false);
   const [singleFeaturing, setSingleFeaturing] = useState('');
   const [singleExplicit, setSingleExplicit] = useState(false);
   const [isGlobalDistribution, setIsGlobalDistribution] = useState(false);
+  const [isAlloMusicDistribution, setIsAlloMusicDistribution] = useState(false);
+  const [alloMusicSuspended, setAlloMusicSuspended] = useState(false);
   const [featuringSuggestions, setFeaturingSuggestions] = useState<any[]>([]);
   const [albumTracks, setAlbumTracks] = useState<AlbumTrackDraft[]>([
     { title: '', priceXOF: '500', audioUrl: DEFAULT_AUDIO, featuringNames: '', isExplicit: false },
@@ -250,7 +253,13 @@ export default function ArtistDashboard() {
           type: releaseType,
           genre,
           coverUrl: coverUrl.trim(),
+          priceXOF:
+            releaseType === 'SINGLE'
+              ? Number(singlePriceXOF) || 500
+              : Number(releasePriceXOF) || 2000,
           isGlobalDistribution,
+          isAlloMusicDistribution,
+          tracksCount: tracksToCreate.length,
           isPreOrder: false,
         }),
       });
@@ -663,8 +672,82 @@ export default function ArtistDashboard() {
                 </section>
               </>
             )}
+            {/* Top 5 des lieux d'écoute (Ville, Pays) + Ventes par projet */}
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
+                <h3 className="text-sm font-black text-white mb-3">
+                  Top 5 des lieux d&apos;écoute (Web &amp; App)
+                </h3>
+                {(dashboardData?.stats?.topLocations || []).length === 0 ? (
+                  <p className="text-xs text-gray-400">
+                    Aucune donnée de localisation d&apos;écoute pour le moment.
+                  </p>
+                ) : (
+                  <div className="space-y-2">
+                    {(dashboardData?.stats?.topLocations || []).map((loc: any, i: number) => (
+                      <div
+                        key={`${loc.city}-${loc.country}-${i}`}
+                        className="flex items-center justify-between rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-xs"
+                      >
+                        <span className="text-gray-200 font-semibold">
+                          #{i + 1} {loc.city}, {loc.country}
+                        </span>
+                        <span className="text-[#00D05B] font-bold">
+                          {loc.count} écoute(s)
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-sm font-black text-white">Ventes par projet musical</h3>
+                  <span className="text-xs font-bold text-[#00D05B]">
+                    Total : {totalPayments} vente(s)
+                  </span>
+                </div>
+                {(dashboardData?.releases || []).length === 0 ? (
+                  <p className="text-xs text-gray-400">Aucun projet publié.</p>
+                ) : (
+                  <div className="space-y-2 max-h-48 overflow-y-auto">
+                    {(dashboardData?.releases || []).map((rel: any) => {
+                      const relSales = (rel.tracks || []).reduce(
+                        (s: number, t: any) => s + (t.saleCount || 0),
+                        0
+                      );
+                      return (
+                        <div
+                          key={rel.id}
+                          className="flex items-center justify-between rounded-lg bg-black/40 border border-white/10 px-3 py-2 text-xs"
+                        >
+                          <span className="truncate text-gray-200 font-semibold">
+                            {rel.title}{' '}
+                            <span className="text-[10px] text-gray-400">({rel.type})</span>
+                          </span>
+                          <span className="text-amber-300 font-bold flex-shrink-0">
+                            {relSales} vente(s)
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+
             {/* Publicité payante & Suivi des publicités */}
-            {user?.token && <AdCampaignManager token={user.token} />}
+            {user?.token && (
+              <AdCampaignManager
+                token={user.token}
+                availableTracks={tracks.map((t: any) => ({
+                  id: t.id,
+                  title: t.title,
+                  releaseStatus: t.release?.status,
+                }))}
+              />
+            )}
           </>
         )}
       </main>
@@ -891,6 +974,20 @@ export default function ArtistDashboard() {
                       </button>
                     </div>
 
+                    <div>
+                      <label className="text-[11px] font-semibold text-gray-300 block mb-1">
+                        Prix global de l&apos;ensemble du {releaseType} (F CFA)
+                      </label>
+                      <input
+                        type="number"
+                        min={100}
+                        required
+                        value={releasePriceXOF}
+                        onChange={(e) => setReleasePriceXOF(e.target.value)}
+                        className="w-full rounded-xl bg-white/10 border border-white/15 py-2 px-3 text-xs text-white"
+                      />
+                    </div>
+
                     {albumTracks.map((tr, idx) => (
                       <div key={idx} className="rounded-xl border border-white/10 bg-white/5 p-2.5 space-y-2">
                         <div className="flex items-center justify-between gap-2">
@@ -909,34 +1006,19 @@ export default function ArtistDashboard() {
                             </button>
                           )}
                         </div>
-                        <div className="grid grid-cols-3 gap-2">
-                          <input
-                            type="text"
-                            value={tr.title}
-                            onChange={(e) =>
-                              setAlbumTracks((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, title: e.target.value } : item
-                                )
+                        <input
+                          type="text"
+                          value={tr.title}
+                          onChange={(e) =>
+                            setAlbumTracks((prev) =>
+                              prev.map((item, i) =>
+                                i === idx ? { ...item, title: e.target.value } : item
                               )
-                            }
-                            placeholder="Titre du morceau"
-                            className="col-span-2 rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
-                          />
-                          <input
-                            type="number"
-                            min={100}
-                            value={tr.priceXOF}
-                            onChange={(e) =>
-                              setAlbumTracks((prev) =>
-                                prev.map((item, i) =>
-                                  i === idx ? { ...item, priceXOF: e.target.value } : item
-                                )
-                              )
-                            }
-                            className="rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
-                          />
-                        </div>
+                            )
+                          }
+                          placeholder="Titre du morceau"
+                          className="w-full rounded-lg bg-black/40 border border-white/10 py-1.5 px-2.5 text-xs text-white"
+                        />
                         <input
                           type="text"
                           value={tr.featuringNames}
@@ -1004,26 +1086,69 @@ export default function ArtistDashboard() {
                   const baseFee = releaseType === 'SINGLE' ? 2000 : 5000;
                   const globalSurplus =
                     releaseType === 'ALBUM' ? 15000 : releaseType === 'EP' ? 10000 : 5000;
-                  const totalFee = isGlobalDistribution ? baseFee + globalSurplus : baseFee;
+                  const tracksCount = releaseType === 'SINGLE' ? 1 : Math.max(1, albumTracks.length);
+                  const alloMusicSurplus = isAlloMusicDistribution ? tracksCount * 10000 : 0;
+                  const totalFee =
+                    (isGlobalDistribution ? baseFee + globalSurplus : baseFee) + alloMusicSurplus;
+                  const isVerifiedArtist = Boolean(dashboardData?.profile?.isVerifiedArtist);
                   return (
-                    <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-2">
-                      <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
-                        <input
-                          type="checkbox"
-                          checked={isGlobalDistribution}
-                          onChange={(e) => setIsGlobalDistribution(e.target.checked)}
-                          className="mt-0.5 rounded accent-[#008A3B]"
-                        />
-                        <span>
-                          <span className="font-bold text-[#00D05B]">
-                            Distribution intégrale (+150 plateformes) — +{globalSurplus.toLocaleString('fr-FR')} F CFA
-                          </span>{' '}
-                          <span className="text-gray-300">
-                            (Single : +5 000 F CFA • EP : +10 000 F CFA • Album : +15 000 F CFA pour diffuser sur Spotify, Deezer, iTunes, YouTube Music…)
+                    <div className="space-y-2.5">
+                      <div className="rounded-xl border border-[#008A3B]/35 bg-[#008A3B]/10 p-3.5 space-y-2">
+                        <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                          <input
+                            type="checkbox"
+                            checked={isGlobalDistribution}
+                            onChange={(e) => setIsGlobalDistribution(e.target.checked)}
+                            className="mt-0.5 rounded accent-[#008A3B]"
+                          />
+                          <span>
+                            <span className="font-bold text-[#00D05B]">
+                              Distribution intégrale (+150 plateformes) — +{globalSurplus.toLocaleString('fr-FR')} F CFA
+                            </span>{' '}
+                            <span className="text-gray-300">
+                              (Single : +5 000 F CFA • EP : +10 000 F CFA • Album : +15 000 F CFA pour diffuser sur Spotify, Deezer, iTunes, YouTube Music…)
+                            </span>
                           </span>
-                        </span>
-                      </label>
-                      <div className="flex items-center justify-between text-[11px] pt-1 border-t border-white/10">
+                        </label>
+                      </div>
+
+                      {!alloMusicSuspended && (
+                        <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5 space-y-1.5">
+                          <label className="flex items-start gap-2.5 cursor-pointer text-xs text-white">
+                            <input
+                              type="checkbox"
+                              disabled={!isVerifiedArtist}
+                              checked={isAlloMusicDistribution}
+                              onChange={(e) => setIsAlloMusicDistribution(e.target.checked)}
+                              className="mt-0.5 rounded accent-amber-500 disabled:opacity-50"
+                            />
+                            <span>
+                              <span className="font-bold text-amber-300">
+                                Distribution Allo Music Burkina — +{(tracksCount * 10000).toLocaleString('fr-FR')} F CFA
+                              </span>{' '}
+                              <span className="text-gray-300">
+                                : distribuez votre musique auprès des téléphones mobiles (10 000 F CFA / chanson). Vérification de l&apos;artiste requis (BBDA). Pour souscrire à allomusic des autres pays contactez nous. En cochant cette case vous déclarez avoir lu et accepté les{' '}
+                                <Link
+                                  href="/allomusic-cgu"
+                                  target="_blank"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="font-bold text-[#00D05B] underline decoration-[#00D05B] hover:text-white"
+                                >
+                                  Conditions générales de souscription allomusic
+                                </Link>
+                                .
+                              </span>
+                            </span>
+                          </label>
+                          {!isVerifiedArtist && (
+                            <p className="text-[11px] text-amber-300/90 pl-6">
+                              ⚠️ Votre carte BBDA/BURIDA doit être validée par l’administration pour activer cette option.
+                            </p>
+                          )}
+                        </div>
+                      )}
+
+                      <div className="flex items-center justify-between text-[11px] px-1 pt-1">
                         <span className="text-gray-300">
                           Total à payer ({releaseType}) :{' '}
                           <strong className="text-white">

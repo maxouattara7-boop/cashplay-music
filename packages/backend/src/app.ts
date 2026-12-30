@@ -16,6 +16,10 @@ import { adRouter } from './modules/ads/ad.controller';
 import { playlistRouter } from './modules/playlists/playlist.controller';
 import { suggestionRouter } from './modules/suggestions/suggestion.controller';
 import { currencyRouter } from './modules/currency/currency.controller';
+import { alloMusicRouter } from './modules/allomusic/allomusic.controller';
+import { alloMusicService } from './modules/allomusic/allomusic.service';
+import { platformRouter } from './modules/platform/platform.controller';
+import { platformService } from './modules/platform/platform.service';
 import { adminService } from './modules/admin/admin.service';
 import { requireAuth, AuthRequest } from './modules/auth/auth.middleware';
 import { createRateLimiter } from './middlewares/security.middleware';
@@ -74,6 +78,11 @@ export const createApp = (): Express => {
   app.use(`${appConfig.apiPrefix}/playlists`, playlistRouter);
   app.use(`${appConfig.apiPrefix}/suggestions`, suggestionRouter);
   app.use(`${appConfig.apiPrefix}/currency`, currencyRouter);
+  app.use(`${appConfig.apiPrefix}/allomusic`, alloMusicRouter);
+  app.use(`${appConfig.apiPrefix}/platform`, platformRouter);
+
+  void alloMusicService.ensureDefaultAlloMusicUser();
+  void platformService.ensureDefaultGenres();
 
   app.post(`${appConfig.apiPrefix}/stats/visit`, async (_req: Request, res: Response) => {
     try {

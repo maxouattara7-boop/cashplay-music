@@ -2,12 +2,15 @@ import { prisma } from '../../database/prisma.service';
 import { saspayClient } from './saspay.client';
 import { appConfig } from '../../config/env';
 import { PaymentStatus } from '@prisma/client';
+import { alloMusicService } from '../allomusic/allomusic.service';
 
 export interface InitiatePaymentDTO {
   userId: string;
   trackId?: string;
   releaseId?: string;
+  buyReleaseId?: string;
   adBannerId?: string;
+  audioAdId?: string;
   playlistId?: string;
   isLabelSubscription?: boolean;
   customAmountXOF?: number; // Pour Achat Fan VIP
@@ -57,11 +60,27 @@ export class PaymentService {
       if (!release) throw new Error('Sortie introuvable');
       amountXOF = release.distributionFeeXOF;
       description = `Frais de distribution : ${release.title}`;
+    } else if (data.buyReleaseId) {
+      const release = await prisma.release.findUnique({
+        where: { id: data.buyReleaseId },
+        include: { tracks: { select: { priceXOF: true } } },
+      });
+      if (!release) throw new Error('Album/EP introuvable');
+      amountXOF =
+        release.priceXOF > 0
+          ? release.priceXOF
+          : release.tracks.reduce((sum, t) => sum + (t.priceXOF || 0), 0) || 1000;
+      description = `Achat ${release.type} : ${release.title}`;
     } else if (data.adBannerId) {
       const ad = await prisma.adBanner.findUnique({ where: { id: data.adBannerId } });
       if (!ad) throw new Error('Campagne publicitaire introuvable');
       amountXOF = ad.amountXOF || ad.daysCount * appConfig.pricing.adDailyFeeXOF;
       description = `Campagne publicitaire (${ad.daysCount} jour${ad.daysCount > 1 ? 's' : ''})`;
+    } else if (data.audioAdId) {
+      const audioAd = await prisma.audioAd.findUnique({ where: { id: data.audioAdId } });
+      if (!audioAd) throw new Error('Publicité audio introuvable');
+      amountXOF = audioAd.amountXOF || audioAd.weeksCount * 5000;
+      description = `Publicité audio (${audioAd.weeksCount} semaine${audioAd.weeksCount > 1 ? 's' : ''})`;
     } else if (data.playlistId) {
       const playlist = await prisma.playlist.findUnique({ where: { id: data.playlistId } });
       if (!playlist) throw new Error('Playlist introuvable');
@@ -87,7 +106,9 @@ export class PaymentService {
         userId: data.userId,
         trackId: data.trackId,
         releaseId: data.releaseId,
+        buyReleaseId: data.buyReleaseId,
         adBannerId: data.adBannerId,
+        audioAdId: data.audioAdId,
         playlistId: data.playlistId,
         amountXOF,
         isVipPurchase,
@@ -221,6 +242,7 @@ export class PaymentService {
         where: { id: order.releaseId },
         data: { isDistributionPaid: true },
       });
+      await alloMusicService.createRequestForPaidRelease(order.releaseId).catch(() => null);
     }
 
     if (order.adBannerId) {
@@ -233,6 +255,102 @@ export class PaymentService {
           isActive: false,
         },
       });
+    }
+
+    if ((order as any).audioAdId) {
+      const audioAd = await prisma.audioAd.findUnique({
+        where: { id: (order as any).audioAdId },
+      });
+      if (audioAd) {
+        const now = new Date();
+        const end = new Date(
+          now.getTime() + Math.max(1, audioAd.weeksCount) * 7 * 24 * 60 * 60 * 1000
+        );
+        await prisma.audioAd.update({
+          where: { id: audioAd.id },
+          data: {
+            isPaid: true,
+            isActive: true,
+            status: 'ACTIVE',
+            startDate: now,
+            endDate: end,
+          },
+        });
+      }
+    }
+
+    if ((order as any).buyReleaseId) {
+      const release = await prisma.release.findUnique({
+        where: { id: (order as any).buyReleaseId },
+        include: { tracks: { orderBy: { trackNumber: 'asc' } } },
+      });
+      if (release) {
+        await prisma.purchasedRelease
+          .upsert({
+            where: {
+              userId_releaseId: { userId: order.userId, releaseId: release.id },
+            },
+            update: { pricePaid: order.amountXOF },
+            create: {
+              userId: order.userId,
+              releaseId: release.id,
+              pricePaid: order.amountXOF,
+            },
+          })
+          .catch(() => null);
+
+        for (const t of release.tracks) {
+          const existingTrackPurchase = await prisma.purchasedTrack.findUnique({
+            where: { userId_trackId: { userId: order.userId, trackId: t.id } },
+          });
+          if (!existingTrackPurchase) {
+            await prisma.purchasedTrack.create({
+              data: {
+                userId: order.userId,
+                trackId: t.id,
+                pricePaid: t.trackNumber === 1 ? order.amountXOF : 0,
+              },
+            });
+          }
+        }
+
+        if (release.tracks[0]) {
+          await prisma.track.update({
+            where: { id: release.tracks[0].id },
+            data: { saleCount: { increment: 1 } },
+          });
+        }
+
+        if (release.artistId) {
+          const creatorShare = Math.floor(
+            (order.amountXOF * appConfig.commission.creatorPercent) / 100
+          );
+          let labelCredited = 0;
+          if (release.labelId) {
+            const relation = await prisma.labelArtistRelation
+              .findFirst({
+                where: { labelId: release.labelId, artistId: release.artistId },
+                select: { labelSplitPct: true },
+              })
+              .catch(() => null);
+            const labelPct = relation?.labelSplitPct ?? 30;
+            labelCredited = Math.floor((creatorShare * labelPct) / 100);
+            if (labelCredited > 0) {
+              await prisma.labelProfile.update({
+                where: { id: release.labelId },
+                data: { withdrawableXOF: { increment: labelCredited } },
+              });
+            }
+          }
+          const artistCredited = creatorShare - labelCredited;
+          if (artistCredited > 0) {
+            await prisma.artistProfile.update({
+              where: { id: release.artistId },
+              data: { withdrawableXOF: { increment: artistCredited } },
+            });
+          }
+        }
+      }
     }
 
     if (order.playlistId) {
@@ -304,7 +422,9 @@ export class PaymentService {
     if (
       !order.trackId &&
       !order.releaseId &&
+      !(order as any).buyReleaseId &&
       !order.adBannerId &&
+      !(order as any).audioAdId &&
       !order.playlistId &&
       order.amountXOF === appConfig.pricing.labelAnnualSubscription
     ) {

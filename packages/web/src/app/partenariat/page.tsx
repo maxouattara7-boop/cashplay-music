@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Navbar } from '../../components/navigation/Navbar';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
+import { apiFetch } from '../../lib/api';
 import {
   ArrowLeft,
   Music,
@@ -18,6 +19,13 @@ import {
 export default function PartenariatPage() {
   const { user } = useAuth();
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [partners, setPartners] = useState<Array<{ id: string; name: string; logoUrl: string; websiteUrl?: string | null }>>([]);
+
+  useEffect(() => {
+    apiFetch<{ partners: any[] }>('/api/v1/platform/partners', { token: null })
+      .then((res) => setPartners(res.partners || []))
+      .catch(() => setPartners([]));
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-24">
@@ -140,6 +148,27 @@ export default function PartenariatPage() {
           </p>
         </section>
 
+        {/* Encart Distribution Allo Music */}
+        <section className="keep-dark mt-6 rounded-2xl border border-amber-500/40 bg-zinc-900/85 p-7">
+          <h2 className="text-lg sm:text-xl font-black text-white">
+            Offre de Distribution allomusic (sonnerie d’appel téléphones mobiles)
+          </h2>
+          <p className="mt-2.5 text-xs sm:text-sm text-gray-200 leading-relaxed">
+            Distribuez en même temps votre musique auprès du service allomusic des téléphones mobiles. Soumettez votre musique et recevez vos codes de souscription allomusic en 24h.{' '}
+            <strong className="text-amber-300">
+              NB: Il faut être un artiste cashplay vérifié (avoir soumis une carte de membre BBDA/BURIDA valide) pour bénéficier de cette offre.
+            </strong>{' '}
+            Pour tout besoin d’information supplémentaire, consultez les{' '}
+            <Link
+              href="/allomusic-cgu"
+              className="font-bold text-[#00D05B] underline decoration-[#00D05B] hover:text-white transition"
+            >
+              conditions d’adhésion au service allomusic
+            </Link>{' '}
+            ou contactez notre service d’assistance.
+          </p>
+        </section>
+
         {/* Piliers de confiance */}
         <section className="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-2xl border border-white/10 bg-zinc-950 p-5">
@@ -164,6 +193,34 @@ export default function PartenariatPage() {
             </p>
           </div>
         </section>
+        {/* Section ILS NOUS FONT CONFIANCE (avant la bannière publicité) */}
+        {partners.length > 0 && (
+          <section className="mt-12 rounded-2xl border border-white/10 bg-zinc-900/70 p-6 sm:p-8">
+            <h2 className="text-center text-lg sm:text-xl font-black uppercase tracking-wider text-white mb-6">
+              ILS NOUS FONT CONFIANCE
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 items-center">
+              {partners.map((p) => (
+                <a
+                  key={p.id}
+                  href={p.websiteUrl || '#'}
+                  target={p.websiteUrl ? '_blank' : undefined}
+                  rel="noreferrer"
+                  className="flex flex-col items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/40 p-3 hover:border-[#008A3B]/50 transition"
+                >
+                  <img
+                    src={p.logoUrl}
+                    alt={p.name}
+                    className="h-12 w-full object-contain"
+                  />
+                  <span className="text-[11px] font-bold text-gray-300 truncate max-w-full">
+                    {p.name}
+                  </span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
       </main>
 
       <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} defaultTab="register" />
