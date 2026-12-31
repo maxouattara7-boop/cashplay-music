@@ -67,7 +67,6 @@ export default function AdminDashboardPage() {
   const [newAdminForm, setNewAdminForm] = useState({ fullName: '', password: '' });
   const [creatingAdmin, setCreatingAdmin] = useState(false);
   const [createAdminError, setCreateAdminError] = useState<string | null>(null);
-  const [purgingProduction, setPurgingProduction] = useState(false);
 
   const [stats, setStats] = useState<any>({
     totalSalesXOF: 0,
@@ -989,36 +988,6 @@ export default function AdminDashboardPage() {
                   className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-500"
                 >
                   + Créer Admin
-                </button>
-                <button
-                  type="button"
-                  disabled={purgingProduction}
-                  onClick={async () => {
-                    if (
-                      !confirm(
-                        'ATTENTION : Cette action va supprimer TOUTES les œuvres, transactions, commentaires et comptes de test (seul votre compte Admin actuel sera conservé). Continuer ?'
-                      )
-                    ) {
-                      return;
-                    }
-                    setPurgingProduction(true);
-                    setError(null);
-                    try {
-                      await apiFetch('/api/v1/admin/purge-demo-data', {
-                        method: 'POST',
-                        token: user.token,
-                      });
-                      setSuccessMsg('Purge de mise en production effectuée avec succès.');
-                      await loadAdminData();
-                    } catch (err: any) {
-                      setError(err.message || 'Erreur lors de la purge.');
-                    } finally {
-                      setPurgingProduction(false);
-                    }
-                  }}
-                  className="rounded-lg bg-red-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-red-500 disabled:opacity-50"
-                >
-                  {purgingProduction ? 'Purge en cours...' : 'Purger pour la production'}
                 </button>
                 <button
                   type="button"
