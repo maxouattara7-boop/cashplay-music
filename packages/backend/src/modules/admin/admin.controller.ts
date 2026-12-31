@@ -22,12 +22,21 @@ adminRouter.get('/stats', async (_req: AuthRequest, res: Response) => {
   }
 });
 
-adminRouter.post('/purge-demo-data', async (_req: AuthRequest, res: Response) => {
+adminRouter.post('/purge-demo-data', async (req: AuthRequest, res: Response) => {
   try {
-    const result = await purgeDemoData();
+    const result = await purgeDemoData(req.user!.userId);
     res.status(200).json(result);
   } catch (error: any) {
     res.status(500).json({ error: error.message });
+  }
+});
+
+adminRouter.post('/admins', async (req: AuthRequest, res: Response) => {
+  try {
+    const admin = await adminService.createAdminUser(req.user!.userId, req.body || {});
+    res.status(201).json({ admin });
+  } catch (error: any) {
+    res.status(400).json({ error: error.message });
   }
 });
 

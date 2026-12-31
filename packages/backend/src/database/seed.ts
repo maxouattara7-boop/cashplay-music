@@ -124,47 +124,59 @@ export async function seedDatabase(): Promise<void> {
 }
 
 /**
- * Purge toutes les œuvres, commentaires, transactions, retraits et logs fictifs
- * tout en conservant les comptes utilisateurs et en remettant les soldes à 0.
+ * Purge toutes les œuvres, commentaires, transactions, retraits, comptes de test et logs fictifs
+ * pour repartir sur une base de production propre, tout en conservant le(s) compte(s) Admin actif(s).
  */
-export async function purgeDemoData(): Promise<{ ok: boolean }> {
+export async function purgeDemoData(preserveAdminId?: string): Promise<{ ok: boolean }> {
   await prisma.trackCommentLike.deleteMany({});
   await prisma.trackComment.deleteMany({});
+  await prisma.trackLike.deleteMany({});
   await prisma.trackStreamLog.deleteMany({});
   await prisma.boostLog.deleteMany({});
   await prisma.communityPostLike.deleteMany({});
   await prisma.communityPost.deleteMany({});
+  await prisma.playlistTrack.deleteMany({});
+  await prisma.playlistPurchase.deleteMany({});
+  await prisma.playlist.deleteMany({});
   await prisma.donation.deleteMany({});
   await prisma.purchasedTrack.deleteMany({});
+  await prisma.purchasedRelease.deleteMany({});
   await prisma.order.deleteMany({});
   await prisma.payout.deleteMany({});
   await prisma.affiliation.deleteMany({});
+  await prisma.notification.deleteMany({});
+  await prisma.userSuggestion.deleteMany({});
   await prisma.track.deleteMany({});
   await prisma.release.deleteMany({});
   await prisma.adBanner.deleteMany({});
+  await prisma.audioAd.deleteMany({});
+  await prisma.alloMusicPayout.deleteMany({});
+  await prisma.alloMusicRequest.deleteMany({});
+  await prisma.alloMusicAccount.deleteMany({});
   await prisma.adminAuditLog.deleteMany({});
   await prisma.siteMetric.deleteMany({});
   await prisma.presenceSession.deleteMany({});
   await prisma.labelArtistRelation.deleteMany({});
 
-  const keepEmails = [
-    'admin@cashplay.africa',
-    'jodala@cashplay.africa',
-    'label@cashplay.africa',
-    'auditeur@cashplay.africa',
-  ];
-
   await prisma.user.deleteMany({
-    where: {
-      OR: [{ email: null }, { email: { notIn: keepEmails } }],
-    },
+    where: preserveAdminId
+      ? {
+          AND: [
+            { id: { not: preserveAdminId } },
+            {
+              OR: [{ role: { not: UserRole.ADMIN } }, { email: 'admin@cashplay.africa' }],
+            },
+          ],
+        }
+      : {
+          OR: [{ role: { not: UserRole.ADMIN } }, { email: 'admin@cashplay.africa' }],
+        },
   });
 
   await prisma.user.updateMany({ data: { boostScore: 0 } });
   await prisma.artistProfile.updateMany({ data: { withdrawableXOF: 0 } });
   await prisma.labelProfile.updateMany({ data: { withdrawableXOF: 0 } });
 
-  await seedDatabase();
   return { ok: true };
 }
 

@@ -1235,6 +1235,60 @@ export class AdminService {
     await this.logAudit(adminId, 'ADMIN_DELETE_USER', 'USER', targetUserId, user.fullName);
     return { deleted: true, userId: targetUserId };
   }
+
+  async createAdminUser(
+    adminId: string,
+    data: { fullName: string; email?: string; phone?: string; password: string },
+  ) {
+    const fullName = data.fullName?.trim();
+    const email = data.email?.trim().toLowerCase() || undefined;
+    const phone = data.phone?.trim() || undefined;
+    const password = data.password || '';
+
+    if (!fullName || fullName.length < 2) {
+      throw new Error('Le nom complet est requis.');
+    }
+    if (!email && !phone) {
+      throw new Error('Veuillez renseigner un email ou un numéro WhatsApp.');
+    }
+    if (password.length < 8) {
+      throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
+    }
+
+    const conflictChecks: any[] = [];
+    if (email) conflictChecks.push({ email });
+    if (phone) conflictChecks.push({ phone });
+    const existing = await prisma.user.findFirst({ where: { OR: conflictChecks } });
+    if (existing) {
+      throw new Error('Un compte existe déjà avec cet email ou ce numéro.');
+    }
+
+    const passwordHash = await bcrypt.hash(password, 12);
+    const referralCode = `ADM-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+
+    const created = await prisma.user.create({
+      data: {
+        fullName,
+        email,
+        phone,
+        passwordHash,
+        role: UserRole.ADMIN,
+        isVerified: true,
+        referralCode,
+      },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        role: true,
+        createdAt: true,
+      },
+    });
+
+    await this.logAudit(adminId, 'ADMIN_CREATE_ADMIN', 'USER', created.id, created.email || created.phone || created.fullName);
+    return created;
+  }
 }
 
 export const adminService = new AdminService();
