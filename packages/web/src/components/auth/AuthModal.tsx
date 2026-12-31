@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { X, User, Lock, Phone, Tag, ArrowRight } from 'lucide-react';
+import { X, User, Lock, Phone, Tag, ArrowRight, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { getApiBaseUrl } from '../../lib/api';
 
@@ -26,6 +26,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
   const [fullName, setFullName] = useState('');
   const [identifier, setIdentifier] = useState('');
+  const [whatsappPhone, setWhatsappPhone] = useState('');
+  const [optionalEmail, setOptionalEmail] = useState('');
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [stageName, setStageName] = useState('');
@@ -142,6 +144,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
   const handleCompleteGoogleProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!googlePending) return;
+    if (!whatsappPhone.trim()) {
+      setError('Veuillez saisir votre numéro WhatsApp.');
+      return;
+    }
     if (role === 'ARTIST' && !stageName.trim()) {
       setError('Veuillez saisir votre nom de scène.');
       return;
@@ -161,6 +167,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
           accessToken: googlePending.accessToken,
           confirmRole: true,
           role,
+          phone: whatsappPhone.trim(),
           stageName: role === 'ARTIST' ? stageName.trim() : undefined,
           labelName: role === 'LABEL' ? labelName.trim() : undefined,
           referralCode: referralCode.trim() || undefined,
@@ -194,14 +201,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
     try {
       if (tab === 'register') {
-        const isEmail = identifier.includes('@');
         const res = await fetch(`${apiUrl}/api/v1/auth/register`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             fullName,
-            email: isEmail ? identifier : undefined,
-            phone: !isEmail ? identifier : undefined,
+            phone: whatsappPhone.trim(),
+            email: optionalEmail.trim() || undefined,
             password,
             role,
             stageName: role === 'ARTIST' ? stageName || fullName : undefined,
@@ -322,7 +328,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                   required
                   value={stageName}
                   onChange={(e) => setStageName(e.target.value)}
-                  placeholder="Ex: Smarty Officiel"
                   className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
                 />
               </div>
@@ -338,11 +343,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                   required
                   value={labelName}
                   onChange={(e) => setLabelName(e.target.value)}
-                  placeholder="Ex: Destiny Prod"
                   className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
                 />
               </div>
             )}
+
+            <div>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">
+                Numéro WhatsApp *
+              </label>
+              <input
+                type="tel"
+                required
+                value={whatsappPhone}
+                onChange={(e) => setWhatsappPhone(e.target.value)}
+                className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
+              />
+            </div>
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
@@ -352,7 +369,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                 type="text"
                 value={referralCode}
                 onChange={(e) => setReferralCode(e.target.value)}
-                placeholder="Ex: CASH-1234"
                 className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
               />
             </div>
@@ -504,8 +520,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Ex: Ibrahim Ouédraogo"
-                  className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                  className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
                 />
               </div>
             </div>
@@ -518,8 +533,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                 type="text"
                 value={stageName}
                 onChange={(e) => setStageName(e.target.value)}
-                placeholder="Ex: Smarty, Amzy..."
-                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
               />
             </div>
           )}
@@ -531,28 +545,61 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                 type="text"
                 value={labelName}
                 onChange={(e) => setLabelName(e.target.value)}
-                placeholder="Ex: Destiny Prod, Hope Music..."
-                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
               />
             </div>
           )}
 
-          <div>
-            <label className="text-xs font-semibold text-gray-300 block mb-1">
-              Numéro de téléphone ou Email
-            </label>
-            <div className="relative">
-              <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
-              <input
-                type="text"
-                required
-                value={identifier}
-                onChange={(e) => setIdentifier(e.target.value)}
-                placeholder="+226 70 XX XX XX ou email@domaine.com"
-                className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
-              />
+          {tab === 'register' ? (
+            <>
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  Numéro WhatsApp
+                </label>
+                <div className="relative">
+                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <input
+                    type="tel"
+                    required
+                    value={whatsappPhone}
+                    onChange={(e) => setWhatsappPhone(e.target.value)}
+                    className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  Email (Optionnel)
+                </label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <input
+                    type="email"
+                    value={optionalEmail}
+                    onChange={(e) => setOptionalEmail(e.target.value)}
+                    className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                  />
+                </div>
+              </div>
+            </>
+          ) : (
+            <div>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">
+                Numéro WhatsApp ou Email
+              </label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
+                <input
+                  type="text"
+                  required
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                />
+              </div>
             </div>
-          </div>
+          )}
 
           <div>
             <label className="text-xs font-semibold text-gray-300 block mb-1">Mot de passe</label>
@@ -563,8 +610,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
-                className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
               />
             </div>
           </div>
@@ -581,8 +627,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                     type="text"
                     value={referralCode}
                     onChange={(e) => setReferralCode(e.target.value)}
-                    placeholder="Code de votre parrain"
-                    className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
+                    className="w-full rounded-xl bg-white/10 py-2.5 pl-10 pr-4 text-xs text-white focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
                   />
                 </div>
               </div>

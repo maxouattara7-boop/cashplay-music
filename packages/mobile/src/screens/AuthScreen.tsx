@@ -103,6 +103,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
   const [stageName, setStageName] = useState('');
   const [labelName, setLabelName] = useState('');
   const [identifier, setIdentifier] = useState('');
+  const [whatsappPhone, setWhatsappPhone] = useState('');
+  const [optionalEmail, setOptionalEmail] = useState('');
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [acceptedCgu, setAcceptedCgu] = useState(false);
@@ -179,6 +181,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
 
   const handleCompleteGoogleProfile = () => {
     if (!googlePending) return;
+    if (!whatsappPhone.trim()) {
+      setErrorMessage('Veuillez saisir votre numéro WhatsApp.');
+      return;
+    }
     if (role === 'artist' && !stageName.trim()) {
       setErrorMessage('Veuillez saisir votre nom de scène.');
       return;
@@ -195,6 +201,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
         idToken: googlePending.idToken,
         confirmRole: true,
         role,
+        phone: whatsappPhone.trim(),
         stageName: role === 'artist' ? stageName.trim() : undefined,
         labelName: role === 'label' ? labelName.trim() : undefined,
         referralCode: referralCode.trim() || undefined,
@@ -226,8 +233,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
 
   const handleSubmit = async () => {
     setErrorMessage('');
-    if (!identifier.trim()) {
-      setErrorMessage('Numéro de téléphone ou Email requis.');
+    if (tab === 'login' && !identifier.trim()) {
+      setErrorMessage('Numéro WhatsApp ou Email requis.');
+      return;
+    }
+    if (tab === 'register' && !whatsappPhone.trim()) {
+      setErrorMessage('Numéro WhatsApp requis.');
       return;
     }
     if (!password.trim() || password.length < 4) {
@@ -246,7 +257,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
           ? await mobileApi.login(identifier.trim(), password)
           : await mobileApi.register({
               fullName: fullName.trim(),
-              identifier: identifier.trim(),
+              phone: whatsappPhone.trim(),
+              email: optionalEmail.trim() || undefined,
               password,
               role,
               stageName: role === 'artist' ? stageName.trim() || fullName.trim() : undefined,
@@ -400,8 +412,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
                 <Text style={styles.fieldLabel}>Nom Complet</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Ex: Ibrahim Ouédraogo"
-                  placeholderTextColor="#9CA3AF"
                   value={fullName}
                   onChangeText={setFullName}
                   autoCapitalize="words"
@@ -414,8 +424,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
                 <Text style={styles.fieldLabel}>Nom de Scène</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Ex: Smarty, Amzy..."
-                  placeholderTextColor="#9CA3AF"
                   value={stageName}
                   onChangeText={setStageName}
                 />
@@ -427,34 +435,54 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
                 <Text style={styles.fieldLabel}>Nom du Label</Text>
                 <TextInput
                   style={styles.input}
-                  placeholder="Ex: Destiny Prod, Hope Music..."
-                  placeholderTextColor="#9CA3AF"
                   value={labelName}
                   onChangeText={setLabelName}
                 />
               </View>
             )}
 
-            <View style={styles.fieldGroup}>
-              <Text style={styles.fieldLabel}>Numéro de téléphone ou Email</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="+226 70 XX XX XX ou email@domaine.com"
-                placeholderTextColor="#9CA3AF"
-                value={identifier}
-                onChangeText={setIdentifier}
-                keyboardType="email-address"
-                autoCapitalize="none"
-              />
-            </View>
+            {tab === 'register' ? (
+              <>
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Numéro WhatsApp</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={whatsappPhone}
+                    onChangeText={setWhatsappPhone}
+                    keyboardType="phone-pad"
+                    autoCapitalize="none"
+                  />
+                </View>
+
+                <View style={styles.fieldGroup}>
+                  <Text style={styles.fieldLabel}>Email (Optionnel)</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={optionalEmail}
+                    onChangeText={setOptionalEmail}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                </View>
+              </>
+            ) : (
+              <View style={styles.fieldGroup}>
+                <Text style={styles.fieldLabel}>Numéro WhatsApp ou Email</Text>
+                <TextInput
+                  style={styles.input}
+                  value={identifier}
+                  onChangeText={setIdentifier}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+            )}
 
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Mot de passe</Text>
               <View style={styles.passwordRow}>
                 <TextInput
                   style={styles.passwordInput}
-                  placeholder="••••••••"
-                  placeholderTextColor="#9CA3AF"
                   secureTextEntry={!showPassword}
                   value={password}
                   onChangeText={setPassword}
@@ -474,8 +502,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
                   <Text style={styles.fieldLabel}>Code de parrainage (Optionnel)</Text>
                   <TextInput
                     style={styles.input}
-                    placeholder="Code de votre parrain"
-                    placeholderTextColor="#9CA3AF"
                     value={referralCode}
                     onChangeText={setReferralCode}
                     autoCapitalize="characters"
@@ -579,32 +605,45 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
             </View>
 
             {role === 'artist' && (
-              <TextInput
-                style={styles.input}
-                placeholder="Nom de scène *"
-                placeholderTextColor="#71717A"
-                value={stageName}
-                onChangeText={setStageName}
-              />
+              <View style={{ marginBottom: 10 }}>
+                <Text style={styles.fieldLabel}>Nom de scène *</Text>
+                <TextInput
+                  style={styles.input}
+                  value={stageName}
+                  onChangeText={setStageName}
+                />
+              </View>
             )}
 
             {role === 'label' && (
-              <TextInput
-                style={styles.input}
-                placeholder="Nom du Label *"
-                placeholderTextColor="#71717A"
-                value={labelName}
-                onChangeText={setLabelName}
-              />
+              <View style={{ marginBottom: 10 }}>
+                <Text style={styles.fieldLabel}>Nom du Label *</Text>
+                <TextInput
+                  style={styles.input}
+                  value={labelName}
+                  onChangeText={setLabelName}
+                />
+              </View>
             )}
 
-            <TextInput
-              style={styles.input}
-              placeholder="Code de parrainage (optionnel)"
-              placeholderTextColor="#71717A"
-              value={referralCode}
-              onChangeText={setReferralCode}
-            />
+            <View style={{ marginBottom: 10 }}>
+              <Text style={styles.fieldLabel}>Numéro WhatsApp *</Text>
+              <TextInput
+                style={styles.input}
+                keyboardType="phone-pad"
+                value={whatsappPhone}
+                onChangeText={setWhatsappPhone}
+              />
+            </View>
+
+            <View style={{ marginBottom: 10 }}>
+              <Text style={styles.fieldLabel}>Code de parrainage (optionnel)</Text>
+              <TextInput
+                style={styles.input}
+                value={referralCode}
+                onChangeText={setReferralCode}
+              />
+            </View>
 
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <TouchableOpacity

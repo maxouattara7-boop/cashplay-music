@@ -25,6 +25,7 @@ export interface GoogleLoginDTO {
   accessToken?: string;
   confirmRole?: boolean;
   role?: UserRole;
+  phone?: string;
   stageName?: string;
   labelName?: string;
   referralCode?: string;
@@ -310,9 +311,24 @@ export class AuthService {
         throw new Error('Nom du Label requis pour créer un compte Label.');
       }
 
+      const rawPhone = data.phone?.trim();
+      let resolvedPhone: string | undefined;
+      if (rawPhone) {
+        const variants = this.normalizePhoneVariants(rawPhone);
+        const existingPhone = await prisma.user.findFirst({
+          where: { phone: { in: variants } },
+          select: { id: true },
+        });
+        if (existingPhone) {
+          throw new Error('Ce numéro WhatsApp est déjà utilisé par un autre compte.');
+        }
+        resolvedPhone = variants[0] || rawPhone;
+      }
+
       const created = await prisma.user.create({
         data: {
           email,
+          phone: resolvedPhone,
           googleId: sub,
           fullName,
           avatarUrl: picture,

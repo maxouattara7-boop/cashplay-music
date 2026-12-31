@@ -171,22 +171,26 @@ export const mobileApi = {
 
   async register(payload: {
     fullName: string;
-    identifier: string;
+    identifier?: string;
+    phone?: string;
+    email?: string;
     password: string;
     role: 'auditor' | 'artist' | 'label';
     stageName?: string;
     labelName?: string;
     referralCode?: string;
   }): Promise<MobileUserSession> {
-    const isEmail = payload.identifier.includes('@');
+    const isEmail = payload.identifier?.includes('@');
+    const resolvedEmail = payload.email || (isEmail ? payload.identifier : undefined);
+    const resolvedPhone = payload.phone || (!isEmail ? payload.identifier : undefined);
     const backendRole =
       payload.role === 'artist' ? 'ARTIST' : payload.role === 'label' ? 'LABEL' : 'AUDITOR';
     const data = await mobileFetch<{ user: any; token: string }>('/api/v1/auth/register', {
       method: 'POST',
       body: JSON.stringify({
         fullName: payload.fullName,
-        email: isEmail ? payload.identifier : undefined,
-        phone: !isEmail ? payload.identifier : undefined,
+        email: resolvedEmail,
+        phone: resolvedPhone,
         password: payload.password,
         role: backendRole,
         stageName: payload.role === 'artist' ? payload.stageName || payload.fullName : undefined,
@@ -212,6 +216,7 @@ export const mobileApi = {
     accessToken?: string;
     confirmRole?: boolean;
     role?: 'auditor' | 'artist' | 'label';
+    phone?: string;
     stageName?: string;
     labelName?: string;
     referralCode?: string;
@@ -228,6 +233,7 @@ export const mobileApi = {
         accessToken: payload.accessToken,
         confirmRole: payload.confirmRole,
         role: payload.confirmRole === false ? undefined : backendRole,
+        phone: payload.phone || undefined,
         stageName: payload.role === 'artist' ? payload.stageName : undefined,
         labelName: payload.role === 'label' ? payload.labelName : undefined,
         referralCode: payload.referralCode || undefined,
