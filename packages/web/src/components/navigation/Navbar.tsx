@@ -248,7 +248,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   href="/dashboard/artist"
                   className="rounded-lg bg-[#008A3B] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E] transition shadow-md shadow-[#008A3B]/25"
                 >
-                  Mon espace
+                  {t('Mon espace', 'My Studio')}
                 </Link>
               )}
               {user.role === 'LABEL' && (
@@ -256,7 +256,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   href="/dashboard/label"
                   className="rounded-lg bg-[#008A3B] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E] transition shadow-md shadow-[#008A3B]/25"
                 >
-                  Mon espace
+                  {t('Mon espace', 'My Label')}
                 </Link>
               )}
               {user.role === 'ADMIN' && (
@@ -295,14 +295,14 @@ export const Navbar: React.FC<NavbarProps> = ({
                           onClick={markAllNotifsRead}
                           className="text-[11px] font-semibold text-[#00D05B] hover:underline"
                         >
-                          Tout marquer lu
+                          {t('Tout marquer lu', 'Mark all read')}
                         </button>
                       )}
                     </div>
                     <div className="max-h-72 overflow-y-auto space-y-2">
                       {notifications.length === 0 ? (
                         <p className="py-4 text-center text-xs text-gray-400">
-                          Aucune notification pour le moment.
+                          {t('Aucune notification pour le moment.', 'No notifications yet.')}
                         </p>
                       ) : (
                         notifications.map((n) => (
@@ -339,51 +339,104 @@ export const Navbar: React.FC<NavbarProps> = ({
                 )}
               </div>
 
-              {/* Bouton circulaire affichant uniquement l'initiale (Mes Sons + Déconnexion) */}
+              {/* Bouton circulaire affichant l'initiale / avatar avec badge notifications */}
               <div className="relative" ref={menuRef}>
                 <button
                   type="button"
                   onClick={() => setMenuOpen((prev) => !prev)}
-                  aria-label="Menu utilisateur"
+                  aria-label={t('Menu utilisateur', 'User menu')}
                   aria-expanded={menuOpen}
-                  className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-[#008A3B] text-sm font-black text-white border border-white/20 shadow-md shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
+                  className="relative flex h-9 w-9 items-center justify-center rounded-full bg-[#008A3B] text-sm font-black text-white border border-white/20 shadow-md shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
                 >
-                  {user?.avatarUrl ? (
-                    <img
-                      src={user.avatarUrl}
-                      alt={user.fullName || 'Profil'}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    userInitial
+                  <span className="flex h-full w-full items-center justify-center overflow-hidden rounded-full">
+                    {user?.avatarUrl ? (
+                      <img
+                        src={user.avatarUrl}
+                        alt={user.fullName || 'Profil'}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      userInitial
+                    )}
+                  </span>
+                  {unreadCount > 0 && (
+                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white ring-2 ring-black">
+                      {unreadCount > 9 ? '9+' : unreadCount}
+                    </span>
                   )}
                 </button>
 
-                {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-52 rounded-xl border border-white/10 bg-zinc-950 p-1.5 shadow-2xl z-50">
+                {menuOpen && (() => {
+                  const unreadNotifs = notifications.filter((n) => !n.isRead);
+                  const myLibraryUnread = unreadNotifs.filter((n) => n.linkUrl?.startsWith('/my-library')).length;
+                  const profileUnread = unreadNotifs.filter((n) => n.linkUrl?.startsWith('/profile')).length;
+                  const cashplayersUnread = unreadNotifs.filter((n) => n.linkUrl?.startsWith('/cashplayers')).length;
+                  const alloMusicUnread = unreadNotifs.filter((n) => n.linkUrl?.startsWith('/dashboard/allomusic')).length;
+
+                  return (
+                  <div className="absolute right-0 mt-2 w-56 rounded-xl border border-white/10 bg-zinc-950 p-1.5 shadow-2xl z-50">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setNotifOpen(true);
+                      }}
+                      className="flex w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                    >
+                      <span className="flex items-center gap-2.5">
+                        <Bell className="h-4 w-4 text-[#00D05B]" />
+                        <span>{t('Notifications', 'Notifications')}</span>
+                      </span>
+                      {unreadCount > 0 && (
+                        <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                          {unreadCount > 9 ? '9+' : unreadCount}
+                        </span>
+                      )}
+                    </button>
                     <Link
                       href="/my-library"
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                      className="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
                     >
-                      <Music className="h-4 w-4 text-[#008A3B]" />
-                      <span>Mes Sons</span>
+                      <span className="flex items-center gap-2.5">
+                        <Music className="h-4 w-4 text-[#008A3B]" />
+                        <span>{t('Mes Sons', 'My Tracks')}</span>
+                      </span>
+                      {myLibraryUnread > 0 && (
+                        <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                          {myLibraryUnread}
+                        </span>
+                      )}
                     </Link>
                     <Link
                       href="/profile"
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                      className="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
                     >
-                      <Zap className="h-4 w-4 text-yellow-400" />
-                      <span>Mon Profil / Boosts</span>
+                      <span className="flex items-center gap-2.5">
+                        <Zap className="h-4 w-4 text-yellow-400" />
+                        <span>{t('Mon Profil / Boosts', 'My Profile / Boosts')}</span>
+                      </span>
+                      {profileUnread > 0 && (
+                        <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                          {profileUnread}
+                        </span>
+                      )}
                     </Link>
                     <Link
                       href="/cashplayers"
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
+                      className="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
                     >
-                      <MessageCircle className="h-4 w-4 text-[#00D05B]" />
-                      <span>Les CashPlayers</span>
+                      <span className="flex items-center gap-2.5">
+                        <MessageCircle className="h-4 w-4 text-[#00D05B]" />
+                        <span>{t('Les CashPlayers', 'The CashPlayers')}</span>
+                      </span>
+                      {cashplayersUnread > 0 && (
+                        <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                          {cashplayersUnread}
+                        </span>
+                      )}
                     </Link>
                     <Link
                       href="/partenariat"
@@ -391,16 +444,23 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="flex sm:hidden items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-gray-200 hover:bg-white/10 hover:text-white transition"
                     >
                       <ShieldAlert className="h-4 w-4 text-[#008A3B]" />
-                      <span>Partenariat</span>
+                      <span>{t('Partenariat', 'Partnership')}</span>
                     </Link>
                     {user?.role === 'ALLOMUSIC' && (
                       <Link
                         href="/dashboard/allomusic"
                         onClick={() => setMenuOpen(false)}
-                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#00D05B] hover:bg-white/10 transition"
+                        className="flex items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-[#00D05B] hover:bg-white/10 transition"
                       >
-                        <Music className="h-4 w-4 text-[#00D05B]" />
-                        <span>Espace Allo Music</span>
+                        <span className="flex items-center gap-2.5">
+                          <Music className="h-4 w-4 text-[#00D05B]" />
+                          <span>Allo Music</span>
+                        </span>
+                        {alloMusicUnread > 0 && (
+                          <span className="rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+                            {alloMusicUnread}
+                          </span>
+                        )}
                       </Link>
                     )}
                     <div className="my-1 border-t border-white/10" />
@@ -413,10 +473,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                       className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-semibold text-red-400 hover:bg-red-500/10 hover:text-red-300 transition text-left"
                     >
                       <LogOut className="h-4 w-4" />
-                      <span>Se déconnecter</span>
+                      <span>{t('Se déconnecter', 'Sign Out')}</span>
                     </button>
                   </div>
-                )}
+                  );
+                })()}
               </div>
             </div>
           ) : (
@@ -425,7 +486,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="flex items-center gap-2 rounded-full bg-[#008A3B] px-4 py-2 text-xs font-bold text-white shadow-lg shadow-[#008A3B]/30 hover:bg-[#006B2E] hover:scale-105 transition"
             >
               <User className="h-3.5 w-3.5" />
-              <span>Connexion</span>
+              <span>{t('Connexion', 'Sign In')}</span>
             </button>
           )}
         </nav>
