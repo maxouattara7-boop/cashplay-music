@@ -146,15 +146,12 @@ export class AuthService {
     };
   }
 
-  /**
-   * Connexion avec Email ou Téléphone (synchronisé App & Web)
-   */
-  async login(data: LoginDTO) {
-    const trimmed = data.identifier.trim();
+  private async findUserByIdentifier(identifier: string) {
+    const trimmed = identifier.trim();
     const isEmail = trimmed.includes('@');
     const phoneVariants = isEmail ? [] : this.normalizePhoneVariants(trimmed);
 
-    const user = await prisma.user.findFirst({
+    return prisma.user.findFirst({
       where: {
         OR: isEmail
           ? [{ email: trimmed.toLowerCase() }]
@@ -165,8 +162,40 @@ export class AuthService {
         labelProfile: true,
       },
     });
+  }
 
-    if (!user || !user.passwordHash || !data.password) {
+  private async logAdminAuthAttempt(
+    adminId: string,
+    action: string,
+    details: Record<string, unknown>,
+  ) {
+    if (!adminId || !(prisma as any).adminAuditLog) return;
+    try {
+      await (prisma as any).adminAuditLog.create({
+        data: {
+          adminId,
+          action,
+          targetType: 'AUTH',
+          targetId: adminId,
+          details: JSON.stringify(details),
+        },
+      });
+    } catch {
+      // Ne bloque pas l'authentification si AdminAuditLog n'est pas mocké dans les tests
+    }
+  }
+
+  /**
+   * Connexion avec Email ou Téléphone (synchronisé App & Web)
+   */
+  async login(data: LoginDTO) {
+    if (!data.identifier || !data.password) {
+      throw new Error('Identifiants invalides');
+    }
+
+    const user = await this.findUserByIdentifier(data.identifier);
+
+    if (!user || !user.passwordHash || user.role === UserRole.ADMIN) {
       throw new Error('Identifiants invalides');
     }
     if ((user as any).isSuspended) {
@@ -181,16 +210,7 @@ export class AuthService {
     const token = this.generateToken(user.id, user.role);
 
     return {
-      user: {
-        id: user.id,
-        email: user.email,
-        phone: user.phone,
-        fullName: user.fullName,
-        role: user.role,
-        artistProfile: user.artistProfile,
-        labelProfile: user.labelProfile,
-        referralCode: user.referralCode,
-      },
+      user: this.formatAuthUser(user),
       token,
     };
   }
@@ -272,6 +292,9 @@ export class AuthService {
     });
 
     if (user) {
+      if (user.role === UserRole.ADMIN) {
+        throw new Error('Connexion Google non autorisée pour ce compte.');
+      }
       if ((user as any).isSuspended) {
         throw new Error('Ce compte a été suspendu par l’administration.');
       }
@@ -401,9 +424,71 @@ export class AuthService {
   /**
    * Génération de token JWT
    */
+  private formatAuthUser(user: any) {
+    return {
+      id: user.id,
+      email: user.email,
+      phone: user.phone,
+      fullName: user.fullName,
+      role: user.role,
+      artistProfile: user.artistProfile,
+      labelProfile: user.labelProfile,
+      referralCode: user.referralCode,
+    };
+  }
+
+  /**
+   * Connexion isolée pour l'administration (/console-portal)
+   */
+  async loginAdminConsole(data: LoginDTO, ipAddress?: string) {
+    if (!data.identifier || !data.password) {
+      throw new Error('Identifiants administrateur invalides');
+    }
+
+    const user = await this.findUserByIdentifier(data.identifier);
+
+    if (!user || user.role !== UserRole.ADMIN || !user.passwordHash) {
+      if (user && user.role === UserRole.ADMIN) {
+        await this.logAdminAuthAttempt(user.id, 'ADMIN_LOGIN_FAILED', {
+          ip: ipAddress || 'unknown',
+          reason: 'missing_password_hash',
+        });
+      }
+      throw new Error('Identifiants administrateur invalides');
+    }
+
+    if ((user as any).isSuspended) {
+      await this.logAdminAuthAttempt(user.id, 'ADMIN_LOGIN_BLOCKED', {
+        ip: ipAddress || 'unknown',
+        reason: 'suspended',
+      });
+      throw new Error('Ce compte a été suspendu par l’administration.');
+    }
+
+    const isMatch = await bcrypt.compare(data.password, user.passwordHash);
+    if (!isMatch) {
+      await this.logAdminAuthAttempt(user.id, 'ADMIN_LOGIN_FAILED', {
+        ip: ipAddress || 'unknown',
+        reason: 'invalid_password',
+      });
+      throw new Error('Identifiants administrateur invalides');
+    }
+
+    await this.logAdminAuthAttempt(user.id, 'ADMIN_LOGIN_SUCCESS', {
+      ip: ipAddress || 'unknown',
+    });
+
+    const token = this.generateToken(user.id, user.role);
+    return {
+      user: this.formatAuthUser(user),
+      token,
+    };
+  }
+
   generateToken(userId: string, role: UserRole): string {
+    const expiresIn = role === UserRole.ADMIN ? '12h' : appConfig.jwt.expiresIn;
     return jwt.sign({ userId, role }, appConfig.jwt.secret, {
-      expiresIn: appConfig.jwt.expiresIn as any,
+      expiresIn: expiresIn as any,
     });
   }
 

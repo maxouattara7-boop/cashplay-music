@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { Navbar } from '../../components/navigation/Navbar';
 import { DistributionExportModal } from '../../components/admin/DistributionExportModal';
 import {
@@ -13,9 +14,8 @@ import {
   AdminPartnersTab,
   AdminAudioAdsSection,
 } from '../../components/admin/AdminExtraTabs';
-import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
-import { apiFetch, uploadAudioFile } from '../../lib/api';
+import { apiFetch, getStoredToken, uploadAudioFile } from '../../lib/api';
 import {
   ShieldAlert,
   ArrowLeft,
@@ -52,8 +52,8 @@ type AdminTab =
   | 'audit';
 
 export default function AdminDashboardPage() {
+  const router = useRouter();
   const { user } = useAuth();
-  const [authModalOpen, setAuthModalOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<AdminTab>('releases');
   const [selectedExportRelease, setSelectedExportRelease] = useState<any | null>(null);
 
@@ -159,6 +159,17 @@ export default function AdminDashboardPage() {
       setLoading(false);
     }
   }, [user?.token, user?.role]);
+
+  useEffect(() => {
+    const storedToken = getStoredToken();
+    if (!user && !storedToken) {
+      router.replace('/console-portal');
+      return;
+    }
+    if (user && user.role !== 'ADMIN') {
+      router.replace('/');
+    }
+  }, [user, router]);
 
   useEffect(() => {
     loadAdminData();
@@ -313,9 +324,17 @@ export default function AdminDashboardPage() {
     return matchesRole && matchesSearch;
   });
 
+  if (!user || user.role !== 'ADMIN') {
+    return (
+      <div className="min-h-screen bg-[#0c0d0e] text-white flex items-center justify-center">
+        <p className="text-xs text-gray-400">Vérification de l&apos;accès...</p>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-[#0c0d0e] text-white pb-24">
-      <Navbar user={user} onOpenAuth={() => setAuthModalOpen(true)} />
+      <Navbar user={user} onOpenAuth={() => router.replace('/console-portal')} />
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
@@ -359,20 +378,6 @@ export default function AdminDashboardPage() {
             </div>
           )}
         </div>
-
-        {(!user || user.role !== 'ADMIN') && (
-          <div className="mb-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-4">
-            <p className="text-xs text-yellow-200">
-              Connectez-vous avec un compte <strong>Administrateur</strong> pour coordonner et modérer la plateforme en direct.
-            </p>
-            <button
-              onClick={() => setAuthModalOpen(true)}
-              className="rounded-lg bg-[#008A3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#006B2E] transition"
-            >
-              Connexion Admin
-            </button>
-          </div>
-        )}
 
         {error && (
           <div className="mb-6 rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
@@ -2070,8 +2075,6 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
-
-      <AuthModal isOpen={authModalOpen} onClose={() => setAuthModalOpen(false)} />
     </div>
   );
 }

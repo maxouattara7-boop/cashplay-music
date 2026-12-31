@@ -62,6 +62,17 @@ export async function apiFetch<T = any>(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 401 && authToken && typeof window !== 'undefined') {
+      try {
+        window.localStorage?.removeItem('cashplay_token');
+        window.localStorage?.removeItem('cashplay_user');
+        if (window.location.pathname.startsWith('/admin')) {
+          window.location.replace('/console-portal');
+        }
+      } catch {
+        // Ignore storage errors
+      }
+    }
     throw new Error(data.error || `Erreur API (${response.status})`);
   }
 

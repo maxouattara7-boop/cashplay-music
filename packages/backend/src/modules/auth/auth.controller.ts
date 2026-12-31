@@ -22,6 +22,19 @@ authRouter.post('/login', async (req, res: Response) => {
   }
 });
 
+authRouter.post('/console-portal', async (req, res: Response) => {
+  try {
+    const ipAddress =
+      (req.headers['x-forwarded-for'] as string)?.split(',')[0]?.trim() ||
+      req.ip ||
+      req.socket.remoteAddress;
+    const result = await authService.loginAdminConsole(req.body, ipAddress);
+    res.status(200).json(result);
+  } catch (error: any) {
+    res.status(401).json({ error: error.message });
+  }
+});
+
 authRouter.post('/google', async (req, res: Response) => {
   try {
     const result = await authService.loginWithGoogle(req.body);

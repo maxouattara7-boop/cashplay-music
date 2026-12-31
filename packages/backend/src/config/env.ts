@@ -42,7 +42,13 @@ export const appConfig = {
 
   // JWT
   jwt: {
-    secret: process.env.JWT_SECRET || 'cashplay_music_super_secret_jwt_key_2026',
+    secret: (() => {
+      if (process.env.JWT_SECRET) return process.env.JWT_SECRET;
+      if (process.env.NODE_ENV === 'production') {
+        throw new Error('FATAL: JWT_SECRET environment variable must be set in production.');
+      }
+      return 'cashplay_music_super_secret_jwt_key_2026';
+    })(),
     expiresIn: '7d',
   },
 

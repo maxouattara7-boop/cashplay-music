@@ -28,7 +28,25 @@ export const createApp = (): Express => {
   const app = express();
 
   app.use(helmet());
-  app.use(cors());
+  const allowedOrigins = new Set([
+    'https://cashplaymusic.com',
+    'https://www.cashplaymusic.com',
+    'https://cashplay-music.onrender.com',
+    'http://localhost:3000',
+    'http://127.0.0.1:3000',
+  ]);
+  app.use(
+    cors({
+      origin: (origin, callback) => {
+        // Allow requests with no Origin header (native mobile apps, server-to-server, healthchecks)
+        if (!origin || allowedOrigins.has(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error('Not allowed by CORS'));
+      },
+      credentials: true,
+    }),
+  );
   app.use(
     express.json({
       limit: '60mb',
@@ -55,6 +73,11 @@ export const createApp = (): Express => {
     max: 30,
     message: 'Trop de tentatives de connexion. Réessayez dans 15 minutes.',
   });
+  const adminConsoleRateLimiter = createRateLimiter({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: 'Trop de tentatives sur le portail administrateur. Réessayez dans 15 minutes.',
+  });
   const socialRateLimiter = createRateLimiter({
     windowMs: 2 * 60 * 1000,
     max: 25,
@@ -62,6 +85,7 @@ export const createApp = (): Express => {
   });
 
   // Modules API v1
+  app.use(`${appConfig.apiPrefix}/auth/console-portal`, adminConsoleRateLimiter);
   app.use(`${appConfig.apiPrefix}/auth`, authRateLimiter, authRouter);
   app.use(`${appConfig.apiPrefix}/tracks`, trackRouter);
   app.use(`${appConfig.apiPrefix}/releases`, releaseRouter);
