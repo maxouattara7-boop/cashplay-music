@@ -151,7 +151,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setLocalSearch(e.target.value);
                 onSearchChange?.(e.target.value);
               }}
-              placeholder="Rechercher artistes, titres, genres..."
+              placeholder={t('Rechercher artistes, titres, genres...', 'Search artists, tracks, genres...')}
               className="w-full rounded-full bg-white/10 py-2 pl-10 pr-4 text-sm text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
             />
           </div>
@@ -187,13 +187,11 @@ export const Navbar: React.FC<NavbarProps> = ({
             <button
               type="button"
               onClick={() => setAppMenuOpen((prev) => !prev)}
-              aria-label="Télécharger l'App"
-              className="flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-semibold text-white border border-white/15 hover:bg-white/20 transition"
+              aria-label={t("Télécharger l'App", 'Download App')}
+              title={t("Télécharger l'App", 'Download App')}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white border border-white/15 hover:bg-white/20 transition"
             >
-              <Download className="h-3.5 w-3.5 text-[#008A3B]" />
-              <span className="hidden lg:inline">App</span>
-              <span className="lg:hidden">App</span>
-              <ChevronDown className="h-3 w-3 opacity-80" />
+              <Download className="h-4 w-4 text-[#008A3B]" />
             </button>
 
             {appMenuOpen && (
@@ -457,7 +455,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 setLocalSearch(e.target.value);
                 onSearchChange?.(e.target.value);
               }}
-              placeholder="Rechercher artistes, titres, genres..."
+              placeholder={t('Rechercher artistes, titres, genres...', 'Search artists, tracks, genres...')}
               className="w-full rounded-full bg-white/10 py-2 pl-10 pr-4 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
             />
           </form>
