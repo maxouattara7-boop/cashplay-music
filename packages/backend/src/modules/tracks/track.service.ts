@@ -68,7 +68,23 @@ export class TrackService {
     const tracks = await prisma.track.findMany({
       where,
       take: query?.limit || 50,
-      include: {
+      select: {
+        id: true,
+        releaseId: true,
+        artistId: true,
+        title: true,
+        durationSeconds: true,
+        trackNumber: true,
+        priceXOF: true,
+        audioPreviewUrl: true,
+        isPreOrder: true,
+        isExplicit: true,
+        featuringNames: true,
+        viewCount: true,
+        streamCount: true,
+        saleCount: true,
+        likeCount: true,
+        createdAt: true,
         artist: { select: { id: true, stageName: true, photoProUrl: true, isVerifiedArtist: true } },
         release: {
           select: {
@@ -77,6 +93,7 @@ export class TrackService {
             coverUrl: true,
             genre: true,
             type: true,
+            priceXOF: true,
             viewCount: true,
             isPreOrder: true,
             preOrderStartDate: true,
