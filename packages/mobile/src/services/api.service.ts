@@ -210,24 +210,36 @@ export const mobileApi = {
   async loginWithGoogle(payload: {
     idToken?: string;
     accessToken?: string;
+    confirmRole?: boolean;
     role?: 'auditor' | 'artist' | 'label';
     stageName?: string;
     labelName?: string;
     referralCode?: string;
-  }): Promise<MobileUserSession> {
+  }): Promise<
+    | { needsProfileCompletion: true; email: string; fullName: string }
+    | { needsProfileCompletion?: false; session: MobileUserSession }
+  > {
     const backendRole =
       payload.role === 'artist' ? 'ARTIST' : payload.role === 'label' ? 'LABEL' : 'AUDITOR';
-    const data = await mobileFetch<{ user: any; token: string }>('/api/v1/auth/google', {
+    const data = await mobileFetch<any>('/api/v1/auth/google', {
       method: 'POST',
       body: JSON.stringify({
         idToken: payload.idToken,
         accessToken: payload.accessToken,
-        role: backendRole,
+        confirmRole: payload.confirmRole,
+        role: payload.confirmRole === false ? undefined : backendRole,
         stageName: payload.role === 'artist' ? payload.stageName : undefined,
         labelName: payload.role === 'label' ? payload.labelName : undefined,
         referralCode: payload.referralCode || undefined,
       }),
     });
+    if (data?.needsProfileCompletion) {
+      return {
+        needsProfileCompletion: true,
+        email: data.email || '',
+        fullName: data.fullName || '',
+      };
+    }
     const session: MobileUserSession = {
       id: data.user.id,
       name: data.user.fullName,
@@ -238,7 +250,7 @@ export const mobileApi = {
       token: data.token,
     };
     await saveMobileSession(session);
-    return session;
+    return { session };
   },
 
   async getTracks(search?: string, token?: string) {

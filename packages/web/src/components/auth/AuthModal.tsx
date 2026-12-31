@@ -33,6 +33,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
   const [acceptedCgu, setAcceptedCgu] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleReady, setGoogleReady] = useState(false);
+  const [googlePending, setGooglePending] = useState<{
+    accessToken: string;
+    email: string;
+    fullName: string;
+  } | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const googleClientId = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || '').trim();
@@ -82,20 +87,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
         setLoading(true);
         try {
           const apiUrl = getApiBaseUrl();
+          const shouldConfirmImmediately =
+            tab === 'register' &&
+            (role === 'AUDITOR' ||
+              (role === 'ARTIST' && Boolean(stageName.trim())) ||
+              (role === 'LABEL' && Boolean(labelName.trim())));
+
           const res = await fetch(`${apiUrl}/api/v1/auth/google`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               accessToken: tokenResponse.access_token,
-              role,
-              stageName: role === 'ARTIST' ? stageName || undefined : undefined,
-              labelName: role === 'LABEL' ? labelName || undefined : undefined,
+              confirmRole: shouldConfirmImmediately,
+              role: shouldConfirmImmediately ? role : undefined,
+              stageName: shouldConfirmImmediately && role === 'ARTIST' ? stageName.trim() : undefined,
+              labelName: shouldConfirmImmediately && role === 'LABEL' ? labelName.trim() : undefined,
               referralCode: referralCode || undefined,
             }),
           });
           const data = await res.json();
           if (!res.ok) throw new Error(data.error || 'Échec de connexion avec Google');
+
+          if (data.needsProfileCompletion) {
+            setGooglePending({
+              accessToken: tokenResponse.access_token,
+              email: data.email || '',
+              fullName: data.fullName || '',
+            });
+            setError(null);
+            return;
+          }
+
           login(data.token, data.user);
+          setGooglePending(null);
           onClose();
           if (
             data.user?.role === 'AUDITOR' &&
@@ -113,6 +137,52 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
     });
 
     tokenClient.requestAccessToken({ prompt: 'select_account' });
+  };
+
+  const handleCompleteGoogleProfile = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!googlePending) return;
+    if (role === 'ARTIST' && !stageName.trim()) {
+      setError('Veuillez saisir votre nom de scène.');
+      return;
+    }
+    if (role === 'LABEL' && !labelName.trim()) {
+      setError('Veuillez saisir le nom de votre Label.');
+      return;
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const apiUrl = getApiBaseUrl();
+      const res = await fetch(`${apiUrl}/api/v1/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          accessToken: googlePending.accessToken,
+          confirmRole: true,
+          role,
+          stageName: role === 'ARTIST' ? stageName.trim() : undefined,
+          labelName: role === 'LABEL' ? labelName.trim() : undefined,
+          referralCode: referralCode.trim() || undefined,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Échec de création du compte');
+      login(data.token, data.user);
+      setGooglePending(null);
+      onClose();
+      if (
+        data.user?.role === 'AUDITOR' &&
+        typeof window !== 'undefined' &&
+        window.location.pathname !== '/'
+      ) {
+        window.location.href = '/';
+      }
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -203,6 +273,124 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
           <p className="text-xs text-gray-300 font-medium mt-0.5">La musique prend de la valeur.</p>
         </div>
 
+        {/* Étape de choix du profil après connexion Gmail pour un nouveau compte */}
+        {googlePending ? (
+          <form onSubmit={handleCompleteGoogleProfile} className="space-y-4">
+            <div className="rounded-xl border border-[#008A3B]/40 bg-[#008A3B]/10 p-3 text-xs">
+              <div className="font-bold text-[#00D05B]">Compte Google vérifié</div>
+              <div className="text-gray-200 mt-0.5">
+                {googlePending.fullName} ({googlePending.email})
+              </div>
+            </div>
+
+            <div>
+              <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
+                Choisissez votre profil :
+              </label>
+              <div className="grid grid-cols-3 gap-2">
+                {[
+                  { key: 'AUDITOR', label: 'Auditeur' },
+                  { key: 'ARTIST', label: 'Artiste' },
+                  { key: 'LABEL', label: 'Label' },
+                ].map((r) => (
+                  <button
+                    key={r.key}
+                    type="button"
+                    onClick={() => {
+                      setRole(r.key as any);
+                      setError(null);
+                    }}
+                    className={`rounded-lg py-2 text-xs font-bold border transition ${
+                      role === r.key
+                        ? 'border-[#008A3B] bg-[#008A3B]/20 text-[#008A3B]'
+                        : 'border-white/10 bg-white/5 text-gray-400 hover:border-white/20'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {role === 'ARTIST' && (
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  Nom de scène *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={stageName}
+                  onChange={(e) => setStageName(e.target.value)}
+                  placeholder="Ex: Smarty Officiel"
+                  className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
+                />
+              </div>
+            )}
+
+            {role === 'LABEL' && (
+              <div>
+                <label className="text-xs font-semibold text-gray-300 block mb-1">
+                  Nom du Label *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={labelName}
+                  onChange={(e) => setLabelName(e.target.value)}
+                  placeholder="Ex: Destiny Prod"
+                  className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
+                />
+              </div>
+            )}
+
+            <div>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">
+                Code de parrainage (optionnel)
+              </label>
+              <input
+                type="text"
+                value={referralCode}
+                onChange={(e) => setReferralCode(e.target.value)}
+                placeholder="Ex: CASH-1234"
+                className="w-full rounded-xl bg-white/10 border border-white/15 py-2.5 px-3 text-xs text-white focus:border-[#008A3B] focus:outline-none"
+              />
+            </div>
+
+            {error && (
+              <div className="rounded-lg bg-red-500/10 border border-red-500/30 p-2.5 text-xs text-red-400">
+                {error}
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setGooglePending(null);
+                  setError(null);
+                }}
+                className="rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-gray-300 hover:bg-white/15"
+              >
+                Retour
+              </button>
+              <button
+                type="submit"
+                disabled={loading}
+                className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
+              >
+                {loading
+                  ? 'Finalisation...'
+                  : role === 'AUDITOR'
+                    ? 'Continuer directement'
+                    : role === 'ARTIST'
+                      ? 'Créer mon compte Artiste'
+                      : 'Créer mon compte Label'}
+              </button>
+            </div>
+          </form>
+        ) : (
+          <>
         {/* Bouton Google Officiel */}
         <button
           type="button"
@@ -431,6 +619,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>
+          </>
+        )}
       </div>
     </div>
   );

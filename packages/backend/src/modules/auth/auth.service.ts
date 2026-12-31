@@ -23,6 +23,7 @@ export interface LoginDTO {
 export interface GoogleLoginDTO {
   idToken?: string;
   accessToken?: string;
+  confirmRole?: boolean;
   role?: UserRole;
   stageName?: string;
   labelName?: string;
@@ -270,6 +271,9 @@ export class AuthService {
     });
 
     if (user) {
+      if ((user as any).isSuspended) {
+        throw new Error('Ce compte a été suspendu par l’administration.');
+      }
       if (!user.googleId || (!user.avatarUrl && picture) || !user.isVerified) {
         user = await prisma.user.update({
           where: { id: user.id },
@@ -285,10 +289,26 @@ export class AuthService {
         });
       }
     } else {
+      if (data.confirmRole === false) {
+        return {
+          needsProfileCompletion: true,
+          email,
+          fullName,
+          avatarUrl: picture,
+        };
+      }
+
       const requestedRole =
         data.role === UserRole.ARTIST || data.role === UserRole.LABEL
           ? data.role
           : UserRole.AUDITOR;
+
+      if (requestedRole === UserRole.ARTIST && !data.stageName?.trim()) {
+        throw new Error('Nom de scène requis pour créer un compte Artiste.');
+      }
+      if (requestedRole === UserRole.LABEL && !data.labelName?.trim()) {
+        throw new Error('Nom du Label requis pour créer un compte Label.');
+      }
 
       const created = await prisma.user.create({
         data: {

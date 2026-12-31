@@ -107,6 +107,12 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
   const [referralCode, setReferralCode] = useState('');
   const [acceptedCgu, setAcceptedCgu] = useState(false);
   const [cguModalVisible, setCguModalVisible] = useState(false);
+  const [googlePending, setGooglePending] = useState<{
+    accessToken?: string;
+    idToken?: string;
+    email: string;
+    fullName: string;
+  } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -129,16 +135,33 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
   }) => {
     setIsLoading(true);
     setErrorMessage('');
+    const shouldConfirm =
+      tab === 'register' &&
+      (role === 'auditor' ||
+        (role === 'artist' && Boolean(stageName.trim())) ||
+        (role === 'label' && Boolean(labelName.trim())));
+
     mobileApi
       .loginWithGoogle({
         accessToken,
         idToken,
-        role,
-        stageName: role === 'artist' ? stageName.trim() || undefined : undefined,
-        labelName: role === 'label' ? labelName.trim() || undefined : undefined,
+        confirmRole: shouldConfirm,
+        role: shouldConfirm ? role : undefined,
+        stageName: shouldConfirm && role === 'artist' ? stageName.trim() : undefined,
+        labelName: shouldConfirm && role === 'label' ? labelName.trim() : undefined,
         referralCode: referralCode.trim() || undefined,
       })
-      .then((session) => {
+      .then((res) => {
+        if ('needsProfileCompletion' in res && res.needsProfileCompletion) {
+          setGooglePending({
+            accessToken,
+            idToken,
+            email: res.email,
+            fullName: res.fullName,
+          });
+          return;
+        }
+        const session = (res as { session: any }).session;
         onLoginSuccess({
           id: session.id,
           name: session.name,
@@ -150,6 +173,47 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
       })
       .catch((err: any) => {
         setErrorMessage(err?.message || 'Erreur lors de la connexion Google.');
+      })
+      .finally(() => setIsLoading(false));
+  };
+
+  const handleCompleteGoogleProfile = () => {
+    if (!googlePending) return;
+    if (role === 'artist' && !stageName.trim()) {
+      setErrorMessage('Veuillez saisir votre nom de scène.');
+      return;
+    }
+    if (role === 'label' && !labelName.trim()) {
+      setErrorMessage('Veuillez saisir le nom de votre Label.');
+      return;
+    }
+    setIsLoading(true);
+    setErrorMessage('');
+    mobileApi
+      .loginWithGoogle({
+        accessToken: googlePending.accessToken,
+        idToken: googlePending.idToken,
+        confirmRole: true,
+        role,
+        stageName: role === 'artist' ? stageName.trim() : undefined,
+        labelName: role === 'label' ? labelName.trim() : undefined,
+        referralCode: referralCode.trim() || undefined,
+      })
+      .then((res) => {
+        if ('needsProfileCompletion' in res && res.needsProfileCompletion) return;
+        const session = (res as { session: any }).session;
+        setGooglePending(null);
+        onLoginSuccess({
+          id: session.id,
+          name: session.name,
+          identifier: session.identifier,
+          role: session.role,
+          token: session.token,
+          referralCode: session.referralCode,
+        });
+      })
+      .catch((err: any) => {
+        setErrorMessage(err?.message || 'Erreur lors de la création du compte.');
       })
       .finally(() => setIsLoading(false));
   };
@@ -469,6 +533,105 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ onLoginSuccess, onClose 
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={Boolean(googlePending)}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setGooglePending(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.85)', justifyContent: 'center', padding: 20 }}>
+          <View style={{ backgroundColor: '#121316', borderRadius: 18, padding: 18, borderWidth: 1, borderColor: '#27272A' }}>
+            <Text style={{ color: '#00D05B', fontSize: 15, fontWeight: '900', marginBottom: 4 }}>
+              Finaliser votre profil Gmail
+            </Text>
+            <Text style={{ color: '#D4D4D8', fontSize: 12, marginBottom: 12 }}>
+              {googlePending?.fullName} ({googlePending?.email})
+            </Text>
+
+            <Text style={{ color: '#A1A1AA', fontSize: 11, fontWeight: '700', marginBottom: 6 }}>
+              CHOISISSEZ VOTRE PROFIL :
+            </Text>
+            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+              {[
+                { key: 'auditor', label: 'Auditeur' },
+                { key: 'artist', label: 'Artiste' },
+                { key: 'label', label: 'Label' },
+              ].map((r) => (
+                <TouchableOpacity
+                  key={r.key}
+                  onPress={() => setRole(r.key as any)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    alignItems: 'center',
+                    borderWidth: 1,
+                    borderColor: role === r.key ? CashPlayColors.primary : '#27272A',
+                    backgroundColor: role === r.key ? 'rgba(0, 138, 59, 0.2)' : '#18181B',
+                  }}
+                >
+                  <Text style={{ color: role === r.key ? '#00D05B' : '#A1A1AA', fontSize: 12, fontWeight: '800' }}>
+                    {r.label}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            {role === 'artist' && (
+              <TextInput
+                style={styles.input}
+                placeholder="Nom de scène *"
+                placeholderTextColor="#71717A"
+                value={stageName}
+                onChangeText={setStageName}
+              />
+            )}
+
+            {role === 'label' && (
+              <TextInput
+                style={styles.input}
+                placeholder="Nom du Label *"
+                placeholderTextColor="#71717A"
+                value={labelName}
+                onChangeText={setLabelName}
+              />
+            )}
+
+            <TextInput
+              style={styles.input}
+              placeholder="Code de parrainage (optionnel)"
+              placeholderTextColor="#71717A"
+              value={referralCode}
+              onChangeText={setReferralCode}
+            />
+
+            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+              <TouchableOpacity
+                style={[styles.submitButton, { flex: 0.4, backgroundColor: '#27272A' }]}
+                onPress={() => setGooglePending(null)}
+              >
+                <Text style={styles.submitButtonText}>Retour</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.submitButton, { flex: 1 }]}
+                onPress={handleCompleteGoogleProfile}
+                disabled={isLoading}
+              >
+                <Text style={styles.submitButtonText}>
+                  {isLoading
+                    ? 'Chargement...'
+                    : role === 'auditor'
+                      ? 'Continuer directement'
+                      : role === 'artist'
+                        ? 'Créer compte Artiste'
+                        : 'Créer compte Label'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       <Modal
         visible={cguModalVisible}
