@@ -445,7 +445,20 @@ export class AuthService {
       throw new Error('Identifiants administrateur invalides');
     }
 
-    const user = await this.findUserByIdentifier(data.identifier);
+    const trimmedIdentifier = data.identifier.trim();
+    let user = await this.findUserByIdentifier(trimmedIdentifier);
+    if (!user) {
+      user = await prisma.user.findFirst({
+        where: {
+          role: UserRole.ADMIN,
+          fullName: { equals: trimmedIdentifier, mode: 'insensitive' },
+        },
+        include: {
+          artistProfile: true,
+          labelProfile: true,
+        },
+      });
+    }
 
     if (!user || user.role !== UserRole.ADMIN || !user.passwordHash) {
       if (user && user.role === UserRole.ADMIN) {

@@ -1246,21 +1246,30 @@ export class AdminService {
     const password = data.password || '';
 
     if (!fullName || fullName.length < 2) {
-      throw new Error('Le nom complet est requis.');
-    }
-    if (!email && !phone) {
-      throw new Error('Veuillez renseigner un email ou un numéro WhatsApp.');
+      throw new Error('Le nom est requis (2 caractères min.).');
     }
     if (password.length < 8) {
       throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
     }
 
+    const existingByName = await prisma.user.findFirst({
+      where: {
+        role: UserRole.ADMIN,
+        fullName: { equals: fullName, mode: 'insensitive' },
+      },
+    });
+    if (existingByName) {
+      throw new Error('Un administrateur existe déjà avec ce nom.');
+    }
+
     const conflictChecks: any[] = [];
     if (email) conflictChecks.push({ email });
     if (phone) conflictChecks.push({ phone });
-    const existing = await prisma.user.findFirst({ where: { OR: conflictChecks } });
-    if (existing) {
-      throw new Error('Un compte existe déjà avec cet email ou ce numéro.');
+    if (conflictChecks.length > 0) {
+      const existing = await prisma.user.findFirst({ where: { OR: conflictChecks } });
+      if (existing) {
+        throw new Error('Un compte existe déjà avec cet email ou ce numéro.');
+      }
     }
 
     const passwordHash = await bcrypt.hash(password, 12);
