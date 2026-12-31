@@ -329,7 +329,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
   const handleShareTrack = async (item: CatalogTrackCard) => {
     try {
-      const shareUrl = `https://cashplay-music.onrender.com/?track=${encodeURIComponent(item.id)}`;
+      const shareUrl = `https://cashplaymusic.com/?track=${encodeURIComponent(item.id)}`;
       await Share.share({
         message: `Écoute et achète "${item.title}" de ${item.artist} sur CashPlay Music : ${shareUrl}`,
         url: shareUrl,

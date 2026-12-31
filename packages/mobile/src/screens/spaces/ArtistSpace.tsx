@@ -732,7 +732,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                   10 000 F CFA / chanson • Vérification BBDA requise • En cochant, vous acceptez les{' '}
                   <Text
                     style={{ color: '#00D05B', textDecorationLine: 'underline', fontWeight: '700' }}
-                    onPress={() => Linking.openURL('https://cashplay-music.onrender.com/allomusic-cgu')}
+                    onPress={() => Linking.openURL('https://cashplaymusic.com/allomusic-cgu')}
                   >
                     Conditions générales Allo Music
                   </Text>
@@ -879,7 +879,7 @@ export const ArtistSpace: React.FC<ArtistSpaceProps> = ({ user, onLogout }) => {
                   10 000 F CFA / chanson • Vérification BBDA requise • En cochant, vous acceptez les{' '}
                   <Text
                     style={{ color: '#00D05B', textDecorationLine: 'underline', fontWeight: '700' }}
-                    onPress={() => Linking.openURL('https://cashplay-music.onrender.com/allomusic-cgu')}
+                    onPress={() => Linking.openURL('https://cashplaymusic.com/allomusic-cgu')}
                   >
                     Conditions générales Allo Music
                   </Text>

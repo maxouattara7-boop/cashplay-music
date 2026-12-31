@@ -41,7 +41,7 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
               1
             </span>
             <span>
-              Ouvrez <strong>cashplay-music.onrender.com</strong> dans le navigateur <strong>Safari</strong> sur votre iPhone ou iPad.
+              Ouvrez <strong>cashplaymusic.com</strong> dans le navigateur <strong>Safari</strong> sur votre iPhone ou iPad.
             </span>
           </li>
           <li className="flex items-start gap-2.5 rounded-xl bg-white/5 p-3 border border-white/10">

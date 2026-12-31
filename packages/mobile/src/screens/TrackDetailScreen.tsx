@@ -114,7 +114,7 @@ export const TrackDetailScreen: React.FC<TrackDetailScreenProps> = ({
 
   const handleShare = async () => {
     try {
-      const shareUrl = `https://cashplay-music.onrender.com/?track=${encodeURIComponent(track.id)}`;
+      const shareUrl = `https://cashplaymusic.com/?track=${encodeURIComponent(track.id)}`;
       await Share.share({
         message: `Découvrez "${track.title}" de ${track.artist} sur CashPlay Music : ${shareUrl}`,
         url: shareUrl,

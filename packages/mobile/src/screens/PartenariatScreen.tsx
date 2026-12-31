@@ -89,7 +89,7 @@ export const PartenariatScreen: React.FC<PartenariatScreenProps> = ({ onOpenCata
           Distribuez en même temps votre musique auprès du service allomusic des téléphones mobiles. Soumettez votre musique et recevez vos codes de souscription allomusic en 24h. NB: Il faut être un artiste cashplay vérifié (avoir soumis une carte de membre BBDA/BURIDA valide) pour bénéficier de cette offre (10 000 F CFA / chanson).
         </Text>
         <TouchableOpacity
-          onPress={() => Linking.openURL('https://cashplay-music.onrender.com/allomusic-cgu')}
+          onPress={() => Linking.openURL('https://cashplaymusic.com/allomusic-cgu')}
         >
           <Text style={{ color: '#00D05B', fontSize: 12, fontWeight: '800', textDecorationLine: 'underline', marginTop: 4 }}>
             Consulter les conditions d’adhésion au service allomusic →
