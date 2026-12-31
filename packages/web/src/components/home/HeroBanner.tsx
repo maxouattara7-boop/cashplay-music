@@ -1,9 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Play, Smartphone } from 'lucide-react';
-import { getAndroidApkDownloadUrl } from '../../lib/api';
-import { IosInstallGuideModal } from '../navigation/IosInstallGuideModal';
+import { Play } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 
 interface HeroBannerProps {
@@ -33,7 +31,6 @@ const HERO_SLIDES = [
 export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
   const { t } = useLanguage();
   const [slideIdx, setSlideIdx] = useState(0);
-  const [iosGuideOpen, setIosGuideOpen] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -80,28 +77,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
             <Play className="h-4 w-4 fill-current" />
             <span>{t('Écouter le Catalogue', 'Explore Catalog')}</span>
           </button>
-
-          <a
-            href={getAndroidApkDownloadUrl()}
-            download="CashPlay-Music.apk"
-            rel="noreferrer"
-            className="flex items-center justify-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-xs sm:text-sm font-semibold text-white border border-[#008A3B]/40 hover:bg-[#008A3B]/20 transition"
-          >
-            <Smartphone className="h-4 w-4 text-[#008A3B]" />
-            <span>{t("Télécharger l'App Android", 'Download Android App')}</span>
-          </a>
-
-          <button
-            type="button"
-            onClick={() => setIosGuideOpen(true)}
-            className="flex items-center justify-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-xs sm:text-sm font-semibold text-white border border-white/20 hover:bg-white/15 transition"
-          >
-            <Smartphone className="h-4 w-4 text-blue-400" />
-            <span>{t('Installer sur iPhone/iPad', 'Install on iPhone/iPad')}</span>
-          </button>
         </div>
-
-        <IosInstallGuideModal isOpen={iosGuideOpen} onClose={() => setIosGuideOpen(false)} />
 
         {/* Indicateurs du carrousel */}
         <div className="mt-8 pt-5 border-t border-white/10 flex items-center justify-between gap-4 text-xs text-gray-300">
