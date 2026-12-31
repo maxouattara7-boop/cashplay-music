@@ -3,9 +3,11 @@
 import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { apiFetch } from '../../lib/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 export const GlobalAdFooter: React.FC = () => {
   const pathname = usePathname();
+  const { t } = useLanguage();
   const [activeAd, setActiveAd] = useState<{ imageUrl: string; targetUrl?: string | null } | null>(
     null
   );
@@ -56,7 +58,7 @@ export const GlobalAdFooter: React.FC = () => {
         ) : (
           <div className="flex min-h-[210px] w-full flex-col items-center justify-center rounded-2xl border border-dashed border-white/15 bg-zinc-900/50 px-6 py-8 text-center">
             <p className="text-base sm:text-lg font-bold text-gray-300">
-              Votre publicité ici
+              {t('Votre publicité ici', 'Your ad here')}
             </p>
           </div>
         )}
@@ -66,7 +68,7 @@ export const GlobalAdFooter: React.FC = () => {
       <footer className="mt-10 border-t border-white/10 bg-black/50 py-6">
         <div className="mx-auto flex max-w-7xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 lg:px-8 text-xs text-gray-400">
           <span className="font-semibold text-gray-300">
-            © Jodala Industry 2026-2027 • Tous droits réservés
+            {t('© Jodala Industry 2026-2027 • Tous droits réservés', '© Jodala Industry 2026-2027 • All rights reserved')}
           </span>
           <div className="flex flex-wrap items-center gap-4">
             <a href="mailto:jodalaindustry@gmail.com" className="hover:text-white transition">

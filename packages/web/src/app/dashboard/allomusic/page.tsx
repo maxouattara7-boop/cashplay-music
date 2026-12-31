@@ -18,10 +18,12 @@ import {
 import { Navbar } from '../../../components/navigation/Navbar';
 import { AuthModal } from '../../../components/auth/AuthModal';
 import { useAuth } from '../../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch } from '../../../lib/api';
 
 export default function AlloMusicDashboardPage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,28 +120,31 @@ export default function AlloMusicDashboardPage() {
           className="inline-flex items-center gap-2 text-xs text-gray-400 hover:text-white transition"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Retour au catalogue</span>
+          <span>{t('Retour au catalogue', 'Back to catalog')}</span>
         </Link>
 
         {!user || user.role !== 'ALLOMUSIC' ? (
           <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-900 p-8 text-center">
             <PhoneCall className="h-10 w-10 text-[#00D05B] mx-auto mb-3" />
-            <h1 className="text-xl font-black">Espace Gestion Allo Music Burkina</h1>
+            <h1 className="text-xl font-black">{t('Espace Gestion Allo Music Burkina', 'Allo Music Burkina Management')}</h1>
             <p className="mt-2 text-xs text-gray-400">
-              Connectez-vous avec le compte de gestion Allo Music pour traiter les requêtes et suivre vos revenus.
+              {t(
+                'Connectez-vous avec le compte de gestion Allo Music pour traiter les requêtes et suivre vos revenus.',
+                'Sign in with the Allo Music management account to process requests and track your revenue.'
+              )}
             </p>
             <button
               type="button"
               onClick={() => setAuthModalOpen(true)}
               className="mt-5 rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E]"
             >
-              Se connecter
+              {t('Se connecter', 'Sign In')}
             </button>
           </div>
         ) : loading ? (
           <div className="flex items-center justify-center py-16 text-xs text-gray-400">
             <Loader2 className="h-5 w-5 animate-spin text-[#008A3B] mr-2" />
-            Chargement de l’espace Allo Music...
+            {t('Chargement de l’espace Allo Music...', 'Loading Allo Music workspace...')}
           </div>
         ) : error ? (
           <div className="mt-6 rounded-2xl border border-red-500/40 bg-red-500/10 p-6 text-sm text-red-300">
@@ -151,10 +156,13 @@ export default function AlloMusicDashboardPage() {
               <div>
                 <h1 className="text-2xl font-black text-white flex items-center gap-2">
                   <PhoneCall className="h-6 w-6 text-[#00D05B]" />
-                  <span>Tableau de bord Allo Music Burkina</span>
+                  <span>{t('Tableau de bord Allo Music Burkina', 'Allo Music Burkina Dashboard')}</span>
                 </h1>
                 <p className="text-xs text-gray-400 mt-1">
-                  Validation des sonneries d’appel, écoute/téléchargement des titres et suivi financier (80% net hors part plateforme).
+                  {t(
+                    'Validation des sonneries d’appel, écoute/téléchargement des titres et suivi financier (80% net hors part plateforme).',
+                    'Ringback tone validation, track playback/download, and financial tracking (80% net excluding platform fee).'
+                  )}
                 </p>
               </div>
               <button
@@ -162,34 +170,34 @@ export default function AlloMusicDashboardPage() {
                 onClick={() => setPayoutOpen(true)}
                 className="rounded-xl bg-[#008A3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
               >
-                Demander un Retrait
+                {t('Demander un Retrait', 'Request Payout')}
               </button>
             </div>
 
             {/* KPIs */}
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div className="rounded-xl border border-white/10 bg-zinc-900/90 p-4">
-                <span className="text-[11px] text-gray-400">Total Requêtes</span>
+                <span className="text-[11px] text-gray-400">{t('Total Requêtes', 'Total Requests')}</span>
                 <div className="text-2xl font-black text-white mt-1">{stats.totalRequests ?? 0}</div>
               </div>
               <div className="rounded-xl border border-amber-500/30 bg-zinc-900/90 p-4">
-                <span className="text-[11px] text-amber-300">En attente</span>
+                <span className="text-[11px] text-amber-300">{t('En attente', 'Pending')}</span>
                 <div className="text-2xl font-black text-amber-400 mt-1">{stats.pendingRequests ?? 0}</div>
               </div>
               <div className="rounded-xl border border-[#008A3B]/40 bg-zinc-900/90 p-4">
-                <span className="text-[11px] text-gray-400">Solde Disponible (80%)</span>
+                <span className="text-[11px] text-gray-400">{t('Solde Disponible (80%)', 'Available Balance (80%)')}</span>
                 <div className="text-xl font-black text-[#00D05B] mt-1">
                   {(stats.withdrawableXOF ?? 0).toLocaleString('fr-FR')} F
                 </div>
               </div>
               <div className="rounded-xl border border-white/10 bg-zinc-900/90 p-4">
-                <span className="text-[11px] text-gray-400">Retraits en attente</span>
+                <span className="text-[11px] text-gray-400">{t('Retraits en attente', 'Pending Payouts')}</span>
                 <div className="text-xl font-black text-yellow-400 mt-1">
                   {(stats.pendingPayoutsXOF ?? 0).toLocaleString('fr-FR')} F
                 </div>
               </div>
               <div className="rounded-xl border border-white/10 bg-zinc-900/90 p-4">
-                <span className="text-[11px] text-gray-400">Total retiré (début)</span>
+                <span className="text-[11px] text-gray-400">{t('Total retiré (début)', 'Total Withdrawn')}</span>
                 <div className="text-xl font-black text-white mt-1">
                   {(stats.totalWithdrawnXOF ?? 0).toLocaleString('fr-FR')} F
                 </div>
@@ -200,11 +208,11 @@ export default function AlloMusicDashboardPage() {
             <div className="rounded-2xl border border-white/10 bg-zinc-900/70 p-5">
               <h2 className="text-sm font-black text-white flex items-center gap-2 mb-4">
                 <BarChart3 className="h-4 w-4 text-[#00D05B]" />
-                <span>Performances &amp; Revenus Allo Music (hors part plateforme)</span>
+                <span>{t('Performances & Revenus Allo Music (hors part plateforme)', 'Allo Music Performance & Revenue (excl. platform share)')}</span>
               </h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
                 <div className="rounded-xl bg-black/40 border border-white/10 p-4">
-                  <div className="text-gray-400">Cette semaine</div>
+                  <div className="text-gray-400">{t('Cette semaine', 'This week')}</div>
                   <div className="text-lg font-black text-white mt-1">
                     {(stats.weeklyEarnedXOF ?? 0).toLocaleString('fr-FR')} F CFA
                   </div>
@@ -213,7 +221,7 @@ export default function AlloMusicDashboardPage() {
                   </div>
                 </div>
                 <div className="rounded-xl bg-black/40 border border-white/10 p-4">
-                  <div className="text-gray-400">Le mois passé</div>
+                  <div className="text-gray-400">{t('Le mois passé', 'Last month')}</div>
                   <div className="text-lg font-black text-white mt-1">
                     {(stats.lastMonthEarnedXOF ?? 0).toLocaleString('fr-FR')} F CFA
                   </div>
@@ -222,7 +230,7 @@ export default function AlloMusicDashboardPage() {
                   </div>
                 </div>
                 <div className="rounded-xl bg-black/40 border border-white/10 p-4">
-                  <div className="text-gray-400">Durant l’année</div>
+                  <div className="text-gray-400">{t('Durant l’année', 'This year')}</div>
                   <div className="text-lg font-black text-white mt-1">
                     {(stats.yearlyEarnedXOF ?? 0).toLocaleString('fr-FR')} F CFA
                   </div>
@@ -236,11 +244,11 @@ export default function AlloMusicDashboardPage() {
             {/* Liste des requêtes Allo Music */}
             <div className="rounded-2xl border border-white/10 bg-zinc-900/70 p-5 space-y-4">
               <h2 className="text-sm font-black text-white">
-                Requêtes de distribution Allo Music ({requests.length})
+                {t('Requêtes de distribution Allo Music', 'Allo Music Distribution Requests')} ({requests.length})
               </h2>
 
               {requests.length === 0 ? (
-                <p className="text-xs text-gray-400">Aucune requête Allo Music pour le moment.</p>
+                <p className="text-xs text-gray-400">{t('Aucune requête Allo Music pour le moment.', 'No Allo Music requests yet.')}</p>
               ) : (
                 <div className="space-y-4">
                   {requests.map((req: any) => (

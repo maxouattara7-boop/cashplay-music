@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { Smartphone, Share, PlusSquare, CheckCircle2, X } from 'lucide-react';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface IosInstallGuideModalProps {
   isOpen: boolean;
@@ -9,6 +10,7 @@ interface IosInstallGuideModalProps {
 }
 
 export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOpen, onClose }) => {
+  const { t } = useLanguage();
   if (!isOpen) return null;
 
   return (
@@ -18,7 +20,7 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
           type="button"
           onClick={onClose}
           className="absolute right-4 top-4 text-gray-400 hover:text-white"
-          aria-label="Fermer"
+          aria-label={t('Fermer', 'Close')}
         >
           <X className="h-5 w-5" />
         </button>
@@ -28,9 +30,9 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
             <Smartphone className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-white">Installer sur iPhone / iPad</h3>
+            <h3 className="text-lg font-black text-white">{t('Installer sur iPhone / iPad', 'Install on iPhone / iPad')}</h3>
             <p className="text-xs text-gray-400">
-              Ajoutez CashPlay Music comme une véritable application iOS
+              {t('Ajoutez CashPlay Music comme une véritable application iOS', 'Add CashPlay Music as a native iOS app')}
             </p>
           </div>
         </div>
@@ -41,7 +43,11 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
               1
             </span>
             <span>
-              Ouvrez <strong>cashplaymusic.com</strong> dans le navigateur <strong>Safari</strong> sur votre iPhone ou iPad.
+              {t('Ouvrez ', 'Open ')}
+              <strong>cashplaymusic.com</strong>
+              {t(' dans le navigateur ', ' in the ')}
+              <strong>Safari</strong>
+              {t(' sur votre iPhone ou iPad.', ' browser on your iPhone or iPad.')}
             </span>
           </li>
           <li className="flex items-start gap-2.5 rounded-xl bg-white/5 p-3 border border-white/10">
@@ -49,7 +55,9 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
               2
             </span>
             <span className="flex-1">
-              Appuyez sur le bouton <strong>Partager</strong> <Share className="inline h-3.5 w-3.5 text-blue-400 mx-0.5" /> en bas (ou en haut sur iPad) de votre écran Safari.
+              {t('Appuyez sur le bouton ', 'Tap the ')}
+              <strong>{t('Partager', 'Share')}</strong> <Share className="inline h-3.5 w-3.5 text-blue-400 mx-0.5" />{' '}
+              {t('en bas (ou en haut sur iPad) de votre écran Safari.', 'button at the bottom (or top on iPad) of your Safari screen.')}
             </span>
           </li>
           <li className="flex items-start gap-2.5 rounded-xl bg-white/5 p-3 border border-white/10">
@@ -57,7 +65,9 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
               3
             </span>
             <span className="flex-1">
-              Faites défiler vers le bas et sélectionnez <PlusSquare className="inline h-3.5 w-3.5 text-[#00D05B] mx-0.5" /> <strong>« Sur l&apos;écran d&apos;accueil »</strong>.
+              {t('Faites défiler vers le bas et sélectionnez ', 'Scroll down and select ')}
+              <PlusSquare className="inline h-3.5 w-3.5 text-[#00D05B] mx-0.5" />{' '}
+              <strong>{t('« Sur l’écran d’accueil »', '“Add to Home Screen”')}</strong>.
             </span>
           </li>
           <li className="flex items-start gap-2.5 rounded-xl bg-white/5 p-3 border border-white/10">
@@ -65,7 +75,11 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
               4
             </span>
             <span className="flex-1">
-              Appuyez sur <strong>« Ajouter »</strong> <CheckCircle2 className="inline h-3.5 w-3.5 text-[#00D05B] mx-0.5" /> en haut à droite. L&apos;icône <strong>CashPlay Music</strong> apparaîtra sur votre écran d&apos;accueil !
+              {t('Appuyez sur ', 'Tap ')}
+              <strong>{t('« Ajouter »', '“Add”')}</strong> <CheckCircle2 className="inline h-3.5 w-3.5 text-[#00D05B] mx-0.5" />{' '}
+              {t("en haut à droite. L'icône ", 'at the top right. The ')}
+              <strong>CashPlay Music</strong>
+              {t(" apparaîtra sur votre écran d'accueil !", ' icon will appear on your home screen!')}
             </span>
           </li>
         </ol>
@@ -75,7 +89,7 @@ export const IosInstallGuideModal: React.FC<IosInstallGuideModalProps> = ({ isOp
           onClick={onClose}
           className="w-full rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
         >
-          J&apos;ai compris
+          {t("J'ai compris", 'Got it')}
         </button>
       </div>
     </div>

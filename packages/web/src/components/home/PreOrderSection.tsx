@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Play, ShoppingBag, Headphones, Eye } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
+import { useLanguage } from '../../context/LanguageContext';
 
 export interface PreOrderItem {
   id: string;
@@ -38,6 +39,7 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
   onTrackPreview,
 }) => {
   const { playTrack, currentTrack, isPlaying } = useAudio();
+  const { t } = useLanguage();
 
   if (!items || items.length === 0) return null;
 
@@ -46,7 +48,7 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-2">
           <h2 className="text-xl sm:text-2xl font-black text-white">
-            Exclus &amp; nouveautés
+            {t('Exclus & nouveautés', 'Exclusives & New Releases')}
           </h2>
         </div>
       </div>
@@ -87,7 +89,7 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
                     });
                   }}
                   className="absolute bottom-3 right-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#008A3B] text-white shadow-xl shadow-black/60 transition hover:scale-110 hover:bg-[#006B2E]"
-                  title="Écouter l'extrait 30s"
+                  title={t("Écouter l'extrait 30s", 'Play 30s preview')}
                 >
                   <Play
                     className={`h-5 w-5 fill-current ml-0.5 ${
@@ -118,24 +120,24 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
                 )}
 
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-gray-400">
-                  <span className="inline-flex items-center gap-1" title="Nombre de vues">
+                  <span className="inline-flex items-center gap-1" title={t('Nombre de vues', 'Views')}>
                     <Eye className="h-3 w-3 text-blue-400" />
-                    <span>{item.viewCount ?? 0} vues</span>
+                    <span>{item.viewCount ?? 0} {t('vues', 'views')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <Headphones className="h-3 w-3 text-[#008A3B]" />
-                    <span>{item.streamCount ?? 0} écoutes</span>
+                    <span>{item.streamCount ?? 0} {t('écoutes', 'plays')}</span>
                   </span>
                   <span className="inline-flex items-center gap-1">
                     <ShoppingBag className="h-3 w-3 text-yellow-400" />
-                    <span>{item.saleCount ?? 0} achats</span>
+                    <span>{item.saleCount ?? 0} {t('achats', 'sales')}</span>
                   </span>
                 </div>
 
                 <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-3">
                   <div>
                     <span className="text-[10px] uppercase text-gray-400 font-semibold block">
-                      Prix
+                      {t('Prix', 'Price')}
                     </span>
                     <span className="text-sm font-black text-white">{item.priceXOF} F CFA</span>
                   </div>
@@ -149,7 +151,7 @@ export const PreOrderSection: React.FC<PreOrderSectionProps> = ({
                     className="flex items-center gap-1.5 rounded-full bg-[#008A3B] px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-[#006B2E] transition"
                   >
                     <ShoppingBag className="h-3.5 w-3.5" />
-                    <span>Acheter</span>
+                    <span>{t('Acheter', 'Buy')}</span>
                   </button>
                 </div>
               </div>

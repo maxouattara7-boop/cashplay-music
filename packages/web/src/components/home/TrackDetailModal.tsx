@@ -27,6 +27,7 @@ import {
 import { CatalogTrackItem } from './TrackCard';
 import { useAudio } from '../../context/AudioContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { apiFetch } from '../../lib/api';
 
 export interface CommentItem {
@@ -64,6 +65,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
 }) => {
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [commentText, setCommentText] = useState('');
   const [comments, setComments] = useState<CommentItem[]>([]);
@@ -235,7 +237,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                     <>
                       <Play className="h-4 w-4 fill-current" />
                       <span>
-                        {isPurchased ? 'Écouter en intégralité' : "Écouter l'Extrait (30s max)"}
+                        {isPurchased ? t('Écouter en intégralité', 'Listen in full') : t("Écouter l'Extrait (30s max)", 'Play 30s Preview')}
                       </span>
                     </>
                   )}
@@ -246,7 +248,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
               {albumTracks.length > 0 && (
                 <div className="mt-4 rounded-xl border border-white/10 bg-black/40 p-3">
                   <div className="text-[11px] font-bold text-gray-300 mb-2">
-                    {isPurchased ? 'Playlist complète de l’album' : 'Mini-playlist (extraits 30s max)'}
+                    {isPurchased ? t('Playlist complète de l’album', 'Full album playlist') : t('Mini-playlist (extraits 30s max)', 'Mini-playlist (30s previews)')}
                   </div>
                   <div className="space-y-1.5 max-h-36 overflow-y-auto">
                     {albumTracks.map((sub: any, idx: number) => (
@@ -281,7 +283,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
             <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-xs text-gray-400">
               <div className="flex items-center gap-1.5 text-[#008A3B] font-semibold">
                 <ShieldCheck className="h-4 w-4" />
-                <span>{salesCount} Ventes</span>
+                <span>{salesCount} {t('Ventes', 'Sales')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -289,19 +291,19 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   className={`p-2 rounded-lg bg-white/5 transition ${
                     hasLiked ? 'text-red-500 bg-red-500/10' : 'text-gray-300 hover:text-white'
                   }`}
-                  title="Aimer"
+                  title={t('Aimer', 'Like')}
                 >
                   <Heart className={`h-4 w-4 ${hasLiked ? 'fill-current' : ''}`} />
                 </button>
                 <button
                   onClick={handleShare}
                   className="p-2 rounded-lg bg-white/5 text-gray-300 hover:text-white transition relative"
-                  title="Partager"
+                  title={t('Partager', 'Share')}
                 >
                   <Share2 className="h-4 w-4" />
                   {copiedLink && (
                     <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[#008A3B] text-[9px] text-white px-2 py-0.5 rounded shadow">
-                      Copié!
+                      {t('Copié!', 'Copied!')}
                     </span>
                   )}
                 </button>
@@ -329,7 +331,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                     )}
                   </h2>
                   <p className="text-sm font-semibold text-gray-300 mt-0.5">
-                    Par{' '}
+                    {t('Par', 'By')}{' '}
                     {track.artistId ? (
                       <Link
                         href={`/artists/${track.artistId}`}
@@ -355,7 +357,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                     F
                   </div>
                   <span className="text-[10px] text-gray-300 font-semibold block">
-                    {albumTracks.length > 0 ? `Prix ${track.releaseType || 'Album/EP'}` : 'FCFA'}
+                    {albumTracks.length > 0 ? `${t('Prix', 'Price')} ${track.releaseType || 'Album/EP'}` : 'FCFA'}
                   </span>
                 </div>
               </div>
@@ -369,7 +371,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                 >
                   <ShoppingBag className="h-4 w-4" />
                   <span>
-                    Achat Vrai Fan (
+                    {t('Achat Vrai Fan', 'True Fan Buy')} (
                     {(albumTracks.length > 0 && (track.releasePriceXOF || 0) > 0
                       ? track.releasePriceXOF!
                       : track.priceXOF
@@ -384,7 +386,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   className="flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 py-3 px-4 text-xs font-black text-white shadow-lg shadow-yellow-500/20 hover:from-amber-600 hover:to-yellow-700 transition active:scale-[0.98]"
                 >
                   <Crown className="h-4 w-4 text-yellow-200" />
-                  <span>Achat Fan VIP</span>
+                  <span>{t('Achat Fan VIP', 'VIP Fan Buy')}</span>
                 </button>
               </div>
 
@@ -394,7 +396,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   onClick={onClose}
                   className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-[#008A3B]/50 bg-[#008A3B]/20 py-2.5 text-xs font-bold text-[#00D05B] hover:bg-[#008A3B]/30 transition"
                 >
-                  <span>Ouvrir la page playlist de l&apos;Album / EP (écoute illimitée) →</span>
+                  <span>{t("Ouvrir la page playlist de l'Album / EP (écoute illimitée) →", 'Open Album / EP playlist page (unlimited listening) →')}</span>
                 </Link>
               )}
 
@@ -404,7 +406,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   <div className="flex items-center gap-2">
                     <MessageSquare className="h-4 w-4 text-[#008A3B]" />
                     <h3 className="text-xs font-bold text-white uppercase tracking-wider">
-                      Commentaires ({comments.length})
+                      {t('Commentaires', 'Comments')} ({comments.length})
                     </h3>
                   </div>
                 </div>
@@ -415,7 +417,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                       <div className="flex items-center justify-between rounded-lg border border-[#008A3B]/40 bg-[#008A3B]/10 px-2.5 py-1.5 text-[11px]">
                         <span className="truncate text-gray-200">
                           <strong className="text-[#00D05B]">
-                            Réponse à {replyToComment.authorName} :
+                            {t('Réponse à', 'Reply to')} {replyToComment.authorName} :
                           </strong>{' '}
                           {replyToComment.content}
                         </span>
@@ -435,15 +437,15 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                         onChange={(e) => setCommentText(e.target.value)}
                         placeholder={
                           user?.role === 'ARTIST'
-                            ? 'Répondre à vos fans...'
-                            : 'Laissez votre commentaire (+5 Boosts)...'
+                            ? t('Répondre à vos fans...', 'Reply to your fans...')
+                            : t('Laissez votre commentaire (+5 Boosts)...', 'Leave a comment (+5 Boosts)...')
                         }
                         className="w-full rounded-xl bg-white/10 py-2.5 pl-3.5 pr-11 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#008A3B]"
                       />
                       <button
                         type="submit"
                         className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 rounded-lg bg-[#008A3B] text-white hover:bg-[#006B2E] transition"
-                        title="Publier"
+                        title={t('Publier', 'Post')}
                       >
                         <Send className="h-3.5 w-3.5" />
                       </button>
@@ -453,8 +455,11 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                   <div className="mb-4 rounded-xl border border-yellow-500/20 bg-yellow-500/5 p-3 flex items-start gap-2.5">
                     <Lock className="h-4 w-4 text-yellow-400 flex-shrink-0 mt-0.5" />
                     <div className="text-[11px] text-gray-300 leading-relaxed">
-                      <span className="font-bold text-yellow-400">Espace Réservé aux Fans :</span>{' '}
-                      Achetez ce titre pour pouvoir échanger avec l&apos;artiste et gagner +5 Boosts par commentaire.
+                      <span className="font-bold text-yellow-400">{t('Espace Réservé aux Fans :', 'Fan-Only Area:')}</span>{' '}
+                      {t(
+                        "Achetez ce titre pour pouvoir échanger avec l'artiste et gagner +5 Boosts par commentaire.",
+                        'Buy this track to chat with the artist and earn +5 Boosts per comment.'
+                      )}
                     </div>
                   </div>
                 )}
@@ -571,7 +576,7 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
                             className="inline-flex items-center gap-1 text-gray-400 hover:text-white transition"
                           >
                             <Reply className="h-3 w-3" />
-                            <span>Répondre</span>
+                            <span>{t('Répondre', 'Reply')}</span>
                           </button>
                         </div>
                       )}
@@ -582,8 +587,8 @@ export const TrackDetailModal: React.FC<TrackDetailModalProps> = ({
             </div>
 
             <div className="pt-3 border-t border-white/10 flex items-center justify-between text-[10px] text-gray-500">
-              <span>Paiement mobile instantané Orange Money, Moov, Wave, Carte</span>
-              <span>Propulsé par SasPay UEMOA</span>
+              <span>{t('Paiement mobile instantané Orange Money, Moov, Wave, Carte', 'Instant mobile payment Orange Money, Moov, Wave, Card')}</span>
+              <span>{t('Propulsé par SasPay UEMOA', 'Powered by SasPay UEMOA')}</span>
             </div>
           </div>
         </div>

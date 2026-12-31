@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Lock, X, Loader2, CheckCircle } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface ChangePasswordModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   onClose,
   token,
 }) => {
+  const { t } = useLanguage();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -28,11 +30,11 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
     e.preventDefault();
     setError(null);
     if (newPassword.trim().length < 6) {
-      setError('Le nouveau mot de passe doit contenir au moins 6 caractères.');
+      setError(t('Le nouveau mot de passe doit contenir au moins 6 caractères.', 'The new password must be at least 6 characters.'));
       return;
     }
     if (newPassword !== confirmPassword) {
-      setError('Les deux mots de passe ne correspondent pas.');
+      setError(t('Les deux mots de passe ne correspondent pas.', 'Passwords do not match.'));
       return;
     }
 
@@ -52,7 +54,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         onClose();
       }, 1500);
     } catch (err: any) {
-      setError(err.message || 'Impossible de modifier le mot de passe.');
+      setError(err.message || t('Impossible de modifier le mot de passe.', 'Unable to update password.'));
     } finally {
       setLoading(false);
     }
@@ -72,16 +74,16 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
         {success ? (
           <div className="py-6 text-center space-y-2">
             <CheckCircle className="mx-auto h-12 w-12 text-[#00D05B]" />
-            <h3 className="text-lg font-black text-white">Mot de passe mis à jour !</h3>
+            <h3 className="text-lg font-black text-white">{t('Mot de passe mis à jour !', 'Password updated!')}</h3>
             <p className="text-xs text-gray-300">
-              Vous pouvez désormais vous connecter avec votre nouveau mot de passe.
+              {t('Vous pouvez désormais vous connecter avec votre nouveau mot de passe.', 'You can now sign in with your new password.')}
             </p>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex items-center gap-2">
               <Lock className="h-5 w-5 text-[#00D05B]" />
-              <h3 className="text-lg font-black text-white">Modifier mon mot de passe</h3>
+              <h3 className="text-lg font-black text-white">{t('Modifier mon mot de passe', 'Change my password')}</h3>
             </div>
 
             {error && (
@@ -92,7 +94,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Mot de passe actuel
+                {t('Mot de passe actuel', 'Current password')}
               </label>
               <input
                 type="password"
@@ -106,7 +108,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Nouveau mot de passe (min. 6 caractères)
+                {t('Nouveau mot de passe (min. 6 caractères)', 'New password (min. 6 characters)')}
               </label>
               <input
                 type="password"
@@ -121,7 +123,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Confirmer le nouveau mot de passe
+                {t('Confirmer le nouveau mot de passe', 'Confirm new password')}
               </label>
               <input
                 type="password"
@@ -140,14 +142,14 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 onClick={onClose}
                 className="flex-1 rounded-xl bg-white/10 py-2.5 text-xs font-semibold text-gray-300"
               >
-                Annuler
+                {t('Annuler', 'Cancel')}
               </button>
               <button
                 type="submit"
                 disabled={loading}
                 className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white"
               >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <span>Enregistrer</span>}
+                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <span>{t('Enregistrer', 'Save')}</span>}
               </button>
             </div>
           </form>

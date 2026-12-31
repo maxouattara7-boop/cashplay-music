@@ -15,6 +15,7 @@ import { CashPlayersSection } from '../components/community/CashPlayersSection';
 import { PlaylistsDiscoverySection } from '../components/home/PlaylistsDiscoverySection';
 import { useAudio } from '../context/AudioContext';
 import { useAuth } from '../context/AuthContext';
+import { useLanguage } from '../context/LanguageContext';
 import { apiFetch } from '../lib/api';
 import { Flame, Loader2, RefreshCw } from 'lucide-react';
 
@@ -50,6 +51,7 @@ function formatPreOrderDays(officialReleaseDate?: string | null): { days: number
 
 export default function HomePage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const { show30SecConversionModal, close30SecModal } = useAudio();
 
   const [authModalOpen, setAuthModalOpen] = useState(false);
@@ -241,19 +243,19 @@ export default function HomePage() {
           <section className="mb-10 rounded-2xl border border-[#008A3B]/40 bg-zinc-900/90 p-5 sm:p-6">
             <div className="flex items-center justify-between mb-4">
               <h2 className="text-lg sm:text-xl font-black text-white">
-                Résultats pour « {searchQuery.trim()} » ({filteredCatalog.length})
+                {t('Résultats pour', 'Results for')} « {searchQuery.trim()} » ({filteredCatalog.length})
               </h2>
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
                 className="text-xs font-semibold text-[#00D05B] hover:underline"
               >
-                Effacer la recherche
+                {t('Effacer la recherche', 'Clear search')}
               </button>
             </div>
             {filteredCatalog.length === 0 ? (
               <p className="text-xs text-gray-400">
-                Aucun titre ou artiste trouvé pour cette recherche.
+                {t('Aucun titre ou artiste trouvé pour cette recherche.', 'No track or artist found for this search.')}
               </p>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
@@ -334,7 +336,7 @@ export default function HomePage() {
         {recommendations.length > 0 && (
           <section className="mt-14">
             <h2 className="text-xl sm:text-2xl font-black text-white mb-5">
-              Selon vos achats précédents
+              {t('Selon vos achats précédents', 'Based on your previous purchases')}
             </h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
               {recommendations.map((track) => (
@@ -371,11 +373,14 @@ export default function HomePage() {
               <div className="flex items-center gap-2">
                 <Flame className="h-5 w-5 text-[#008A3B]" />
                 <h2 className="text-xl sm:text-2xl font-black text-white">
-                  Toute la musique disponible
+                  {t('Toute la musique disponible', 'All Available Music')}
                 </h2>
               </div>
               <p className="text-xs text-gray-400 mt-1">
-                Écoutez des extraits de 30 secondes maximum et achetez vos titres favoris
+                {t(
+                  'Écoutez des extraits de 30 secondes maximum et achetez vos titres favoris',
+                  'Listen to 30-second previews and buy your favorite tracks'
+                )}
               </p>
             </div>
 
@@ -391,7 +396,7 @@ export default function HomePage() {
                       : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
                   }`}
                 >
-                  {genre}
+                  {genre === 'Tous' ? t('Tous', 'All') : genre}
                 </button>
               ))}
             </div>
@@ -400,7 +405,7 @@ export default function HomePage() {
           {loading ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-zinc-900/50 py-16 text-gray-400">
               <Loader2 className="h-7 w-7 animate-spin text-[#008A3B] mb-2" />
-              <p className="text-xs">Chargement du catalogue CashPlay Music...</p>
+              <p className="text-xs">{t('Chargement du catalogue CashPlay Music...', 'Loading CashPlay Music catalog...')}</p>
             </div>
           ) : error ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-red-500/30 bg-red-500/10 py-12 px-4 text-center">
@@ -410,12 +415,12 @@ export default function HomePage() {
                 className="mt-4 inline-flex items-center gap-2 rounded-xl bg-[#008A3B] px-4 py-2 text-xs font-bold text-white hover:bg-[#006B2E] transition"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
-                <span>Réessayer</span>
+                <span>{t('Réessayer', 'Retry')}</span>
               </button>
             </div>
           ) : filteredCatalog.length === 0 ? (
             <div className="rounded-2xl border border-white/10 bg-zinc-900/50 py-12 text-center text-xs text-gray-400">
-              Aucun titre ne correspond à votre filtre pour le moment.
+              {t('Aucun titre ne correspond à votre filtre pour le moment.', 'No track matches your filter yet.')}
             </div>
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
@@ -449,7 +454,7 @@ export default function HomePage() {
         {/* Les plus écoutées */}
         {mostStreamed.length > 0 && (
           <section className="mt-14">
-            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">Les plus écoutées</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">{t('Les plus écoutées', 'Most Played')}</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
               {mostStreamed.map((track) => (
                 <TrackCard
@@ -481,7 +486,7 @@ export default function HomePage() {
         {/* Top Vente */}
         {topSelling.length > 0 && (
           <section className="mt-14">
-            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">Top Vente</h2>
+            <h2 className="text-xl sm:text-2xl font-black text-white mb-5">{t('Top Vente', 'Top Selling')}</h2>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 sm:gap-6">
               {topSelling.map((track) => (
                 <TrackCard

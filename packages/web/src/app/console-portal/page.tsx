@@ -4,11 +4,13 @@ import React, { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Lock, Shield, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { apiFetch } from '../../lib/api';
 
 export default function ConsolePortalPage() {
   const router = useRouter();
   const { user, login } = useAuth();
+  const { t } = useLanguage();
 
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
@@ -35,13 +37,13 @@ export default function ConsolePortalPage() {
       });
 
       if (!res?.user || res.user.role !== 'ADMIN') {
-        throw new Error('Accès refusé.');
+        throw new Error(t('Accès refusé.', 'Access denied.'));
       }
 
       login(res.token, res.user);
       router.replace('/admin');
     } catch (err: any) {
-      setError(err.message || 'Identifiants administrateur invalides');
+      setError(err.message || t('Identifiants administrateur invalides', 'Invalid administrator credentials'));
     } finally {
       setLoading(false);
     }
@@ -54,8 +56,8 @@ export default function ConsolePortalPage() {
           <div className="h-12 w-12 rounded-xl bg-[#008A3B]/15 border border-[#008A3B]/40 flex items-center justify-center mb-4">
             <Shield className="h-6 w-6 text-[#008A3B]" />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-white">Portail Console</h1>
-          <p className="text-xs text-gray-400 mt-1">Accès réservé à l&apos;administration</p>
+          <h1 className="text-xl font-bold tracking-tight text-white">{t('Portail Console', 'Console Portal')}</h1>
+          <p className="text-xs text-gray-400 mt-1">{t("Accès réservé à l'administration", 'Administration access only')}</p>
         </div>
 
         {error && (
@@ -67,7 +69,7 @@ export default function ConsolePortalPage() {
         <form onSubmit={handleSubmit} className="space-y-5" autoComplete="off">
           <div>
             <label htmlFor="admin-identifier" className="block text-xs font-medium text-gray-300 mb-2">
-              Identifiant
+              {t('Identifiant', 'Identifier')}
             </label>
             <input
               id="admin-identifier"
@@ -82,7 +84,7 @@ export default function ConsolePortalPage() {
 
           <div>
             <label htmlFor="admin-password" className="block text-xs font-medium text-gray-300 mb-2">
-              Mot de passe
+              {t('Mot de passe', 'Password')}
             </label>
             <div className="relative">
               <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-500" />
@@ -99,7 +101,7 @@ export default function ConsolePortalPage() {
                 type="button"
                 onClick={() => setShowPassword((prev) => !prev)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
-                aria-label={showPassword ? 'Masquer' : 'Afficher'}
+                aria-label={showPassword ? t('Masquer', 'Hide') : t('Afficher', 'Show')}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
@@ -111,7 +113,7 @@ export default function ConsolePortalPage() {
             disabled={loading}
             className="w-full flex items-center justify-center gap-2 rounded-xl bg-[#008A3B] px-4 py-3 text-sm font-semibold text-white hover:bg-[#006B2E] disabled:opacity-50 transition"
           >
-            {loading ? 'Vérification...' : 'Accéder à la console'}
+            {loading ? t('Vérification...', 'Verifying...') : t('Accéder à la console', 'Access Console')}
             {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>

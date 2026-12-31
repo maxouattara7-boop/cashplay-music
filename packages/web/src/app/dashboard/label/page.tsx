@@ -8,6 +8,7 @@ import { ChangePasswordModal } from '../../../components/auth/ChangePasswordModa
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
 import { AdCampaignManager } from '../../../components/ads/AdCampaignManager';
 import { useAuth } from '../../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch, uploadAudioFile } from '../../../lib/api';
 import { OFFICIAL_GENRES } from '../../../lib/music';
 import {
@@ -39,6 +40,7 @@ const DEFAULT_AUDIO = 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1
 
 export default function LabelDashboardPage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [purchaseTarget, setPurchaseTarget] = useState<PurchaseTarget | null>(null);
 
@@ -340,7 +342,7 @@ export default function LabelDashboardPage() {
                     onClick={() =>
                       setPurchaseTarget({
                         id: profile?.id || user.id,
-                        title: 'Abonnement Annuel Label CashPlay',
+                        title: t('Abonnement Annuel Label CashPlay', 'CashPlay Label Annual Subscription'),
                         artistName: profile?.labelName || user.fullName,
                         coverUrl: '/cashplay-logo.jpg',
                         priceXOF: 15000,
@@ -350,7 +352,7 @@ export default function LabelDashboardPage() {
                     className="flex items-center gap-1.5 rounded-xl bg-yellow-500 px-4 py-2.5 text-xs font-bold text-black hover:bg-yellow-400 transition"
                   >
                     <CreditCard className="h-4 w-4" />
-                    <span>Activer (15 000 F)</span>
+                    <span>{t('Activer (15 000 F)', 'Activate (15,000 F)')}</span>
                   </button>
                 )}
                 <button
@@ -359,7 +361,7 @@ export default function LabelDashboardPage() {
                   className="flex items-center gap-2 rounded-xl bg-[#008A3B] px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-[#008A3B]/30 hover:bg-[#006B2E] transition disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>Ajouter un artiste</span>
+                  <span>{t('Ajouter un artiste', 'Add artist')}</span>
                 </button>
                 <button
                   onClick={() => setReleaseModalOpen(true)}
@@ -367,21 +369,24 @@ export default function LabelDashboardPage() {
                   className="flex items-center gap-2 rounded-xl bg-white/10 border border-white/15 px-4 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Music className="h-4 w-4 text-emerald-400" />
-                  <span>Publier un projet</span>
+                  <span>{t('Publier un projet', 'Publish release')}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setPasswordModalOpen(true)}
                   className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
                 >
-                  <span>Mot de passe</span>
+                  <span>{t('Mot de passe', 'Password')}</span>
                 </button>
               </div>
             </div>
 
             {!isSubscriptionValid && (
               <div className="mt-4 rounded-xl border border-yellow-500/30 bg-yellow-500/10 p-3.5 text-xs text-yellow-200">
-                Votre abonnement annuel Label n&apos;est pas actif ou a expiré. Activez ou renouvelez votre abonnement pour pouvoir créer de nouveaux artistes ou publier des projets musicaux.
+                {t(
+                  "Votre abonnement annuel Label n'est pas actif ou a expiré. Activez ou renouvelez votre abonnement pour pouvoir créer de nouveaux artistes ou publier des projets musicaux.",
+                  'Your annual Label subscription is inactive or expired. Activate or renew it to add new artists or publish releases.'
+                )}
               </div>
             )}
 
@@ -402,7 +407,7 @@ export default function LabelDashboardPage() {
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-6">
                   <div className="col-span-2 sm:col-span-1 rounded-xl bg-zinc-900/90 p-5 border border-[#008A3B]/40">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Solde Label (Total généré)</span>
+                      <span>{t('Solde Label (Total généré)', 'Label Balance (Total earned)')}</span>
                       <DollarSign className="h-4 w-4 text-[#008A3B]" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
@@ -414,7 +419,7 @@ export default function LabelDashboardPage() {
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div className="rounded-lg bg-black/40 border border-white/10 px-2.5 py-1.5">
-                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">Ventes</div>
+                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">{t('Ventes', 'Sales')}</div>
                         <div className="text-xs font-bold text-white mt-0.5">
                           {(stats.salesRevenueXOF || 0).toLocaleString('fr-FR')} F
                         </div>
@@ -428,45 +433,45 @@ export default function LabelDashboardPage() {
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-[11px] text-gray-400">
-                        Retirable : {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} F
+                        {t('Retirable', 'Withdrawable')} : {(stats.withdrawableXOF || 0).toLocaleString('fr-FR')} F
                       </span>
                       <button
                         onClick={() => setPayoutModalOpen(true)}
                         className="rounded-lg bg-[#008A3B] px-3 py-1.5 text-[11px] font-bold text-white hover:bg-[#006B2E] transition"
                       >
-                        Demander Retrait
+                        {t('Demander Retrait', 'Request Payout')}
                       </button>
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Artistes au Catalogue</span>
+                      <span>{t('Artistes au Catalogue', 'Roster Artists')}</span>
                       <Users className="h-4 w-4 text-blue-400" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">{stats.rosterCount}</div>
-                    <p className="mt-3 text-[11px] text-gray-400">Contrats &amp; parts configurés</p>
+                    <p className="mt-3 text-[11px] text-gray-400">{t('Contrats & parts configurés', 'Contracts & splits configured')}</p>
                   </div>
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Projets Publiés</span>
+                      <span>{t('Projets Publiés', 'Published Releases')}</span>
                       <Music className="h-4 w-4 text-yellow-400" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">{stats.releasesCount}</div>
-                    <p className="mt-3 text-[11px] text-gray-400">{stats.totalSales} ventes totales</p>
+                    <p className="mt-3 text-[11px] text-gray-400">{stats.totalSales} {t('ventes totales', 'total sales')}</p>
                   </div>
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Vues &amp; Écoutes</span>
+                      <span>{t('Vues & Écoutes', 'Views & Plays')}</span>
                       <Eye className="h-4 w-4 text-[#008A3B]" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
-                      {(stats.totalViews || 0).toLocaleString('fr-FR')} vues
+                      {(stats.totalViews || 0).toLocaleString('fr-FR')} {t('vues', 'views')}
                     </div>
                     <p className="mt-3 text-[11px] text-gray-400">
-                      {(stats.totalStreams || 0).toLocaleString('fr-FR')} écoutes cumulées
+                      {(stats.totalStreams || 0).toLocaleString('fr-FR')} {t('écoutes cumulées', 'total plays')}
                     </p>
                   </div>
                 </div>
@@ -474,24 +479,24 @@ export default function LabelDashboardPage() {
                 {/* Catalogue & Parts */}
                 <section className="mt-10">
                   <h2 className="text-lg font-bold text-white mb-4">
-                    Catalogue Artistes &amp; Répartition des Revenus
+                    {t('Catalogue Artistes & Répartition des Revenus', 'Artist Roster & Revenue Splits')}
                   </h2>
                   <div className="overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/50">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">
                         <tr>
-                          <th className="p-3.5">Artiste</th>
+                          <th className="p-3.5">{t('Artiste', 'Artist')}</th>
                           <th className="p-3.5">Email</th>
-                          <th className="p-3.5">Part Artiste</th>
-                          <th className="p-3.5">Part Label</th>
-                          <th className="p-3.5 text-right">Profil &amp; Carte BBDA</th>
+                          <th className="p-3.5">{t('Part Artiste', 'Artist Share')}</th>
+                          <th className="p-3.5">{t('Part Label', 'Label Share')}</th>
+                          <th className="p-3.5 text-right">{t('Profil & Carte BBDA', 'Profile & BBDA Card')}</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-white/5">
                         {catalogue.length === 0 ? (
                           <tr>
                             <td colSpan={5} className="p-6 text-center text-gray-400">
-                              Aucun artiste dans votre catalogue pour le moment.
+                              {t('Aucun artiste dans votre catalogue pour le moment.', 'No artist in your roster yet.')}
                             </td>
                           </tr>
                         ) : (

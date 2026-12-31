@@ -9,6 +9,7 @@ import { AuthModal } from '../../../components/auth/AuthModal';
 import { AudioPlayer } from '../../../components/player/AudioPlayer';
 import { useAuth } from '../../../context/AuthContext';
 import { useAudio } from '../../../context/AudioContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch } from '../../../lib/api';
 
 export default function PurchasedReleasePlaylistPage() {
@@ -16,6 +17,7 @@ export default function PurchasedReleasePlaylistPage() {
   const releaseId = (params?.id as string) || '';
   const { user } = useAuth();
   const { playTrack, currentTrack, isPlaying } = useAudio();
+  const { t } = useLanguage();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [release, setRelease] = useState<any>(null);
   const [isPurchased, setIsPurchased] = useState(false);
@@ -79,17 +81,17 @@ export default function PurchasedReleasePlaylistPage() {
           className="inline-flex items-center gap-2 text-xs text-gray-400 hover:text-white transition"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Retour à Mes Sons</span>
+          <span>{t('Retour à Mes Sons', 'Back to My Tracks')}</span>
         </Link>
 
         {loading ? (
           <div className="flex items-center justify-center py-16 text-xs text-gray-400">
             <Loader2 className="h-5 w-5 animate-spin text-[#008A3B] mr-2" />
-            Chargement de l’album...
+            {t('Chargement de l’album...', 'Loading album...')}
           </div>
         ) : !release ? (
           <div className="mt-8 rounded-2xl border border-white/10 bg-zinc-900 p-8 text-center text-sm text-gray-400">
-            Album / EP introuvable.
+            {t('Album / EP introuvable.', 'Album / EP not found.')}
           </div>
         ) : (
           <div className="mt-6 space-y-6">
@@ -109,7 +111,7 @@ export default function PurchasedReleasePlaylistPage() {
                 <h1 className="text-2xl sm:text-3xl font-black text-white">{release.title}</h1>
                 <p className="text-sm text-gray-300 mt-1">
                   {release.artist?.stageName || release.label?.labelName || 'Artiste CashPlay'} •{' '}
-                  {(release.tracks || []).length} titre(s)
+                  {(release.tracks || []).length} {t('titre(s)', 'track(s)')}
                 </p>
 
                 <div className="mt-4 flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
@@ -119,7 +121,7 @@ export default function PurchasedReleasePlaylistPage() {
                     className="inline-flex items-center gap-2 rounded-xl bg-[#008A3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
                   >
                     <ListOrdered className="h-4 w-4" />
-                    <span>Lire dans l’ordre</span>
+                    <span>{t('Lire dans l’ordre', 'Play in order')}</span>
                   </button>
                   <button
                     type="button"
@@ -131,7 +133,7 @@ export default function PurchasedReleasePlaylistPage() {
                     }`}
                   >
                     <Shuffle className="h-4 w-4" />
-                    <span>Mode aléatoire</span>
+                    <span>{t('Mode aléatoire', 'Shuffle')}</span>
                   </button>
                 </div>
               </div>

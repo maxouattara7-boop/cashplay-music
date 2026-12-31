@@ -11,6 +11,7 @@ import { PurchaseModal, PurchaseTarget } from '../../../components/payments/Purc
 import { SupportArtistModal } from '../../../components/payments/SupportArtistModal';
 import { AudioPlayer } from '../../../components/player/AudioPlayer';
 import { useAuth } from '../../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch } from '../../../lib/api';
 import { ArrowLeft, CheckCircle, Disc, ExternalLink, Headphones, Heart, ShoppingBag } from 'lucide-react';
 
@@ -18,6 +19,7 @@ export default function PublicArtistPage() {
   const params = useParams<{ id: string }>();
   const artistId = params?.id;
   const { user } = useAuth();
+  const { t } = useLanguage();
 
   const [artist, setArtist] = useState<any>(null);
   const [tracks, setTracks] = useState<CatalogTrackItem[]>([]);
@@ -70,14 +72,14 @@ export default function PublicArtistPage() {
           className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white mb-6"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Retour au catalogue</span>
+          <span>{t('Retour au catalogue', 'Back to catalog')}</span>
         </Link>
 
         {loading ? (
-          <p className="text-sm text-gray-400">Chargement du profil artiste...</p>
+          <p className="text-sm text-gray-400">{t('Chargement du profil artiste...', 'Loading artist profile...')}</p>
         ) : error || !artist ? (
           <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-6 text-sm text-red-300">
-            {error || 'Profil artiste introuvable'}
+            {error || t('Profil artiste introuvable', 'Artist profile not found')}
           </div>
         ) : (
           <>
@@ -103,11 +105,11 @@ export default function PublicArtistPage() {
                     {artist.isVerifiedArtist ? (
                       <span className="inline-flex items-center gap-1 rounded-full bg-[#008A3B]/20 border border-[#008A3B]/40 px-2.5 py-0.5 text-xs font-bold text-[#00D05B]">
                         <CheckCircle className="h-3.5 w-3.5" />
-                        Artiste vérifié
+                        {t('Artiste vérifié', 'Verified Artist')}
                       </span>
                     ) : (
                       <span className="inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-0.5 text-xs font-semibold text-gray-300">
-                        Artiste non vérifié
+                        {t('Artiste non vérifié', 'Unverified Artist')}
                       </span>
                     )}
                     {artist.labelName && (
@@ -121,7 +123,7 @@ export default function PublicArtistPage() {
                       className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-1.5 text-xs font-black text-black hover:bg-amber-400 transition shadow-md shadow-amber-500/20"
                     >
                       <Heart className="h-3.5 w-3.5 fill-black" />
-                      <span>Soutenir l&apos;artiste</span>
+                      <span>{t("Soutenir l'artiste", 'Support artist')}</span>
                     </button>
                   </div>
 
@@ -134,15 +136,15 @@ export default function PublicArtistPage() {
                   <div className="flex flex-wrap items-center gap-4 pt-2 text-xs text-gray-400">
                     <span className="inline-flex items-center gap-1">
                       <Disc className="h-3.5 w-3.5 text-[#008A3B]" />
-                      {tracks.length} titres en ligne
+                      {tracks.length} {t('titres en ligne', 'tracks online')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <Headphones className="h-3.5 w-3.5 text-[#008A3B]" />
-                      {totalStreams} écoutes
+                      {totalStreams} {t('écoutes', 'plays')}
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <ShoppingBag className="h-3.5 w-3.5 text-yellow-400" />
-                      {totalSales} achats
+                      {totalSales} {t('achats', 'sales')}
                     </span>
                   </div>
 
@@ -188,9 +190,9 @@ export default function PublicArtistPage() {
             </section>
 
             <section>
-              <h2 className="text-xl font-black text-white mb-4">Catalogue de l&apos;artiste</h2>
+              <h2 className="text-xl font-black text-white mb-4">{t("Catalogue de l'artiste", "Artist's Catalog")}</h2>
               {tracks.length === 0 ? (
-                <p className="text-sm text-gray-400">Aucune œuvre publiée pour le moment.</p>
+                <p className="text-sm text-gray-400">{t('Aucune œuvre publiée pour le moment.', 'No releases published yet.')}</p>
               ) : (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 sm:gap-6">
                   {tracks.map((track) => (

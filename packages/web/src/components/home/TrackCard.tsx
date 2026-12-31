@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { Play, Pause, ShoppingBag, Heart, Share2, Headphones, Eye, Check } from 'lucide-react';
 import { useAudio } from '../../context/AudioContext';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { apiFetch } from '../../lib/api';
 
 export interface CatalogTrackItem {
@@ -49,6 +50,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
 }) => {
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const isThisPlaying = isPlaying && currentTrack?.id === track.id;
   const [liked, setLiked] = useState(Boolean(track.likedByMe));
   const [likeCount, setLikeCount] = useState(track.likeCount ?? 0);
@@ -66,7 +68,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
       if (onRequireAuth) {
         onRequireAuth();
       } else {
-        alert('Connectez-vous pour aimer ce morceau.');
+        alert(t('Connectez-vous pour aimer ce morceau.', 'Sign in to like this track.'));
       }
       return;
     }
@@ -95,7 +97,10 @@ export const TrackCard: React.FC<TrackCardProps> = ({
     e.stopPropagation();
     if (typeof window === 'undefined') return;
     const shareUrl = `${window.location.origin}/?track=${encodeURIComponent(track.id)}`;
-    const shareText = `Écoute et achète "${track.title}" de ${track.artistName} sur CashPlay Music`;
+    const shareText = t(
+      `Écoute et achète "${track.title}" de ${track.artistName} sur CashPlay Music`,
+      `Listen and buy "${track.title}" by ${track.artistName} on CashPlay Music`
+    );
 
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try {
@@ -151,7 +156,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
           className={`absolute bottom-2.5 right-2.5 flex h-10 w-10 items-center justify-center rounded-full bg-[#008A3B] text-white shadow-lg shadow-black/50 transition-all duration-200 hover:scale-110 hover:bg-[#006B2E] ${
             isThisPlaying ? 'opacity-100 ring-2 ring-white' : 'opacity-90 sm:opacity-0 group-hover:opacity-100'
           }`}
-          title="Écouter l extrait 30s"
+          title={t("Écouter l'extrait 30s", 'Play 30s preview')}
         >
           {isThisPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current ml-0.5" />}
         </button>
@@ -167,7 +172,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
           <span className="truncate">{track.title}</span>
           {track.isExplicit && (
             <span
-              title="Contenu explicite"
+              title={t('Contenu explicite', 'Explicit content')}
               className="flex-shrink-0 rounded bg-zinc-700 px-1 py-0.2 text-[9px] font-black text-white"
             >
               E
@@ -192,17 +197,17 @@ export const TrackCard: React.FC<TrackCardProps> = ({
 
         {/* Vues, Écoutes & Achats sur chaque miniature */}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 text-[11px] text-gray-400">
-          <span className="inline-flex items-center gap-1" title="Nombre de vues">
+          <span className="inline-flex items-center gap-1" title={t('Nombre de vues', 'Views')}>
             <Eye className="h-3 w-3 text-blue-400" />
-            <span>{track.viewCount ?? 0} vues</span>
+            <span>{track.viewCount ?? 0} {t('vues', 'views')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <Headphones className="h-3 w-3 text-[#008A3B]" />
-            <span>{track.streamCount ?? 0} écoutes</span>
+            <span>{track.streamCount ?? 0} {t('écoutes', 'plays')}</span>
           </span>
           <span className="inline-flex items-center gap-1">
             <ShoppingBag className="h-3 w-3 text-yellow-400" />
-            <span>{track.saleCount ?? 0} achats</span>
+            <span>{track.saleCount ?? 0} {t('achats', 'sales')}</span>
           </span>
         </div>
 
@@ -217,7 +222,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
             className="flex items-center gap-1.5 rounded-lg bg-white/10 px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#008A3B] transition"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            <span>Acheter</span>
+            <span>{t('Acheter', 'Buy')}</span>
           </button>
 
           <div className="flex items-center gap-1 text-gray-400">
@@ -227,7 +232,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
               className={`inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs transition ${
                 liked ? 'text-red-500' : 'text-gray-400 hover:text-red-400'
               }`}
-              title={liked ? 'Retirer le J’aime' : 'Aimer ce morceau'}
+              title={liked ? t('Retirer le J’aime', 'Unlike') : t('Aimer ce morceau', 'Like this track')}
             >
               <Heart className={`h-3.5 w-3.5 ${liked ? 'fill-red-500 text-red-500' : ''}`} />
               <span className="text-[11px] font-semibold tabular-nums">{likeCount}</span>
@@ -238,7 +243,7 @@ export const TrackCard: React.FC<TrackCardProps> = ({
               className={`inline-flex items-center gap-1 rounded-md p-1 transition ${
                 copiedLink ? 'text-[#00D05B]' : 'hover:text-white'
               }`}
-              title={copiedLink ? 'Lien copié !' : "Partager le lien d'achat"}
+              title={copiedLink ? t('Lien copié !', 'Link copied!') : t("Partager le lien d'achat", 'Share purchase link')}
             >
               {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Share2 className="h-3.5 w-3.5" />}
             </button>

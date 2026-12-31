@@ -3,6 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import { useAudio } from '../../context/AudioContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Play, Pause, SkipBack, SkipForward, Volume2, VolumeX, ShoppingBag, Sparkles } from 'lucide-react';
 
 interface AudioPlayerProps {
@@ -11,6 +12,7 @@ interface AudioPlayerProps {
 
 export const AudioPlayer: React.FC<AudioPlayerProps> = ({ onBuyTrack }) => {
   const { currentTrack, isPlaying, isPlayingAd, progress, duration, togglePlay, seek, volume, setVolume } = useAudio();
+  const { t } = useLanguage();
 
   if (!currentTrack) return null;
 
@@ -66,7 +68,7 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ onBuyTrack }) => {
                   <h4 className="truncate text-xs sm:text-sm font-bold text-white">{currentTrack.title}</h4>
                   {isPlayingAd ? (
                     <span className="flex-shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 text-[9px] font-bold text-amber-300 border border-amber-500/40">
-                      PUB 30s
+                      {t('PUB 30s', 'AD 30s')}
                     </span>
                   ) : (
                     currentTrack.isPreview && (
@@ -143,13 +145,13 @@ export const AudioPlayer: React.FC<AudioPlayerProps> = ({ onBuyTrack }) => {
         {/* Bouton Achat / Volume Desktop */}
         <div className="hidden sm:flex items-center justify-end gap-4 w-1/4 min-w-[180px]">
           {currentTrack.isPreview && !currentTrack.isPurchased && (
-            <button
-              onClick={() => onBuyTrack && onBuyTrack(currentTrack.id)}
-              className="flex items-center gap-1.5 rounded-full bg-[#008A3B] px-3.5 py-1.5 text-xs font-bold text-white shadow hover:bg-[#006B2E] transition"
-            >
-              <ShoppingBag className="h-3.5 w-3.5" />
-              <span>Acheter ({currentTrack.priceXOF} F)</span>
-            </button>
+              <button
+                onClick={() => onBuyTrack && onBuyTrack(currentTrack.id)}
+                className="flex items-center gap-1.5 rounded-full bg-[#008A3B] px-3.5 py-1.5 text-xs font-bold text-white shadow hover:bg-[#006B2E] transition"
+              >
+                <ShoppingBag className="h-3.5 w-3.5" />
+                <span>{t('Acheter', 'Buy')} ({currentTrack.priceXOF} F)</span>
+              </button>
           )}
 
           <div className="hidden sm:flex items-center gap-2">

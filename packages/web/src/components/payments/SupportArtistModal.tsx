@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { Heart, Loader2, X, CheckCircle } from 'lucide-react';
 
 interface SupportArtistModalProps {
@@ -23,6 +24,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
   onRequireAuth,
 }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [amountXOF, setAmountXOF] = useState('1000');
   const [paymentMethod, setPaymentMethod] = useState('ORANGE_MONEY');
   const [message, setMessage] = useState('');
@@ -40,7 +42,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
     }
     const parsedAmount = Number.parseInt(amountXOF, 10);
     if (!Number.isFinite(parsedAmount) || parsedAmount < 100) {
-      setError('Le montant minimum de soutien est de 100 F CFA.');
+      setError(t('Le montant minimum de soutien est de 100 F CFA.', 'Minimum support amount is 100 F CFA.'));
       return;
     }
 
@@ -58,7 +60,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
       });
       setSuccess(true);
     } catch (err: any) {
-      setError(err.message || 'Impossible de finaliser le soutien.');
+      setError(err.message || t('Impossible de finaliser le soutien.', 'Unable to complete support.'));
     } finally {
       setSubmitting(false);
     }
@@ -82,10 +84,11 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
         {success ? (
           <div className="py-6 text-center space-y-3">
             <CheckCircle className="mx-auto h-12 w-12 text-[#00D05B]" />
-            <h3 className="text-lg font-black text-white">Merci pour votre soutien !</h3>
+            <h3 className="text-lg font-black text-white">{t('Merci pour votre soutien !', 'Thank you for your support!')}</h3>
             <p className="text-xs text-gray-300">
-              Votre don de <span className="font-bold text-white">{amountXOF} F CFA</span> a été crédité pour{' '}
-              <span className="font-bold text-[#00D05B]">{artistName}</span> (+50 Boosts gagnés).
+              {t('Votre don de', 'Your donation of')} <span className="font-bold text-white">{amountXOF} F CFA</span>{' '}
+              {t('a été crédité pour', 'has been credited to')}{' '}
+              <span className="font-bold text-[#00D05B]">{artistName}</span> (+50 {t('Boosts gagnés', 'Boosts earned')}).
             </p>
             <button
               type="button"
@@ -95,7 +98,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
               }}
               className="mt-2 w-full rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
             >
-              Fermer
+              {t('Fermer', 'Close')}
             </button>
           </div>
         ) : (
@@ -105,7 +108,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
                 <Heart className="h-5 w-5 text-amber-400 fill-amber-400" />
               </div>
               <div>
-                <h3 className="text-lg font-black text-white">Soutenir l&apos;artiste</h3>
+                <h3 className="text-lg font-black text-white">{t("Soutenir l'artiste", 'Support the artist')}</h3>
                 <p className="text-xs text-gray-400">{artistName}</p>
               </div>
             </div>
@@ -118,7 +121,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1.5">
-                Montant du soutien (F CFA)
+                {t('Montant du soutien (F CFA)', 'Support amount (F CFA)')}
               </label>
               <div className="grid grid-cols-4 gap-2 mb-2">
                 {PRESET_AMOUNTS.map((amt) => (
@@ -147,7 +150,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1.5">
-                Moyen de paiement
+                {t('Moyen de paiement', 'Payment method')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {['ORANGE_MONEY', 'MOOV_MONEY', 'WAVE'].map((m) => (
@@ -169,13 +172,13 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Message d&apos;encouragement (optionnel)
+                {t("Message d'encouragement (optionnel)", 'Encouragement message (optional)')}
               </label>
               <input
                 type="text"
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
-                placeholder="Force à toi l'artiste !"
+                placeholder={t("Force à toi l'artiste !", 'Keep going!')}
                 className="w-full rounded-xl bg-white/10 py-2.5 px-3 text-xs text-white"
               />
             </div>
@@ -186,7 +189,7 @@ export const SupportArtistModal: React.FC<SupportArtistModalProps> = ({
               className="w-full flex items-center justify-center gap-2 rounded-xl bg-amber-500 py-3 text-xs font-black text-black hover:bg-amber-400 transition disabled:opacity-50"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Heart className="h-4 w-4" />}
-              <span>{submitting ? 'Traitement...' : `Envoyer ${amountXOF || 0} F CFA`}</span>
+              <span>{submitting ? t('Traitement...', 'Processing...') : `${t('Envoyer', 'Send')} ${amountXOF || 0} F CFA`}</span>
             </button>
           </form>
         )}

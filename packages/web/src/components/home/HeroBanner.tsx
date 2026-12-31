@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { Play, Smartphone } from 'lucide-react';
 import { getAndroidApkDownloadUrl } from '../../lib/api';
 import { IosInstallGuideModal } from '../navigation/IosInstallGuideModal';
+import { useLanguage } from '../../context/LanguageContext';
 
 interface HeroBannerProps {
   onExploreClick: () => void;
@@ -30,6 +31,7 @@ const HERO_SLIDES = [
 ];
 
 export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
+  const { t } = useLanguage();
   const [slideIdx, setSlideIdx] = useState(0);
   const [iosGuideOpen, setIosGuideOpen] = useState(false);
 
@@ -54,13 +56,19 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
 
       <div className="relative z-10 max-w-3xl">
         <h1 className="text-3xl sm:text-5xl font-black text-white leading-tight tracking-tight">
-          Écoutez. Soutenez. <span className="text-[#008A3B]">Vibrez.</span>
+          {t('Écoutez. Soutenez.', 'Listen. Support.')}{' '}
+          <span className="text-[#008A3B]">{t('Vibrez.', 'Vibe.')}</span>
         </h1>
         <p className="mt-3 text-base sm:text-lg text-gray-200 font-medium">
-          « La musique prend de la valeur. »
+          {t('« La musique prend de la valeur. »', '“Music gains value.”')}
         </p>
         <p className="mt-2 text-xs sm:text-sm text-gray-300 max-w-xl leading-relaxed">
-          Découvrez les meilleurs sons, EPs et albums africains. Écoutez des extraits de 30 secondes et achetez vos morceaux favoris par <strong>Orange Money, Moov Money, Wave</strong> ou carte bancaire.
+          {t(
+            'Découvrez les meilleurs sons, EPs et albums africains. Écoutez des extraits de 30 secondes et achetez vos morceaux favoris par ',
+            'Discover the best African tracks, EPs, and albums. Listen to 30-second previews and buy your favorite songs via '
+          )}
+          <strong>Orange Money, Moov Money, Wave</strong>{' '}
+          {t('ou carte bancaire.', 'or bank card.')}
         </p>
 
         {/* Boutons d'action */}
@@ -70,7 +78,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
             className="flex items-center justify-center gap-2.5 rounded-full bg-[#008A3B] px-5 py-3 text-xs sm:text-sm font-bold text-white shadow-xl shadow-[#008A3B]/40 hover:bg-[#006B2E] hover:scale-105 transition"
           >
             <Play className="h-4 w-4 fill-current" />
-            <span>Écouter le Catalogue</span>
+            <span>{t('Écouter le Catalogue', 'Explore Catalog')}</span>
           </button>
 
           <a
@@ -80,7 +88,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
             className="flex items-center justify-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-xs sm:text-sm font-semibold text-white border border-[#008A3B]/40 hover:bg-[#008A3B]/20 transition"
           >
             <Smartphone className="h-4 w-4 text-[#008A3B]" />
-            <span>Télécharger l&apos;App Android</span>
+            <span>{t("Télécharger l'App Android", 'Download Android App')}</span>
           </a>
 
           <button
@@ -89,7 +97,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
             className="flex items-center justify-center gap-2 rounded-full bg-zinc-900/90 px-5 py-3 text-xs sm:text-sm font-semibold text-white border border-white/20 hover:bg-white/15 transition"
           >
             <Smartphone className="h-4 w-4 text-blue-400" />
-            <span>Installer sur iPhone/iPad</span>
+            <span>{t('Installer sur iPhone/iPad', 'Install on iPhone/iPad')}</span>
           </button>
         </div>
 
@@ -99,7 +107,12 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ onExploreClick }) => {
         <div className="mt-8 pt-5 border-t border-white/10 flex items-center justify-between gap-4 text-xs text-gray-300">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#008A3B]" />
-            <span>Vente Directe Mobile Money • Écoute hors-ligne sur Android</span>
+            <span>
+              {t(
+                'Vente Directe Mobile Money • Écoute hors-ligne sur Android',
+                'Direct Mobile Money Sales • Offline listening on Android'
+              )}
+            </span>
           </div>
           <div className="flex items-center gap-1.5">
             {HERO_SLIDES.map((slide, idx) => (

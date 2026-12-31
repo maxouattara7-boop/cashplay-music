@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { X, CheckCircle, CreditCard, ArrowRight, Loader2, Crown } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { getApiBaseUrl } from '../../lib/api';
 import { recordAbandonedPayment, clearAbandonedPayment } from './PaymentReminderPopup';
 
@@ -40,6 +41,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
   onRequireAuth,
 }) => {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [vipAmount, setVipAmount] = useState('');
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
@@ -75,7 +77,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur de vérification');
+      if (!res.ok) throw new Error(data.error || t('Erreur de vérification', 'Verification error'));
 
       if (data.status === 'COMPLETED') {
         clearAbandonedPayment(target.id);
@@ -90,9 +92,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
           recordAbandonedPayment(target);
         }
         setPendingCheckout(null);
-        setError('Le paiement a échoué ou a été annulé. Vous pouvez réessayer.');
+        setError(t('Le paiement a échoué ou a été annulé. Vous pouvez réessayer.', 'Payment failed or was cancelled. Please try again.'));
       } else if (manual) {
-        setError('Paiement toujours en attente de confirmation SasPay.');
+        setError(t('Paiement toujours en attente de confirmation SasPay.', 'Payment still awaiting SasPay confirmation.'));
       }
     } catch (err: any) {
       if (manual) setError(err.message);
@@ -121,13 +123,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
 
     const token = user?.token || localStorage.getItem('cashplay_token');
     if (!token) {
-      setError('Veuillez vous connecter pour finaliser votre achat.');
+      setError(t('Veuillez vous connecter pour finaliser votre achat.', 'Please sign in to complete your purchase.'));
       onRequireAuth?.();
       return;
     }
 
     if (target.isVipFlexible && (Number(vipAmount) || 0) < target.priceXOF) {
-      setError(`Le montant Fan VIP doit être au moins égal à ${target.priceXOF} F CFA.`);
+      setError(`${t('Le montant Fan VIP doit être au moins égal à', 'VIP Fan amount must be at least')} ${target.priceXOF} F CFA.`);
       return;
     }
 
@@ -169,7 +171,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
       });
 
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Erreur lors de l'initiation du paiement");
+      if (!res.ok) throw new Error(data.error || t("Erreur lors de l'initiation du paiement", 'Payment initiation error'));
 
       if (data.mode === 'sandbox') {
         await fetch(`${apiUrl}/api/v1/payments/webhook`, {
@@ -195,7 +197,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
         const popup = window.open(data.paymentUrl, '_blank', 'noopener,noreferrer');
         if (!popup) {
           setError(
-            "Votre navigateur a bloqué l'ouverture automatique. Cliquez sur le bouton vert ci-dessous pour ouvrir SasPay."
+            t(
+              "Votre navigateur a bloqué l'ouverture automatique. Cliquez sur le bouton vert ci-dessous pour ouvrir SasPay.",
+              'Your browser blocked the automatic popup. Click the green button below to open SasPay.'
+            )
           );
         }
       }
@@ -226,9 +231,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#008A3B]/20 text-[#008A3B] mb-3">
               <CheckCircle className="h-10 w-10" />
             </div>
-            <h3 className="text-xl font-extrabold text-white">Paiement Réussi !</h3>
+            <h3 className="text-xl font-extrabold text-white">{t('Paiement Réussi !', 'Payment Successful!')}</h3>
             <p className="mt-2 text-xs text-gray-300 max-w-xs">
-              Le morceau « {target.title} » a été ajouté à votre bibliothèque « Mes Sons » pour une écoute illimitée.
+              {t('Le morceau', 'The track')} « {target.title} »{' '}
+              {t('a été ajouté à votre bibliothèque « Mes Sons » pour une écoute illimitée.', 'has been added to your “My Tracks” library for unlimited listening.')}
             </p>
           </div>
         ) : pendingCheckout ? (
@@ -237,10 +243,13 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               <CreditCard className="h-7 w-7" />
             </div>
             <div>
-              <h3 className="text-lg font-black text-white">Finalisez votre paiement sur SasPay</h3>
+              <h3 className="text-lg font-black text-white">{t('Finalisez votre paiement sur SasPay', 'Complete your payment on SasPay')}</h3>
               <p className="mt-1.5 text-xs text-gray-300 max-w-xs">
-                Réglez <span className="font-bold text-white">{finalAmount} F CFA</span> sur la page sécurisée SasPay.
-                Une fois le paiement effectué, votre accès sera débloqué automatiquement.
+                {t('Réglez', 'Pay')} <span className="font-bold text-white">{finalAmount} F CFA</span>{' '}
+                {t(
+                  'sur la page sécurisée SasPay. Une fois le paiement effectué, votre accès sera débloqué automatiquement.',
+                  'on the secure SasPay page. Once paid, your access will unlock automatically.'
+                )}
               </p>
             </div>
 
@@ -257,7 +266,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                 rel="noopener noreferrer"
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#008A3B] py-3 text-xs font-bold text-white shadow-lg shadow-[#008A3B]/30 hover:bg-[#006B2E] transition"
               >
-                <span>Ouvrir la page de paiement SasPay</span>
+                <span>{t('Ouvrir la page de paiement SasPay', 'Open SasPay payment page')}</span>
                 <ArrowRight className="h-4 w-4" />
               </a>
 
@@ -270,10 +279,10 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                 {checkingStatus ? (
                   <>
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    <span>Vérification en cours...</span>
+                    <span>{t('Vérification en cours...', 'Checking status...')}</span>
                   </>
                 ) : (
-                  <span>J&apos;ai payé, vérifier maintenant</span>
+                  <span>{t("J'ai payé, vérifier maintenant", 'I paid, verify now')}</span>
                 )}
               </button>
             </div>
@@ -282,9 +291,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
           <div>
             <h3 className="text-lg font-black text-white flex items-center gap-2">
               {target.isVipFlexible && <Crown className="h-5 w-5 text-amber-400" />}
-              <span>{target.isVipFlexible ? 'Achat Fan VIP' : 'Acheter le Morceau'}</span>
+              <span>{target.isVipFlexible ? t('Achat Fan VIP', 'VIP Fan Buy') : t('Acheter le Morceau', 'Buy Track')}</span>
             </h3>
-            <p className="text-xs text-gray-400 mt-0.5">Paiement sécurisé via passerelle SasPay</p>
+            <p className="text-xs text-gray-400 mt-0.5">{t('Paiement sécurisé via passerelle SasPay', 'Secure payment via SasPay gateway')}</p>
 
             {/* Récapitulatif Titre */}
             <div className="mt-4 flex items-center gap-3 rounded-xl bg-white/5 p-3 border border-white/5">
@@ -310,7 +319,7 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               {target.isVipFlexible && (
                 <div>
                   <label className="text-xs font-semibold text-amber-300 block mb-1">
-                    Choisissez votre montant de soutien (min. {target.priceXOF} F CFA)
+                    {t('Choisissez votre montant de soutien (min.', 'Choose your support amount (min.')} {target.priceXOF} F CFA)
                   </label>
                   <input
                     type="number"
@@ -324,7 +333,9 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
               )}
 
               <div className="rounded-xl border border-white/10 bg-white/5 px-3.5 py-2.5 text-[11px] text-gray-300">
-                Vous choisirez votre moyen de paiement (<span className="font-semibold text-white">Orange Money, Moov, MTN, Wave ou Carte bancaire</span>) directement sur la page sécurisée SasPay.
+                {t('Vous choisirez votre moyen de paiement (', 'You will choose your payment method (')}
+                <span className="font-semibold text-white">Orange Money, Moov, MTN, Wave {t('ou Carte bancaire', 'or Bank card')}</span>
+                {t(') directement sur la page sécurisée SasPay.', ') directly on the secure SasPay page.')}
               </div>
 
               <button
@@ -335,11 +346,11 @@ export const PurchaseModal: React.FC<PurchaseModalProps> = ({
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Traitement SasPay...</span>
+                    <span>{t('Traitement SasPay...', 'Processing SasPay...')}</span>
                   </>
                 ) : (
                   <>
-                    <span>Confirmer et Payer {finalAmount} F CFA</span>
+                    <span>{t('Confirmer et Payer', 'Confirm & Pay')} {finalAmount} F CFA</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}

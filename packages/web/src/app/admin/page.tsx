@@ -15,6 +15,7 @@ import {
   AdminAudioAdsSection,
 } from '../../components/admin/AdminExtraTabs';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { apiFetch, getStoredToken, uploadAudioFile } from '../../lib/api';
 import {
   ShieldAlert,
@@ -54,6 +55,7 @@ type AdminTab =
 export default function AdminDashboardPage() {
   const router = useRouter();
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [activeTab, setActiveTab] = useState<AdminTab>('releases');
   const [selectedExportRelease, setSelectedExportRelease] = useState<any | null>(null);
 
@@ -563,30 +565,30 @@ export default function AdminDashboardPage() {
         {/* Onglets Tour de Contrôle */}
         <div className="flex flex-wrap gap-1.5 rounded-xl bg-white/5 p-1.5 mb-6">
           {[
-            { id: 'releases', label: 'Modération & Distribution' },
-            { id: 'payouts', label: 'Retraits Mobile Money' },
-            { id: 'orders', label: 'Transactions SasPay' },
-            { id: 'users', label: 'Utilisateurs & Labels' },
-            { id: 'moderation', label: 'Communauté & Commentaires' },
-            { id: 'ads', label: 'Publicité' },
+            { id: 'releases', label: t('Modération & Distribution', 'Moderation & Distribution') },
+            { id: 'payouts', label: t('Retraits Mobile Money', 'Mobile Money Payouts') },
+            { id: 'orders', label: t('Transactions SasPay', 'SasPay Transactions') },
+            { id: 'users', label: t('Utilisateurs & Labels', 'Users & Labels') },
+            { id: 'moderation', label: t('Communauté & Commentaires', 'Community & Comments') },
+            { id: 'ads', label: t('Publicité', 'Advertising') },
             { id: 'allomusic', label: 'Allo Music' },
             { id: 'playlists', label: 'Playlists' },
-            { id: 'genres', label: 'Genres musicaux' },
-            { id: 'partners', label: 'Ils nous font confiance' },
+            { id: 'genres', label: t('Genres musicaux', 'Music Genres') },
+            { id: 'partners', label: t('Ils nous font confiance', 'Partners') },
             { id: 'suggestions', label: 'Suggestions' },
-            { id: 'currency', label: 'Devise' },
-            { id: 'notifications', label: 'Notifications Push' },
-            { id: 'rewards', label: 'Récompenses (Top 5)' },
-            { id: 'audit', label: "Journal d'Audit" },
-          ].map((t) => (
+            { id: 'currency', label: t('Devise', 'Currency') },
+            { id: 'notifications', label: t('Notifications Push', 'Push Notifications') },
+            { id: 'rewards', label: t('Récompenses (Top 5)', 'Rewards (Top 5)') },
+            { id: 'audit', label: t("Journal d'Audit", 'Audit Log') },
+          ].map((tab) => (
             <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id as AdminTab)}
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as AdminTab)}
               className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
-                activeTab === t.id ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
+                activeTab === tab.id ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
               }`}
             >
-              {t.label}
+              {tab.label}
             </button>
           ))}
         </div>

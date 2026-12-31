@@ -6,6 +6,7 @@ import { apiFetch } from '../../lib/api';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
 import { useCurrency } from '../../context/CurrencyContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { PurchaseTarget } from '../payments/PurchaseModal';
 
 export interface PublicPlaylistTrack {
@@ -47,6 +48,7 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
   const { user } = useAuth();
   const { playTrack, currentTrack, isPlaying } = useAudio();
   const { formatAmount } = useCurrency();
+  const { lang, t } = useLanguage();
 
   const [playlists, setPlaylists] = useState<PublicPlaylist[]>([]);
   const [selected, setSelected] = useState<PublicPlaylist | null>(null);
@@ -76,10 +78,13 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
         <div>
           <h2 className="text-xl sm:text-2xl font-black text-white flex items-center gap-2">
             <ListMusic className="h-5 w-5 text-[#00D05B]" />
-            <span>Playlists et découverte</span>
+            <span>{t('Playlists et découverte', 'Playlists & Discovery')}</span>
           </h2>
           <p className="text-xs text-gray-400 mt-0.5">
-            Écoute illimitée pendant 7 jours dans n&apos;importe quel ordre
+            {t(
+              "Écoute illimitée pendant 7 jours dans n'importe quel ordre",
+              'Unlimited listening for 7 days in any order'
+            )}
           </p>
         </div>
       </div>
@@ -102,17 +107,17 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
               <div className="absolute top-2 left-2 flex gap-1">
                 {pl.isFeatured && (
                   <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-black text-black">
-                    À la une
+                    {t('À la une', 'Featured')}
                   </span>
                 )}
                 {pl.hasActiveAccess && (
                   <span className="rounded-full bg-[#008A3B] px-2 py-0.5 text-[10px] font-bold text-white">
-                    Actif 7j
+                    {t('Actif 7j', 'Active 7d')}
                   </span>
                 )}
               </div>
               <div className="absolute bottom-2 left-2 right-2 flex items-center justify-between text-[11px] font-bold text-white">
-                <span>{pl.tracks.length} titre(s)</span>
+                <span>{pl.tracks.length} {t('titre(s)', 'track(s)')}</span>
                 <span className="rounded-full bg-black/70 px-2 py-0.5 text-[#00D05B]">
                   {formatAmount(pl.priceXOF)}
                 </span>
@@ -120,7 +125,7 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
             </div>
             <h3 className="mt-2.5 truncate text-sm font-black text-white">{pl.title}</h3>
             <p className="truncate text-[11px] text-gray-400">
-              {pl.isSpecial ? 'Playlist spéciale CashPlay' : pl.genre || 'Découverte'}
+              {pl.isSpecial ? t('Playlist spéciale CashPlay', 'CashPlay Special Playlist') : pl.genre || t('Découverte', 'Discovery')}
             </p>
           </button>
         ))}
@@ -134,7 +139,7 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
               type="button"
               onClick={() => setSelected(null)}
               className="absolute right-4 top-4 text-gray-400 hover:text-white"
-              aria-label="Fermer"
+              aria-label={t('Fermer', 'Close')}
             >
               <X className="h-5 w-5" />
             </button>
@@ -148,18 +153,19 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
               <div className="min-w-0 flex-1">
                 <h3 className="text-lg font-black text-white truncate">{selected.title}</h3>
                 <p className="text-xs text-gray-400">
-                  {selected.tracks.length} chanson(s) • Accès illimité 7 jours
+                  {selected.tracks.length} {t('chanson(s) • Accès illimité 7 jours', 'song(s) • 7-day unlimited access')}
                 </p>
                 {selected.hasActiveAccess && selected.expiresAt ? (
                   <p className="mt-1 inline-flex items-center gap-1 text-[11px] font-bold text-[#00D05B]">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>
-                      Débloquée jusqu&apos;au {new Date(selected.expiresAt).toLocaleDateString('fr-FR')}
+                      {t('Débloquée jusqu’au', 'Unlocked until')}{' '}
+                      {new Date(selected.expiresAt).toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR')}
                     </span>
                   </p>
                 ) : (
                   <p className="mt-1 text-sm font-black text-[#00D05B]">
-                    {formatAmount(selected.priceXOF)} / semaine
+                    {formatAmount(selected.priceXOF)} / {t('semaine', 'week')}
                   </p>
                 )}
               </div>
@@ -197,7 +203,7 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
                       className="flex items-center gap-1 rounded-lg bg-[#008A3B]/20 px-2.5 py-1.5 text-[11px] font-bold text-[#00D05B] hover:bg-[#008A3B] hover:text-white transition"
                     >
                       {isCurr ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                      <span>{selected.hasActiveAccess ? 'Écouter' : 'Extrait'}</span>
+                      <span>{selected.hasActiveAccess ? t('Écouter', 'Listen') : t('Extrait', 'Preview')}</span>
                     </button>
                   </div>
                 );
@@ -215,8 +221,8 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
                     }
                     onBuyPlaylist({
                       id: selected.id,
-                      title: `Playlist 7j : ${selected.title}`,
-                      artistName: `${selected.tracks.length} titres`,
+                      title: `${t('Playlist 7j', '7d Playlist')} : ${selected.title}`,
+                      artistName: `${selected.tracks.length} ${t('titres', 'tracks')}`,
                       coverUrl: selected.coverUrl,
                       priceXOF: selected.priceXOF,
                       targetType: 'PLAYLIST',
@@ -225,7 +231,7 @@ export const PlaylistsDiscoverySection: React.FC<PlaylistsDiscoverySectionProps>
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#008A3B] py-3 text-xs font-bold text-white hover:bg-[#006B2E] transition"
                 >
                   {user?.token ? <ShoppingBag className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
-                  <span>Acheter la playlist (7 jours) — {formatAmount(selected.priceXOF)}</span>
+                  <span>{t('Acheter la playlist (7 jours)', 'Buy playlist (7 days)')} — {formatAmount(selected.priceXOF)}</span>
                 </button>
               </div>
             )}

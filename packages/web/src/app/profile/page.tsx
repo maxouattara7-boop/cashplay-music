@@ -5,11 +5,13 @@ import Link from 'next/link';
 import { Navbar } from '../../components/navigation/Navbar';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { apiFetch } from '../../lib/api';
 import { ArrowLeft, Zap, MessageSquare, Lock, Camera, Lightbulb, X, CheckCircle } from 'lucide-react';
 
 export default function MelomaneProfilePage() {
   const { user } = useAuth();
+  const { t } = useLanguage();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [profile, setProfile] = useState<any | null>(null);
   const [avatarUrl, setAvatarUrl] = useState('');
@@ -61,18 +63,18 @@ export default function MelomaneProfilePage() {
           className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white mb-6"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Retour au catalogue</span>
+          <span>{t('Retour au catalogue', 'Back to catalog')}</span>
         </Link>
 
         {!user ? (
           <div className="rounded-2xl border border-white/10 bg-zinc-900/80 p-10 text-center">
             <Lock className="mx-auto h-10 w-10 text-[#008A3B] mb-3" />
-            <h1 className="text-xl font-black text-white">Connectez-vous pour voir votre Profil &amp; Boosts</h1>
+            <h1 className="text-xl font-black text-white">{t('Connectez-vous pour voir votre Profil & Boosts', 'Sign in to view your Profile & Boosts')}</h1>
             <button
               onClick={() => setAuthModalOpen(true)}
               className="mt-4 rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white"
             >
-              Connexion
+              {t('Connexion', 'Sign In')}
             </button>
           </div>
         ) : (
@@ -118,9 +120,12 @@ export default function MelomaneProfilePage() {
                   <span>{String(profile?.boostScore ?? 0).padStart(3, '0')} Boosts ⚡</span>
                 </div>
                 <p className="text-xs text-gray-400">
-                  +100 Boosts par achat simple • +200 par Achat Fan VIP • +5 par commentaire • +200 par parrainage abouti
+                  {t(
+                    '+100 Boosts par achat simple • +200 par Achat Fan VIP • +5 par commentaire • +200 par parrainage abouti',
+                    '+100 Boosts per purchase • +200 per VIP Fan Buy • +5 per comment • +200 per qualified referral'
+                  )}
                 </p>
-                {saving && <p className="text-[11px] text-[#00D05B] mt-1">Photo enregistrée...</p>}
+                {saving && <p className="text-[11px] text-[#00D05B] mt-1">{t('Photo enregistrée...', 'Photo saved...')}</p>}
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2">
@@ -133,13 +138,13 @@ export default function MelomaneProfilePage() {
                   className="flex items-center justify-center gap-1.5 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-bold text-black hover:bg-amber-400 transition"
                 >
                   <Lightbulb className="h-4 w-4" />
-                  <span>Suggestions à CashPlay</span>
+                  <span>{t('Suggestions à CashPlay', 'Suggestions for CashPlay')}</span>
                 </button>
                 <Link
                   href="/cashplayers"
                   className="rounded-xl bg-[#008A3B] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] text-center"
                 >
-                  Rejoindre Les CashPlayers
+                  {t('Rejoindre Les CashPlayers', 'Join The CashPlayers')}
                 </Link>
               </div>
             </section>
@@ -147,10 +152,10 @@ export default function MelomaneProfilePage() {
             <section className="rounded-2xl border border-white/10 bg-zinc-900/60 p-6">
               <h2 className="text-base font-bold text-white mb-4 flex items-center gap-2">
                 <MessageSquare className="h-4 w-4 text-[#008A3B]" />
-                <span>Historique de mes commentaires ({profile?.comments?.length || 0})</span>
+                <span>{t('Historique de mes commentaires', 'My Comment History')} ({profile?.comments?.length || 0})</span>
               </h2>
               {!profile?.comments?.length ? (
-                <p className="text-xs text-gray-400">Aucun commentaire publié pour le moment.</p>
+                <p className="text-xs text-gray-400">{t('Aucun commentaire publié pour le moment.', 'No comments posted yet.')}</p>
               ) : (
                 <div className="space-y-2.5">
                   {profile.comments.map((c: any) => (
@@ -182,9 +187,9 @@ export default function MelomaneProfilePage() {
             {suggestionSent ? (
               <div className="py-6 text-center space-y-2">
                 <CheckCircle className="mx-auto h-12 w-12 text-[#00D05B]" />
-                <h3 className="text-lg font-black text-white">Merci pour votre suggestion !</h3>
+                <h3 className="text-lg font-black text-white">{t('Merci pour votre suggestion !', 'Thank you for your suggestion!')}</h3>
                 <p className="text-xs text-gray-300">
-                  Votre message a bien été transmis à l&apos;équipe CashPlay Music.
+                  {t("Votre message a bien été transmis à l'équipe CashPlay Music.", 'Your message has been sent to the CashPlay Music team.')}
                 </p>
               </div>
             ) : (
@@ -210,17 +215,20 @@ export default function MelomaneProfilePage() {
               >
                 <div className="flex items-center gap-2">
                   <Lightbulb className="h-5 w-5 text-amber-400" />
-                  <h3 className="text-lg font-black text-white">Suggestions à CashPlay</h3>
+                  <h3 className="text-lg font-black text-white">{t('Suggestions à CashPlay', 'Suggestions for CashPlay')}</h3>
                 </div>
                 <p className="text-xs text-gray-300 leading-relaxed rounded-xl bg-white/5 p-3 border border-white/10">
-                  Votre avis nous intéresse, dites nous ce que vous pensez de CashPlay et faites nous des suggestions pour son amélioration. Nous ferons de notre mieux pour vous satisfaire.
+                  {t(
+                    'Votre avis nous intéresse, dites nous ce que vous pensez de CashPlay et faites nous des suggestions pour son amélioration. Nous ferons de notre mieux pour vous satisfaire.',
+                    'Your feedback matters to us! Tell us what you think about CashPlay and share your suggestions for improvement.'
+                  )}
                 </p>
                 <textarea
                   rows={4}
                   required
                   value={suggestionMsg}
                   onChange={(e) => setSuggestionMsg(e.target.value)}
-                  placeholder="Écrivez votre avis ou suggestion ici..."
+                  placeholder={t('Écrivez votre avis ou suggestion ici...', 'Write your feedback or suggestion here...')}
                   className="w-full rounded-xl bg-white/10 p-3 text-xs text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
                 />
                 <button
@@ -228,7 +236,7 @@ export default function MelomaneProfilePage() {
                   disabled={sendingSuggestion}
                   className="w-full rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
                 >
-                  {sendingSuggestion ? 'Envoi en cours...' : 'Envoyer'}
+                  {sendingSuggestion ? t('Envoi en cours...', 'Sending...') : t('Envoyer', 'Send')}
                 </button>
               </form>
             )}

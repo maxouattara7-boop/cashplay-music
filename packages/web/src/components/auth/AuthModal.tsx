@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { X, User, Lock, Phone, Tag, ArrowRight, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { getApiBaseUrl } from '../../lib/api';
 
 interface AuthModalProps {
@@ -21,6 +22,7 @@ declare global {
 
 export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTab = 'login' }) => {
   const { login } = useAuth();
+  const { t } = useLanguage();
   const [tab, setTab] = useState<'login' | 'register'>(defaultTab);
   const [role, setRole] = useState<'AUDITOR' | 'ARTIST' | 'LABEL'>('AUDITOR');
 
@@ -70,11 +72,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
   const handleGoogleLogin = () => {
     setError(null);
     if (!googleClientId) {
-      setError('Connexion Gmail non configurée : ajoutez NEXT_PUBLIC_GOOGLE_CLIENT_ID sur le serveur Web.');
+      setError(t('Connexion Gmail non configurée : ajoutez NEXT_PUBLIC_GOOGLE_CLIENT_ID sur le serveur Web.', 'Google login not configured: add NEXT_PUBLIC_GOOGLE_CLIENT_ID on the Web server.'));
       return;
     }
     if (!googleReady || !window.google?.accounts?.oauth2) {
-      setError('Chargement du service Google en cours, réessayez dans un instant.');
+      setError(t('Chargement du service Google en cours, réessayez dans un instant.', 'Loading Google service, please try again shortly.'));
       return;
     }
 
@@ -83,7 +85,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
       scope: 'openid email profile',
       callback: async (tokenResponse: any) => {
         if (tokenResponse?.error || !tokenResponse?.access_token) {
-          setError('Connexion Google annulée ou refusée.');
+          setError(t('Connexion Google annulée ou refusée.', 'Google sign-in cancelled or denied.'));
           return;
         }
         setLoading(true);
@@ -108,7 +110,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             }),
           });
           const data = await res.json();
-          if (!res.ok) throw new Error(data.error || 'Échec de connexion avec Google');
+          if (!res.ok) throw new Error(data.error || t('Échec de connexion avec Google', 'Google sign-in failed'));
 
           if (data.needsProfileCompletion) {
             setGooglePending({
@@ -145,15 +147,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
     e.preventDefault();
     if (!googlePending) return;
     if (!whatsappPhone.trim()) {
-      setError('Veuillez saisir votre numéro WhatsApp.');
+      setError(t('Veuillez saisir votre numéro WhatsApp.', 'Please enter your WhatsApp number.'));
       return;
     }
     if (role === 'ARTIST' && !stageName.trim()) {
-      setError('Veuillez saisir votre nom de scène.');
+      setError(t('Veuillez saisir votre nom de scène.', 'Please enter your stage name.'));
       return;
     }
     if (role === 'LABEL' && !labelName.trim()) {
-      setError('Veuillez saisir le nom de votre Label.');
+      setError(t('Veuillez saisir le nom de votre Label.', 'Please enter your Label name.'));
       return;
     }
     setLoading(true);
@@ -276,14 +278,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             />
           </div>
           <h3 className="text-base font-black text-white">CashPlay <span className="text-[#008A3B]">MUSIC</span></h3>
-          <p className="text-xs text-gray-300 font-medium mt-0.5">La musique prend de la valeur.</p>
+          <p className="text-xs text-gray-300 font-medium mt-0.5">{t('La musique prend de la valeur.', 'Music gains value.')}</p>
         </div>
 
         {/* Étape de choix du profil après connexion Gmail pour un nouveau compte */}
         {googlePending ? (
           <form onSubmit={handleCompleteGoogleProfile} className="space-y-4">
             <div className="rounded-xl border border-[#008A3B]/40 bg-[#008A3B]/10 p-3 text-xs">
-              <div className="font-bold text-[#00D05B]">Compte Google vérifié</div>
+              <div className="font-bold text-[#00D05B]">{t('Compte Google vérifié', 'Google account verified')}</div>
               <div className="text-gray-200 mt-0.5">
                 {googlePending.fullName} ({googlePending.email})
               </div>
@@ -291,12 +293,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
             <div>
               <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-                Choisissez votre profil :
+                {t('Choisissez votre profil :', 'Choose your profile:')}
               </label>
               <div className="grid grid-cols-3 gap-2">
                 {[
-                  { key: 'AUDITOR', label: 'Auditeur' },
-                  { key: 'ARTIST', label: 'Artiste' },
+                  { key: 'AUDITOR', label: t('Auditeur', 'Listener') },
+                  { key: 'ARTIST', label: t('Artiste', 'Artist') },
                   { key: 'LABEL', label: 'Label' },
                 ].map((r) => (
                   <button
@@ -321,7 +323,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             {role === 'ARTIST' && (
               <div>
                 <label className="text-xs font-semibold text-gray-300 block mb-1">
-                  Nom de scène *
+                  {t('Nom de scène *', 'Stage name *')}
                 </label>
                 <input
                   type="text"
@@ -336,7 +338,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             {role === 'LABEL' && (
               <div>
                 <label className="text-xs font-semibold text-gray-300 block mb-1">
-                  Nom du Label *
+                  {t('Nom du Label *', 'Label name *')}
                 </label>
                 <input
                   type="text"
@@ -350,7 +352,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Numéro WhatsApp *
+                {t('Numéro WhatsApp *', 'WhatsApp number *')}
               </label>
               <input
                 type="tel"
@@ -363,7 +365,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Code de parrainage (optionnel)
+                {t('Code de parrainage (optionnel)', 'Referral code (optional)')}
               </label>
               <input
                 type="text"
@@ -388,7 +390,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                 }}
                 className="rounded-xl bg-white/10 px-4 py-2.5 text-xs font-semibold text-gray-300 hover:bg-white/15"
               >
-                Retour
+                {t('Retour', 'Back')}
               </button>
               <button
                 type="submit"
@@ -396,12 +398,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                 className="flex-1 rounded-xl bg-[#008A3B] py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] disabled:opacity-50"
               >
                 {loading
-                  ? 'Finalisation...'
+                  ? t('Finalisation...', 'Finishing...')
                   : role === 'AUDITOR'
-                    ? 'Continuer directement'
+                    ? t('Continuer directement', 'Continue directly')
                     : role === 'ARTIST'
-                      ? 'Créer mon compte Artiste'
-                      : 'Créer mon compte Label'}
+                      ? t('Créer mon compte Artiste', 'Create Artist account')
+                      : t('Créer mon compte Label', 'Create Label account')}
               </button>
             </div>
           </form>
@@ -432,7 +434,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
               d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.34 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"
             />
           </svg>
-          <span>Continuer avec Google</span>
+          <span>{t('Continuer avec Google', 'Continue with Google')}</span>
         </button>
 
         {/* Séparateur */}
@@ -441,7 +443,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             <div className="w-full border-t border-white/10" />
           </div>
           <span className="relative bg-zinc-950 px-3 text-[10px] uppercase font-semibold text-gray-500">
-            ou avec vos identifiants
+            {t('ou avec vos identifiants', 'or with your credentials')}
           </span>
         </div>
 
@@ -457,7 +459,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
               tab === 'login' ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
             }`}
           >
-            Se Connecter
+            {t('Se Connecter', 'Sign In')}
           </button>
           <button
             type="button"
@@ -469,7 +471,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
               tab === 'register' ? 'bg-[#008A3B] text-white shadow' : 'text-gray-400 hover:text-white'
             }`}
           >
-            Créer un Compte
+            {t('Créer un Compte', 'Create Account')}
           </button>
         </div>
 
@@ -477,12 +479,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
         {tab === 'register' && (
           <div className="mb-4">
             <label className="text-[11px] font-semibold text-gray-400 uppercase tracking-wider block mb-2">
-              Je m'inscris en tant que :
+              {t("Je m'inscris en tant que :", 'I am signing up as:')}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {[
-                { key: 'AUDITOR', label: 'Auditeur' },
-                { key: 'ARTIST', label: 'Artiste' },
+                { key: 'AUDITOR', label: t('Auditeur', 'Listener') },
+                { key: 'ARTIST', label: t('Artiste', 'Artist') },
                 { key: 'LABEL', label: 'Label' },
               ].map((r) => (
                 <button
@@ -512,7 +514,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
         <form onSubmit={handleSubmit} className="space-y-3.5">
           {tab === 'register' && (
             <div>
-              <label className="text-xs font-semibold text-gray-300 block mb-1">Nom Complet</label>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">{t('Nom Complet', 'Full Name')}</label>
               <div className="relative">
                 <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
                 <input
@@ -528,7 +530,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
           {tab === 'register' && role === 'ARTIST' && (
             <div>
-              <label className="text-xs font-semibold text-gray-300 block mb-1">Nom de Scène</label>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">{t('Nom de Scène', 'Stage Name')}</label>
               <input
                 type="text"
                 value={stageName}
@@ -540,7 +542,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
           {tab === 'register' && role === 'LABEL' && (
             <div>
-              <label className="text-xs font-semibold text-gray-300 block mb-1">Nom du Label</label>
+              <label className="text-xs font-semibold text-gray-300 block mb-1">{t('Nom du Label', 'Label Name')}</label>
               <input
                 type="text"
                 value={labelName}
@@ -554,7 +556,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             <>
               <div>
                 <label className="text-xs font-semibold text-gray-300 block mb-1">
-                  Numéro WhatsApp
+                  {t('Numéro WhatsApp', 'WhatsApp Number')}
                 </label>
                 <div className="relative">
                   <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -570,7 +572,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
 
               <div>
                 <label className="text-xs font-semibold text-gray-300 block mb-1">
-                  Email (Optionnel)
+                  {t('Email (Optionnel)', 'Email (Optional)')}
                 </label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -586,7 +588,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
           ) : (
             <div>
               <label className="text-xs font-semibold text-gray-300 block mb-1">
-                Numéro WhatsApp ou Email
+                {t('Numéro WhatsApp ou Email', 'WhatsApp Number or Email')}
               </label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -602,7 +604,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
           )}
 
           <div>
-            <label className="text-xs font-semibold text-gray-300 block mb-1">Mot de passe</label>
+            <label className="text-xs font-semibold text-gray-300 block mb-1">{t('Mot de passe', 'Password')}</label>
             <div className="relative">
               <Lock className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
               <input
@@ -619,7 +621,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             <>
               <div>
                 <label className="text-xs font-semibold text-gray-300 block mb-1">
-                  Code de parrainage (Optionnel)
+                  {t('Code de parrainage (Optionnel)', 'Referral Code (Optional)')}
                 </label>
                 <div className="relative">
                   <Tag className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-gray-400" />
@@ -641,13 +643,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
                   className="mt-0.5 rounded accent-[#008A3B]"
                 />
                 <span>
-                  En créant votre compte sur CashPlay Music vous déclarez avoir lu et accepté nos{' '}
+                  {t('En créant votre compte sur CashPlay Music vous déclarez avoir lu et accepté nos', 'By creating your account on CashPlay Music you confirm that you have read and accepted our')}{' '}
                   <Link
                     href="/cgu"
                     onClick={onClose}
                     className="font-bold text-[#00D05B] underline hover:text-white"
                   >
-                    conditions générales d&apos;utilisation
+                    {t("conditions générales d'utilisation", 'terms and conditions')}
                   </Link>
                   .
                 </span>
@@ -660,7 +662,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, defaultTa
             disabled={loading || (tab === 'register' && !acceptedCgu)}
             className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#008A3B] py-3 text-xs font-bold text-white shadow-lg shadow-[#008A3B]/30 hover:bg-[#006B2E] transition disabled:opacity-50"
           >
-            <span>{loading ? 'Chargement...' : tab === 'login' ? 'Connexion' : 'Valider mon inscription'}</span>
+            <span>{loading ? t('Chargement...', 'Loading...') : tab === 'login' ? t('Connexion', 'Sign In') : t('Valider mon inscription', 'Complete Sign Up')}</span>
             <ArrowRight className="h-4 w-4" />
           </button>
         </form>

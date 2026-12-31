@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { BellRing, ShoppingBag, X } from 'lucide-react';
 import { PurchaseTarget } from './PurchaseModal';
 import { apiFetch } from '../../lib/api';
+import { useLanguage } from '../../context/LanguageContext';
 
 const STORAGE_KEY = 'cashplay_abandoned_payments';
 
@@ -60,6 +61,7 @@ export const PaymentReminderPopup: React.FC<PaymentReminderPopupProps> = ({
   purchasedTrackIds = [],
   onBuyTarget,
 }) => {
+  const { t } = useLanguage();
   const [activeReminder, setActiveReminder] = useState<{
     entry: AbandonedPaymentEntry;
     label: string;
@@ -127,7 +129,7 @@ export const PaymentReminderPopup: React.FC<PaymentReminderPopupProps> = ({
         type="button"
         onClick={() => setActiveReminder(null)}
         className="absolute right-3 top-3 text-gray-400 hover:text-white"
-        aria-label="Fermer"
+        aria-label={t('Fermer', 'Close')}
       >
         <X className="h-4 w-4" />
       </button>
@@ -144,7 +146,7 @@ export const PaymentReminderPopup: React.FC<PaymentReminderPopupProps> = ({
             {activeReminder.entry.target.title}
           </h4>
           <p className="mt-1 text-xs text-gray-300 leading-snug">
-            La chanson que vous vouliez acheter est toujours disponible ({activeReminder.entry.target.priceXOF} F CFA).
+            {t('La chanson que vous vouliez acheter est toujours disponible', 'The song you wanted to buy is still available')} ({activeReminder.entry.target.priceXOF} F CFA).
           </p>
           <button
             type="button"
@@ -156,7 +158,7 @@ export const PaymentReminderPopup: React.FC<PaymentReminderPopupProps> = ({
             className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#008A3B] py-2 text-xs font-bold text-white hover:bg-[#006B2E] transition"
           >
             <ShoppingBag className="h-3.5 w-3.5" />
-            <span>Acheter maintenant</span>
+            <span>{t('Acheter maintenant', 'Buy now')}</span>
           </button>
         </div>
       </div>

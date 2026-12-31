@@ -8,6 +8,7 @@ import { ChangePasswordModal } from '../../../components/auth/ChangePasswordModa
 import { PurchaseModal, PurchaseTarget } from '../../../components/payments/PurchaseModal';
 import { AdCampaignManager } from '../../../components/ads/AdCampaignManager';
 import { useAuth } from '../../../context/AuthContext';
+import { useLanguage } from '../../../context/LanguageContext';
 import { apiFetch, uploadAudioFile } from '../../../lib/api';
 import { OFFICIAL_GENRES, hasForbiddenStreamingLink } from '../../../lib/music';
 import {
@@ -59,6 +60,7 @@ const ARTIST_STATUS_MAP: Record<string, { label: string; style: string }> = {
 
 export default function ArtistDashboard() {
   const { user, updateAvatarUrl } = useAuth();
+  const { t } = useLanguage();
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const [passwordModalOpen, setPasswordModalOpen] = useState(false);
   const [purchaseTarget, setPurchaseTarget] = useState<PurchaseTarget | null>(null);
@@ -358,15 +360,18 @@ export default function ArtistDashboard() {
         {!user || user.role !== 'ARTIST' ? (
           <div className="rounded-2xl border border-white/10 bg-zinc-900/80 p-10 text-center">
             <Lock className="mx-auto h-10 w-10 text-amber-400 mb-3" />
-            <h1 className="text-xl font-black text-white">Espace strictement réservé aux Artistes</h1>
+            <h1 className="text-xl font-black text-white">{t('Espace strictement réservé aux Artistes', 'Artist-Only Workspace')}</h1>
             <p className="mt-2 text-xs text-gray-400 max-w-md mx-auto">
-              Connectez-vous avec votre compte Artiste pour ajouter vos sons ou albums avec pochette, suivre les paiements reçus sur vos œuvres et retirer vos gains.
+              {t(
+                'Connectez-vous avec votre compte Artiste pour ajouter vos sons ou albums avec pochette, suivre les paiements reçus sur vos œuvres et retirer vos gains.',
+                'Sign in with your Artist account to upload tracks or albums with cover art, track payments, and withdraw your earnings.'
+              )}
             </p>
             <button
               onClick={() => setAuthModalOpen(true)}
               className="mt-5 rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
             >
-              Connexion Artiste
+              {t('Connexion Artiste', 'Artist Sign In')}
             </button>
           </div>
         ) : (
@@ -377,7 +382,7 @@ export default function ArtistDashboard() {
                 {dashboardData?.profile?.isVerifiedArtist && (
                   <div className="flex items-center gap-2 mb-2">
                     <span className="inline-flex items-center gap-1 rounded-full bg-[#008A3B]/20 border border-[#008A3B]/40 px-2.5 py-0.5 text-[10px] font-bold text-[#00D05B]">
-                      <ShieldCheck className="h-3 w-3" /> Artiste vérifié
+                      <ShieldCheck className="h-3 w-3" /> {t('Artiste vérifié', 'Verified Artist')}
                     </span>
                   </div>
                 )}
@@ -400,7 +405,10 @@ export default function ArtistDashboard() {
                       {dashboardData?.profile?.stageName || user.fullName || 'Mon Studio'}
                     </h1>
                     <p className="text-xs text-gray-300 mt-0.5">
-                      Gérez vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.
+                      {t(
+                        'Gérez vos sons et albums en ligne, suivez chaque paiement reçu et retirez vos revenus.',
+                        'Manage your tracks and albums online, track every payment received, and withdraw your earnings.'
+                      )}
                     </p>
                   </div>
                 </div>
@@ -412,7 +420,7 @@ export default function ArtistDashboard() {
                   className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
                 >
                   <ShieldCheck className="h-4 w-4 text-[#00D05B]" />
-                  <span>Profil &amp; Carte BBDA/BURIDA</span>
+                  <span>{t('Profil & Carte BBDA/BURIDA', 'Profile & BBDA/BURIDA Card')}</span>
                 </button>
                 <button
                   type="button"
@@ -420,7 +428,7 @@ export default function ArtistDashboard() {
                   className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
                 >
                   <Lock className="h-4 w-4 text-amber-400" />
-                  <span>Mot de passe</span>
+                  <span>{t('Mot de passe', 'Password')}</span>
                 </button>
                 {dashboardData?.profile?.id && (
                   <Link
@@ -428,7 +436,7 @@ export default function ArtistDashboard() {
                     className="flex items-center gap-1.5 rounded-xl bg-white/10 border border-white/15 px-3.5 py-2.5 text-xs font-bold text-white hover:bg-white/20 transition"
                   >
                     <ExternalLink className="h-3.5 w-3.5" />
-                    <span>Voir profil public</span>
+                    <span>{t('Voir profil public', 'View public profile')}</span>
                   </Link>
                 )}
                 <button
@@ -436,7 +444,7 @@ export default function ArtistDashboard() {
                   className="flex items-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-xs font-black text-black shadow-lg shadow-amber-500/20 hover:bg-amber-400 transition"
                 >
                   <Plus className="h-4 w-4" />
-                  <span>Ajouter un Album/EP ou Single</span>
+                  <span>{t('Ajouter un Album/EP ou Single', 'Add Album/EP or Single')}</span>
                 </button>
               </div>
             </div>
@@ -451,7 +459,7 @@ export default function ArtistDashboard() {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-6">
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-[#008A3B]/40">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Solde (Total généré)</span>
+                      <span>{t('Solde (Total généré)', 'Balance (Total earned)')}</span>
                       <Wallet className="h-4 w-4 text-[#008A3B]" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
@@ -464,7 +472,7 @@ export default function ArtistDashboard() {
                     </div>
                     <div className="mt-3 grid grid-cols-2 gap-2">
                       <div className="rounded-lg bg-black/40 border border-white/10 px-2.5 py-2">
-                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">Ventes</div>
+                        <div className="text-[10px] text-gray-400 uppercase tracking-wider">{t('Ventes', 'Sales')}</div>
                         <div className="text-xs font-bold text-white mt-0.5">
                           {(dashboardData?.stats?.salesRevenueXOF ?? 0).toLocaleString('fr-FR')} F
                         </div>
@@ -478,46 +486,46 @@ export default function ArtistDashboard() {
                     </div>
                     <div className="mt-3 flex items-center justify-between gap-2">
                       <span className="text-[11px] text-gray-400">
-                        Retirable : {withdrawable.toLocaleString('fr-FR')} F CFA
+                        {t('Retirable', 'Withdrawable')} : {withdrawable.toLocaleString('fr-FR')} F CFA
                       </span>
                       <button
                         onClick={() => setPayoutModalOpen(true)}
                         className="rounded-lg bg-[#008A3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
                       >
-                        Demander Retrait
+                        {t('Demander Retrait', 'Request Payout')}
                       </button>
                     </div>
                   </div>
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Montant total retiré</span>
+                      <span>{t('Montant total retiré', 'Total Withdrawn')}</span>
                       <DollarSign className="h-4 w-4 text-amber-400" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">
                       {(dashboardData?.stats?.totalWithdrawnXOF ?? 0).toLocaleString('fr-FR')} F CFA
                     </div>
                     <p className="mt-3 text-[11px] text-gray-400">
-                      {totalPayments} paiement{totalPayments > 1 ? 's' : ''} reçu{totalPayments > 1 ? 's' : ''} sur vos sons
+                      {totalPayments} {t('paiement(s) reçu(s) sur vos sons', 'payment(s) received on your tracks')}
                     </p>
                   </div>
 
                   <div className="rounded-xl bg-zinc-900/90 p-5 border border-white/10">
                     <div className="flex items-center justify-between text-xs text-gray-400">
-                      <span>Mes Sons en Ligne</span>
+                      <span>{t('Mes Sons en Ligne', 'My Online Tracks')}</span>
                       <Music className="h-4 w-4 text-blue-400" />
                     </div>
                     <div className="mt-2 text-2xl font-black text-white">{tracks.length}</div>
                     <p className="mt-3 text-[11px] text-gray-400">
-                      {dashboardData?.stats?.totalViews ?? 0} vues •{' '}
-                      {dashboardData?.stats?.totalStreams ?? 0} écoutes
+                      {dashboardData?.stats?.totalViews ?? 0} {t('vues', 'views')} •{' '}
+                      {dashboardData?.stats?.totalStreams ?? 0} {t('écoutes', 'plays')}
                     </p>
                   </div>
                 </div>
 
                 {/* Mes Sons & Albums */}
                 <section className="mt-10">
-                  <h3 className="text-lg font-bold text-white mb-4">Mes Sons &amp; Albums Mis en Ligne</h3>
+                  <h3 className="text-lg font-bold text-white mb-4">{t('Mes Sons & Albums Mis en Ligne', 'My Uploaded Tracks & Albums')}</h3>
                   <div className="overflow-x-auto rounded-xl border border-white/10 bg-zinc-900/50">
                     <table className="w-full text-left text-xs">
                       <thead className="border-b border-white/10 bg-white/5 text-gray-400 uppercase text-[10px] font-bold">

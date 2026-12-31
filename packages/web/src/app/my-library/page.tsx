@@ -8,6 +8,7 @@ import { AudioPlayer } from '../../components/player/AudioPlayer';
 import { AuthModal } from '../../components/auth/AuthModal';
 import { useAuth } from '../../context/AuthContext';
 import { useAudio } from '../../context/AudioContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { apiFetch } from '../../lib/api';
 import { ArrowLeft, Play, Pause, Gift, Copy, Check, Music, Download, Loader2, Lock } from 'lucide-react';
 
@@ -26,6 +27,7 @@ interface PurchasedItem {
 export default function MyLibraryPage() {
   const { user } = useAuth();
   const { playTrack, currentTrack, isPlaying } = useAudio();
+  const { lang, t } = useLanguage();
   const [copied, setCopied] = useState(false);
   const [authModalOpen, setAuthModalOpen] = useState(false);
 
@@ -68,7 +70,7 @@ export default function MyLibraryPage() {
         audioUrl: p.track?.audioMasterUrl || p.track?.audioPreviewUrl || '',
         durationSeconds: p.track?.durationSeconds || 180,
         priceXOF: p.pricePaid || p.track?.priceXOF || 200,
-        purchaseDate: new Date(p.createdAt).toLocaleDateString('fr-FR', {
+        purchaseDate: new Date(p.createdAt).toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR', {
           day: '2-digit',
           month: 'short',
           year: 'numeric',
@@ -86,11 +88,11 @@ export default function MyLibraryPage() {
         });
       }
     } catch (err: any) {
-      setError(err.message || 'Impossible de charger votre bibliothèque');
+      setError(err.message || t('Impossible de charger votre bibliothèque', 'Unable to load your library'));
     } finally {
       setLoading(false);
     }
-  }, [user?.token, user?.referralCode]);
+  }, [user?.token, user?.referralCode, lang]);
 
   useEffect(() => {
     loadLibrary();
@@ -118,21 +120,24 @@ export default function MyLibraryPage() {
       <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8">
         <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white mb-6">
           <ArrowLeft className="h-4 w-4" />
-          <span>Retour à l accueil</span>
+          <span>{t("Retour à l'accueil", 'Back to home')}</span>
         </Link>
 
         {!user ? (
           <div className="rounded-2xl border border-white/10 bg-zinc-900/80 p-10 text-center">
             <Lock className="mx-auto h-10 w-10 text-[#008A3B] mb-3" />
-            <h1 className="text-xl font-black text-white">Connectez-vous pour accéder à « Mes Sons »</h1>
+            <h1 className="text-xl font-black text-white">{t('Connectez-vous pour accéder à « Mes Sons »', 'Sign in to access “My Tracks”')}</h1>
             <p className="mt-2 text-xs text-gray-400 max-w-md mx-auto">
-              Retrouvez tous vos titres achetés par Mobile Money, votre lien de parrainage et vos crédits gratuits.
+              {t(
+                'Retrouvez tous vos titres achetés par Mobile Money, votre lien de parrainage et vos crédits gratuits.',
+                'Find all your tracks purchased via Mobile Money, your referral link, and your free credits.'
+              )}
             </p>
             <button
               onClick={() => setAuthModalOpen(true)}
               className="mt-5 rounded-xl bg-[#008A3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#006B2E] transition"
             >
-              Se connecter / Créer un compte
+              {t('Se connecter / Créer un compte', 'Sign In / Create Account')}
             </button>
           </div>
         ) : (
@@ -141,25 +146,28 @@ export default function MyLibraryPage() {
             <div className="keep-dark mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-2xl border border-violet-500/30 bg-gradient-to-r from-violet-950/40 via-zinc-900 to-zinc-950 p-6">
               <div>
                 <span className="inline-flex items-center rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 text-[10px] font-extrabold tracking-wider text-violet-300 uppercase mb-2">
-                  Espace Mélomane • Auditeur
+                  {t('Espace Mélomane • Auditeur', 'Listener Space')}
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black text-white">
-                  Ma Bibliothèque & Mes Achats
+                  {t('Ma Bibliothèque & Mes Achats', 'My Library & Purchases')}
                 </h1>
                 <p className="mt-1 text-xs text-gray-300">
-                  Retrouvez vos sons achetés en haute qualité et profitez du lecteur hors-ligne sur Android.
+                  {t(
+                    'Retrouvez vos sons achetés en haute qualité et profitez du lecteur hors-ligne sur Android.',
+                    'Enjoy your purchased tracks in high quality and offline playback on Android.'
+                  )}
                 </p>
               </div>
               <div className="flex items-center gap-3">
                 <div className="rounded-xl border border-white/10 bg-black/40 px-4 py-2.5 text-center">
                   <div className="text-lg font-black text-white">{purchases.length}</div>
-                  <div className="text-[10px] text-gray-400 uppercase font-bold">Titres achetés</div>
+                  <div className="text-[10px] text-gray-400 uppercase font-bold">{t('Titres achetés', 'Purchased tracks')}</div>
                 </div>
                 <div className="rounded-xl border border-[#008A3B]/40 bg-[#008A3B]/15 px-4 py-2.5 text-center">
                   <div className="text-lg font-black text-[#00D05B]">
                     {affiliationStats?.freeDownloadsEarned ?? 0}
                   </div>
-                  <div className="text-[10px] text-gray-300 uppercase font-bold">Offerts</div>
+                  <div className="text-[10px] text-gray-300 uppercase font-bold">{t('Offerts', 'Free')}</div>
                 </div>
               </div>
             </div>
@@ -170,13 +178,17 @@ export default function MyLibraryPage() {
                 <div className="max-w-xl">
                   <div className="inline-flex items-center gap-1.5 rounded-full bg-yellow-400/20 px-3 py-1 text-xs font-bold text-yellow-400 border border-yellow-400/30 mb-2">
                     <Gift className="h-3.5 w-3.5" />
-                    <span>Programme de Parrainage CashPlay</span>
+                    <span>{t('Programme de Parrainage CashPlay', 'CashPlay Referral Program')}</span>
                   </div>
                   <h2 className="text-xl sm:text-2xl font-black text-white">
-                    Partagez l'application, gagnez de la musique !
+                    {t("Partagez l'application, gagnez de la musique !", 'Share the app, earn free music!')}
                   </h2>
                   <p className="mt-1 text-xs text-gray-300 leading-relaxed">
-                    Invitez vos proches avec votre lien unique. Dès que <strong>5 personnes</strong> créent un compte et achètent un son, vous gagnez automatiquement <strong>1 téléchargement gratuit</strong> de votre choix !
+                    {t('Invitez vos proches avec votre lien unique. Dès que ', 'Invite friends with your unique link. As soon as ')}
+                    <strong>{t('5 personnes', '5 friends')}</strong>{' '}
+                    {t('créent un compte et achètent un son, vous gagnez automatiquement ', 'sign up and buy a track, you automatically earn ')}
+                    <strong>{t('1 téléchargement gratuit', '1 free download')}</strong>{' '}
+                    {t('de votre choix !', 'of your choice!')}
                   </p>
 
                   {/* Jauge de progression */}
@@ -188,19 +200,19 @@ export default function MyLibraryPage() {
                       />
                     </div>
                     <span className="text-xs font-bold text-white whitespace-nowrap">
-                      {qualifiedCount} / {threshold} acheteurs
+                      {qualifiedCount} / {threshold} {t('acheteurs', 'buyers')}
                     </span>
                   </div>
                   {affiliationStats && affiliationStats.freeDownloadsEarned > 0 && (
                     <p className="mt-2 text-xs font-semibold text-yellow-300">
-                      🎁 {affiliationStats.freeDownloadsEarned} téléchargement(s) gratuit(s) débloqué(s) !
+                      🎁 {affiliationStats.freeDownloadsEarned} {t('téléchargement(s) gratuit(s) débloqué(s) !', 'free download(s) unlocked!')}
                     </p>
                   )}
                 </div>
 
                 {/* Boîte Lien de Partage */}
                 <div className="flex flex-col gap-2 min-w-[260px] rounded-xl bg-black/60 p-4 border border-white/10">
-                  <span className="text-[11px] font-semibold text-gray-400">Votre lien d'affiliation :</span>
+                  <span className="text-[11px] font-semibold text-gray-400">{t("Votre lien d'affiliation :", 'Your referral link:')}</span>
                   <div className="flex items-center justify-between rounded-lg bg-white/5 p-2 text-xs font-mono text-[#008A3B]">
                     <span className="truncate max-w-[180px]">{referralLink}</span>
                     <button onClick={copyToClipboard} className="text-gray-300 hover:text-white ml-2">
@@ -221,7 +233,7 @@ export default function MyLibraryPage() {
                       onClick={copyToClipboard}
                       className="flex-1 rounded-lg bg-white/10 text-white py-1.5 text-center text-xs font-bold hover:bg-white/20 transition"
                     >
-                      {copied ? 'Copié !' : 'Copier'}
+                      {copied ? t('Copié !', 'Copied!') : t('Copier', 'Copy')}
                     </button>
                   </div>
                 </div>
@@ -233,15 +245,15 @@ export default function MyLibraryPage() {
               <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                   <Music className="h-5 w-5 text-[#008A3B]" />
-                  <h2 className="text-xl font-black text-white">Mes Sons Achetés</h2>
+                  <h2 className="text-xl font-black text-white">{t('Mes Sons Achetés', 'My Purchased Tracks')}</h2>
                 </div>
-                <span className="text-xs text-gray-400">{purchases.length} titres acquis</span>
+                <span className="text-xs text-gray-400">{purchases.length} {t('titres acquis', 'tracks owned')}</span>
               </div>
 
               {loading ? (
                 <div className="flex items-center justify-center rounded-xl border border-white/10 bg-zinc-900/50 py-12 text-xs text-gray-400">
                   <Loader2 className="h-5 w-5 animate-spin text-[#008A3B] mr-2" />
-                  Chargement de votre bibliothèque...
+                  {t('Chargement de votre bibliothèque...', 'Loading your library...')}
                 </div>
               ) : error ? (
                 <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-4 text-xs text-red-300">
@@ -249,9 +261,9 @@ export default function MyLibraryPage() {
                 </div>
               ) : purchases.length === 0 ? (
                 <div className="rounded-xl border border-white/10 bg-zinc-900/50 p-10 text-center text-xs text-gray-400">
-                  Vous n'avez pas encore acheté de morceau.{' '}
+                  {t("Vous n'avez pas encore acheté de morceau.", "You haven't purchased any track yet.")}{' '}
                   <Link href="/" className="text-[#008A3B] font-bold hover:underline">
-                    Découvrir le catalogue
+                    {t('Découvrir le catalogue', 'Explore catalog')}
                   </Link>
                 </div>
               ) : (
@@ -295,13 +307,13 @@ export default function MyLibraryPage() {
                         </div>
 
                         <div className="flex items-center gap-4 text-xs text-gray-400">
-                          <span className="hidden sm:inline">Acheté le {track.purchaseDate}</span>
+                          <span className="hidden sm:inline">{t('Acheté le', 'Purchased on')} {track.purchaseDate}</span>
                           <button
-                            onClick={() => alert('Mode hors-ligne : disponible dans l application mobile sécurisée CashPlay.')}
+                            onClick={() => alert(t("Mode hors-ligne : disponible dans l'application mobile sécurisée CashPlay.", 'Offline mode: available in the secure CashPlay mobile app.'))}
                             className="flex items-center gap-1.5 rounded-lg bg-white/10 px-3 py-1.5 font-medium text-white hover:bg-[#008A3B] transition"
                           >
                             <Download className="h-3.5 w-3.5" />
-                            <span>Hors-ligne</span>
+                            <span>{t('Hors-ligne', 'Offline')}</span>
                           </button>
                         </div>
                       </div>
