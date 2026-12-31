@@ -269,24 +269,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </Link>
               )}
 
-              {/* Cloche Notifications */}
-              <div className="relative" ref={notifRef}>
-                <button
-                  type="button"
-                  onClick={() => setNotifOpen((prev) => !prev)}
-                  aria-label="Notifications"
-                  className="relative flex h-9 w-9 items-center justify-center rounded-full bg-white/10 border border-white/15 text-gray-200 hover:bg-white/20 transition"
-                >
-                  <Bell className="h-4 w-4" />
-                  {unreadCount > 0 && (
-                    <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-black text-white">
-                      {unreadCount > 9 ? '9+' : unreadCount}
-                    </span>
-                  )}
-                </button>
-
-                {notifOpen && (
-                  <div className="absolute right-0 mt-2 w-80 max-w-[90vw] rounded-2xl border border-white/10 bg-zinc-950 p-3 shadow-2xl z-50">
+              {/* Panneau Notifications (ouvert depuis le menu profil) */}
+              {notifOpen && (
+                <div className="relative" ref={notifRef}>
+                  <div className="absolute right-0 top-5 w-80 max-w-[90vw] rounded-2xl border border-white/10 bg-zinc-950 p-3 shadow-2xl z-50">
                     <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10">
                       <span className="text-xs font-black text-white">Notifications</span>
                       {unreadCount > 0 && (
@@ -336,8 +322,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                       )}
                     </div>
                   </div>
-                )}
-              </div>
+                </div>
+              )}
 
               {/* Bouton circulaire affichant l'initiale / avatar avec badge notifications */}
               <div className="relative" ref={menuRef}>
